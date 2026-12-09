@@ -1,9 +1,9 @@
 import { EMAIL_TEMPLATES } from '@wayfare/contracts';
 import type { EmailTemplate } from '@wayfare/contracts';
 import { z } from 'zod';
-import { BUNDLE_LOCALES } from '../client';
+import { committedLocales } from '../client';
 import { readBundle } from '../locales';
-import type { BundleLocale } from '../client';
+import type { TouristLocale } from '../client';
 
 /**
  * One template's messages. `action` / `cancel` label its link slots, and `stages` names the values
@@ -29,22 +29,22 @@ export type EmailBundle = Partial<Record<EmailTemplate, EmailMessage>>;
 const bundleSchema = z.partialRecord(z.enum(EMAIL_TEMPLATES), emailMessageSchema);
 
 /** Every bundle, validated when the module loads — a malformed file stops the service at boot. */
-export const EMAIL_BUNDLES: Readonly<Record<BundleLocale, EmailBundle>> = Object.fromEntries(
-  BUNDLE_LOCALES.map((locale) => [
+export const EMAIL_BUNDLES: Readonly<Record<TouristLocale, EmailBundle>> = Object.fromEntries(
+  committedLocales('email').map((locale) => [
     locale,
     bundleSchema.parse(readBundle(locale, 'email')) as EmailBundle,
   ]),
-) as Record<BundleLocale, EmailBundle>;
+) as Record<TouristLocale, EmailBundle>;
 
 /** A template's messages in a locale, falling back to `en` per key. */
-export function emailMessage(template: EmailTemplate, locale: BundleLocale): EmailMessage {
+export function emailMessage(template: EmailTemplate, locale: TouristLocale): EmailMessage {
   const fallback = EMAIL_BUNDLES.en[template];
   if (fallback === undefined) throw new Error(`The en bundle has no ${template} messages`);
   return { ...fallback, ...EMAIL_BUNDLES[locale][template] };
 }
 
 /** The templates and keys a locale lacks, as `TEMPLATE.key` — for the completeness test. */
-export function missingEmailKeys(locale: BundleLocale): string[] {
+export function missingEmailKeys(locale: TouristLocale): string[] {
   const missing: string[] = [];
   for (const template of EMAIL_TEMPLATES) {
     const base = EMAIL_BUNDLES.en[template] ?? {};

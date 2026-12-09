@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   BUNDLE_LOCALES,
   collatorFor,
+  committedLocales,
   foldDiacritics,
   isBundleLocale,
+  isCommitted,
+  TOURIST_LOCALES,
   textComparer,
 } from './client';
 
@@ -13,6 +16,23 @@ describe('isBundleLocale', () => {
     expect(isBundleLocale('ja')).toBe(false);
     expect(isBundleLocale('vi-VN')).toBe(false);
     expect(isBundleLocale(undefined)).toBe(false);
+  });
+});
+
+describe('committedLocales', () => {
+  it('keeps the console to the locales every namespace has, and gives the rest the tourist list', () => {
+    expect(committedLocales('console')).toEqual(BUNDLE_LOCALES);
+    for (const namespace of ['tourist', 'web', 'email'] as const)
+      expect(committedLocales(namespace)).toEqual(TOURIST_LOCALES);
+    // Every locale every namespace has is a tourist's too.
+    for (const locale of BUNDLE_LOCALES) expect(TOURIST_LOCALES).toContain(locale);
+  });
+
+  it('answers isCommitted per namespace, for contracts-spelled tags only', () => {
+    for (const locale of TOURIST_LOCALES) expect(isCommitted('tourist', locale)).toBe(true);
+    expect(isCommitted('console', 'vi')).toBe(true);
+    expect(isCommitted('tourist', 'vi-VN')).toBe(false);
+    expect(isCommitted('web', undefined)).toBe(false);
   });
 });
 

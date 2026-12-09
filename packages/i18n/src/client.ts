@@ -1,15 +1,40 @@
 // What the apps import from this package (`@wayfare/i18n/client`): no Node module, so Metro and
 // the browser bundles can load it. The package root adds the server's file reads on top.
 
-/** The locales that have their own bundles; every other locale falls back to `en`. */
+/**
+ * The locales committed for every namespace, the console's included (it stays `en` and `vi`); every
+ * other locale falls back to `en` or is machine-translated on request.
+ */
 export const BUNDLE_LOCALES = ['en', 'vi'] as const;
 
-/** A locale with its own bundle. */
+/** A locale committed for every namespace. */
 export type BundleLocale = (typeof BUNDLE_LOCALES)[number];
 
-/** True when `value` is a locale with its own bundle. */
+/** True when `value` is a locale committed for every namespace. */
 export function isBundleLocale(value: unknown): value is BundleLocale {
   return typeof value === 'string' && (BUNDLE_LOCALES as readonly string[]).includes(value);
+}
+
+/** The locales committed for what a tourist reads: the tourist and web apps, and email. */
+export const TOURIST_LOCALES = ['en', 'vi'] as const;
+
+/** A locale committed for a tourist's namespaces; a `BundleLocale` is one too. */
+export type TouristLocale = (typeof TOURIST_LOCALES)[number];
+
+/** The namespaces whose locales are committed: the email templates and the three apps' strings. */
+export type BundleNamespace = 'email' | 'tourist' | 'console' | 'web';
+
+/** The locales committed for `namespace`, in contracts' spelling (`zh-Hans`, never `zh`). */
+export function committedLocales(namespace: BundleNamespace): readonly TouristLocale[] {
+  return namespace === 'console' ? BUNDLE_LOCALES : TOURIST_LOCALES;
+}
+
+/** True when `locale`'s translation of `namespace` ships in this package. */
+export function isCommitted(namespace: BundleNamespace, locale: unknown): locale is TouristLocale {
+  return (
+    typeof locale === 'string' &&
+    (committedLocales(namespace) as readonly string[]).includes(locale)
+  );
 }
 
 /**
