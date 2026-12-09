@@ -1,3 +1,4 @@
+import type { LatLng } from '@wayfare/core';
 import { Camera, GeoJSONSource, Images, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import type {
   CameraRef,
@@ -25,12 +26,12 @@ import type { RouteStop } from '../tours/route-layers';
 
 /** What the screen can ask of the map. */
 export interface PlacesMapHandle {
-  flyTo(center: { lat: number; lng: number }, zoom?: number): void;
+  flyTo(center: LatLng, zoom?: number): void;
   zoomBy(delta: number): void;
 }
 
 export interface MapView {
-  center: { lat: number; lng: number };
+  center: LatLng;
   zoom: number;
 }
 

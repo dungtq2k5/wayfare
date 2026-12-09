@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { Language } from '@wayfare/contracts';
-import { LANGUAGE_NAMES } from '../src/i18n/languages';
+import { ContentTier } from '@wayfare/contracts';
+import { languageName } from '../src/i18n/languages';
 import { useTourist } from '../src/i18n/use-tourist';
 import { MiniPlayer } from '../src/player/mini-player';
 import { usePlayerStore } from '../src/player/store';
@@ -28,7 +28,7 @@ function Words({
       ? null
       : [
           tFamily('category', meta.categoryCode, tFamily('category', 'OTHER')),
-          LANGUAGE_NAMES[meta.lang as Language] ?? meta.lang,
+          languageName(meta.lang),
           meta.durationMs === null ? null : clock(meta.durationMs),
         ]
           .filter((part) => part !== null)
@@ -61,7 +61,7 @@ function OtherPlace({ placeId }: { placeId: string }) {
     <Words
       name={state.view.name}
       text={state.view.description}
-      ownLanguage={state.view.contentTier === 'REQUESTED'}
+      ownLanguage={state.view.contentTier === ContentTier.REQUESTED}
     />
   );
 }

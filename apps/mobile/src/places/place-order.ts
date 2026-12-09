@@ -1,3 +1,4 @@
+import type { LatLng } from '@wayfare/core';
 import { distanceMeters, walkingEtaMinutes } from '@wayfare/core';
 import { compareStrings } from '@wayfare/contracts';
 import type { Language, PlaceSyncRecordStored } from '@wayfare/contracts';
@@ -48,7 +49,7 @@ export function makeCollator(lang: string): Intl.Collator | null {
 /** Nearest first, with the distance and the walking time of each. */
 export function byDistance(
   records: readonly PlaceSyncRecordStored[],
-  origin: { lat: number; lng: number },
+  origin: LatLng,
 ): ListedPlace[] {
   return records
     .map((record) => {

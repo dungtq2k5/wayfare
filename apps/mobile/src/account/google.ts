@@ -7,7 +7,7 @@ import {
   authGoogleSignIn,
   usersUnlinkGoogle,
 } from '@wayfare/api-client';
-import { GoogleOutcome } from '@wayfare/contracts';
+import { fromWire, GoogleOutcome } from '@wayfare/contracts';
 import { create } from 'zustand';
 import { googleFailureOf, signInWithGoogle } from '../../modules/google-sign-in/src';
 import { DIAGNOSTICS_ENABLED, GOOGLE_SERVER_CLIENT_ID } from '../env';
@@ -113,7 +113,7 @@ export async function continueWithGoogle(): Promise<GoogleAnswer> {
       preferredLocale: useAppStore.getState().language ?? 'en',
     });
     const result = await signedIn(data, favourites);
-    const outcome = data.outcome as GoogleOutcome;
+    const outcome = fromWire(GoogleOutcome, data.outcome);
     // Said once, in Settings (frame K6).
     if (outcome === GoogleOutcome.LINKED_PASSWORD_REMOVED)
       useAccountStore.setState({ notice: 'password-removed' });

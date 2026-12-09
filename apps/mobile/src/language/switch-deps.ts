@@ -1,3 +1,4 @@
+import type { LatLng } from '@wayfare/core';
 import { devicesUpdate, getAreasListQueryKey, narrationHotset } from '@wayfare/api-client';
 import type { AreasList200 } from '@wayfare/api-client';
 import type { Language } from '@wayfare/contracts';
@@ -20,7 +21,7 @@ import type { SwitchDeps } from './switch';
 import { useSwitchHolds } from '../i18n/switch-holds';
 
 /** Where the hotset is asked from: the last known position, else the Map's area centre. */
-function hotsetOrigin(): { lat: number; lng: number } | null {
+function hotsetOrigin(): LatLng | null {
   const position = useLocationStore.getState().position;
   if (position !== null) return { lat: position.lat, lng: position.lng };
   const areas = queryClient.getQueryData<AreasList200>(getAreasListQueryKey())?.data ?? [];
@@ -30,9 +31,9 @@ function hotsetOrigin(): { lat: number; lng: number } | null {
 }
 
 /** "Switched to 日本語", said in the language just reached (its first string on screen). */
-function toastDone(lang: string): void {
+function toastDone(lang: Language): void {
   const t = i18next.getFixedT(lang, NAMESPACE);
-  showToast(t('switch.done', { lang: LANGUAGE_NAMES[lang as Language] }), undefined, 4_000, {
+  showToast(t('switch.done', { lang: LANGUAGE_NAMES[lang] }), undefined, 4_000, {
     icon: CircleCheck,
   });
 }
@@ -83,7 +84,7 @@ const deps: SwitchDeps = {
 };
 
 /** A long tail's words landed after its switch (T2): the screens redraw, and say so. */
-function landed(language: string): void {
+function landed(language: Language): void {
   if (useSwitchStore.getState().screensPending !== language) return;
   useSwitchStore.setState({ screensPending: null });
   toastDone(language);

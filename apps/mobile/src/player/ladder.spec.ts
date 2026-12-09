@@ -1,4 +1,4 @@
-import { ON_DEMAND_RETRY_AFTER_MS } from '@wayfare/contracts';
+import { ON_DEMAND_RETRY_AFTER_MS, OnDemandStatus } from '@wayfare/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveSource, rungBelow } from './ladder';
 import type { LadderDeps, OnDemandAnswer } from './ladder';
@@ -14,7 +14,7 @@ function fake(overrides: Partial<LadderDeps> = {}) {
   const deps: LadderDeps = {
     currentLang: () => 'en',
     isOffline: () => false,
-    onDemand: () => Promise.resolve({ status: 'READY', audio }),
+    onDemand: () => Promise.resolve({ status: OnDemandStatus.READY, audio }),
     status: () => Promise.resolve(null),
     cachedFile: () => Promise.resolve(null),
     download: () => Promise.resolve('file:///cache/a.mp3'),
@@ -57,7 +57,8 @@ describe('resolveSource', () => {
   it('PENDING polls the status route and plays the file once it is ready', async () => {
     const status = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(audio);
     const deps = fake({
-      onDemand: () => Promise.resolve<OnDemandAnswer>({ status: 'PENDING', retryAfterMs: 1_000 }),
+      onDemand: () =>
+        Promise.resolve<OnDemandAnswer>({ status: OnDemandStatus.PENDING, retryAfterMs: 1_000 }),
       status,
     });
     expect(await resolveSource(place(false), 'en', 'file', deps)).toMatchObject({
@@ -73,7 +74,7 @@ describe('resolveSource', () => {
     const deps = fake({
       onDemand: () =>
         Promise.resolve<OnDemandAnswer>({
-          status: 'PENDING',
+          status: OnDemandStatus.PENDING,
           retryAfterMs: ON_DEMAND_RETRY_AFTER_MS,
         }),
       status,
@@ -88,7 +89,8 @@ describe('resolveSource', () => {
 
   it('PENDING past the wait streams instead, without calling it a failure', async () => {
     const deps = fake({
-      onDemand: () => Promise.resolve<OnDemandAnswer>({ status: 'PENDING', retryAfterMs: 2_000 }),
+      onDemand: () =>
+        Promise.resolve<OnDemandAnswer>({ status: OnDemandStatus.PENDING, retryAfterMs: 2_000 }),
     });
     expect(await resolveSource(place(false), 'en', 'file', deps)).toEqual({
       kind: 'stream',
@@ -98,7 +100,7 @@ describe('resolveSource', () => {
 
   it('UNAVAILABLE and LANGUAGE_NOT_ENTITLED go to the device voice', async () => {
     const unavailable = fake({
-      onDemand: () => Promise.resolve<OnDemandAnswer>({ status: 'UNAVAILABLE' }),
+      onDemand: () => Promise.resolve<OnDemandAnswer>({ status: OnDemandStatus.UNAVAILABLE }),
     });
     expect(await resolveSource(place(false), 'en', 'file', unavailable)).toMatchObject({
       kind: 'device',
@@ -192,7 +194,7 @@ describe('resolveSource, when the language changes or a route fails mid-way', ()
       currentLang: onDemand.currentLang,
       onDemand: () => {
         onDemand.step();
-        return Promise.resolve({ status: 'READY', audio });
+        return Promise.resolve({ status: OnDemandStatus.READY, audio });
       },
     });
     expect(await resolveSource(place(false), 'en', 'file', answered)).toEqual({
@@ -201,7 +203,7 @@ describe('resolveSource, when the language changes or a route fails mid-way', ()
     const waiting = switching();
     const waited = fake({
       currentLang: waiting.currentLang,
-      onDemand: () => Promise.resolve({ status: 'PENDING', retryAfterMs: 1_000 }),
+      onDemand: () => Promise.resolve({ status: OnDemandStatus.PENDING, retryAfterMs: 1_000 }),
       sleep: () => {
         waiting.step();
         return Promise.resolve();
@@ -223,7 +225,7 @@ describe('resolveSource, when the language changes or a route fails mid-way', ()
 
   it('streams when the status route fails during the wait, and when the made file can’t be fetched', async () => {
     const pending = (): Promise<OnDemandAnswer> =>
-      Promise.resolve({ status: 'PENDING', retryAfterMs: 1_000 });
+      Promise.resolve({ status: OnDemandStatus.PENDING, retryAfterMs: 1_000 });
     const statusFails = fake({
       onDemand: pending,
       status: () => failure(503, 'UPSTREAM_UNAVAILABLE'),

@@ -29,9 +29,10 @@ import { useSwitchHolds } from './switch-holds';
 import { touristFrom } from './tourist';
 import type { Tourist } from './tourist';
 import type { BundleLoaderDeps, BundleOutcome, CachedBundle } from './bundles';
-import { normalizeLang } from '@wayfare/contracts';
+import { normalizeLang, UiBundleNamespace, UiBundleStatus } from '@wayfare/contracts';
+import type { Language } from '@wayfare/contracts';
 
-export const NAMESPACE = 'tourist';
+export const NAMESPACE = UiBundleNamespace.TOURIST;
 
 /** Bundled in the app: the picker and the first run work with no network. */
 const BUNDLED = ['en', 'vi'] as const;
@@ -73,7 +74,7 @@ const deps: BundleLoaderDeps = {
     const { data } = await i18nBundle(NAMESPACE, locale, sourceHash ? { sourceHash } : undefined);
     // Diagnostics' hold: the bundle answers as still translating, with English, as the server does.
     if (useSwitchHolds.getState().holdBundle) {
-      return { ...data, status: 'PENDING', messages: {}, retryAfterMs: null };
+      return { ...data, status: UiBundleStatus.PENDING, messages: {}, retryAfterMs: null };
     }
     return data;
   },
@@ -124,8 +125,8 @@ export async function uiFromPhone(locale: string): Promise<boolean> {
  * react-i18next re-renders on a language change, not on added messages; `landed` is told.
  */
 export async function showLanguage(
-  language: string,
-  landed: (language: string) => void,
+  language: Language,
+  landed: (language: Language) => void,
 ): Promise<void> {
   await i18next.changeLanguage(language);
   if (isBundled(language)) return;

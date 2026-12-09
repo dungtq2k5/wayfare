@@ -1,3 +1,5 @@
+import { NETWORK_ERROR_CODE } from '@wayfare/api-client';
+import { AudioTier, OnDemandStatus } from '@wayfare/contracts';
 import type { Language } from '@wayfare/contracts';
 import type { PlaceAudio, PlayerPlace } from '../data/player-place';
 
@@ -12,9 +14,12 @@ export interface RouteFailure {
 }
 
 export type OnDemandAnswer =
-  | { readonly status: 'READY'; readonly audio: PlaceAudio }
-  | { readonly status: 'PENDING'; readonly retryAfterMs: number }
-  | { readonly status: 'UNAVAILABLE' };
+  | { readonly status: OnDemandStatus.READY; readonly audio: PlaceAudio }
+  | { readonly status: OnDemandStatus.PENDING; readonly retryAfterMs: number }
+  | { readonly status: OnDemandStatus.UNAVAILABLE };
+
+/** The tiers a stored file plays at: the Place's own audio, or the on-demand result. */
+export type FileTier = AudioTier.T1 | AudioTier.T1_5;
 
 export interface LadderDeps {
   /** The language being heard now: a result for any other is dropped (conventions §12.3). */
@@ -43,7 +48,7 @@ export type Resolution =
       readonly kind: 'file';
       readonly uri: string;
       readonly fellBack: boolean;
-      readonly tier: 'T1' | 'T1_5';
+      readonly tier: FileTier;
     }
   | { readonly kind: 'stream'; readonly fellBack: boolean }
   | { readonly kind: 'device'; readonly fellBack: boolean }
@@ -57,7 +62,7 @@ export function rungBelow(rung: 'file' | 'stream'): Rung {
 
 function failureOf(error: unknown): RouteFailure {
   const e = error as Partial<RouteFailure> | null;
-  return { status: e?.status ?? 0, code: e?.code ?? 'NETWORK_ERROR', details: e?.details };
+  return { status: e?.status ?? 0, code: e?.code ?? NETWORK_ERROR_CODE, details: e?.details };
 }
 
 /**
@@ -76,7 +81,7 @@ export async function resolveSource(
   let rung: Rung = start;
   let fellBack = startedFellBack;
   const stale = () => deps.currentLang() !== lang;
-  const fileFrom = async (audio: PlaceAudio, tier: 'T1' | 'T1_5'): Promise<Resolution | null> => {
+  const fileFrom = async (audio: PlaceAudio, tier: FileTier): Promise<Resolution | null> => {
     try {
       const uri =
         (await deps.cachedFile(place, audio, lang)) ?? (await deps.download(place, audio, lang));
@@ -94,7 +99,7 @@ export async function resolveSource(
           rung = 'on-demand';
           break;
         }
-        const resolved = await fileFrom(place.audio, 'T1');
+        const resolved = await fileFrom(place.audio, AudioTier.T1);
         if (resolved !== null) return resolved;
         fellBack = true;
         rung = deps.isOffline() ? 'device' : 'stream';
@@ -120,12 +125,12 @@ export async function resolveSource(
           break;
         }
         if (stale()) return { kind: 'discarded' };
-        if (answer.status === 'UNAVAILABLE') {
+        if (answer.status === OnDemandStatus.UNAVAILABLE) {
           rung = 'device';
           break;
         }
-        let audio: PlaceAudio | null = answer.status === 'READY' ? answer.audio : null;
-        if (answer.status === 'PENDING') {
+        let audio: PlaceAudio | null = answer.status === OnDemandStatus.READY ? answer.audio : null;
+        if (answer.status === OnDemandStatus.PENDING) {
           const deadline = deps.now() + deps.onDemandWaitMs;
           let wait = answer.retryAfterMs;
           while (audio === null && deps.now() < deadline) {
@@ -144,7 +149,7 @@ export async function resolveSource(
           rung = 'stream';
           break;
         }
-        const resolved = await fileFrom(audio, 'T1_5');
+        const resolved = await fileFrom(audio, AudioTier.T1_5);
         if (resolved !== null) return resolved;
         fellBack = true;
         rung = 'stream';

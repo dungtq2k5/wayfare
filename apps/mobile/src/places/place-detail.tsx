@@ -14,7 +14,7 @@ import {
   Wallet,
   XCircle,
 } from 'lucide-react-native';
-import { isSupportedLanguage } from '@wayfare/contracts';
+import { ContentTier, isSupportedLanguage, PlaceKind } from '@wayfare/contracts';
 import { useState } from 'react';
 import { FlatList, Linking, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useTourist } from '../i18n/use-tourist';
@@ -201,14 +201,14 @@ export function PlaceDetail({
   const shownLanguage = isSupportedLanguage(view.lang) ? LANGUAGE_NAMES[view.lang] : null;
   const price =
     view.priceBand === null || view.priceBand < 1 ? null : '$'.repeat(Math.min(view.priceBand, 4));
-  const ownLanguage = view.contentTier === 'REQUESTED';
+  const ownLanguage = view.contentTier === ContentTier.REQUESTED;
   const playingHere = usePlayerStore((state) => state.current?.place.id === view.id);
   // Offline from a download (frame U1c): the note says so, and that more photos come online.
   const fromPack = usePackIndex((index) => view.areaId !== null && index.areas.has(view.areaId));
   const shownBadgeLanguage =
-    view.contentTier === 'ENGLISH'
+    view.contentTier === ContentTier.ENGLISH
       ? LANGUAGE_NAMES.en
-      : view.contentTier === 'SOURCE'
+      : view.contentTier === ContentTier.SOURCE
         ? LANGUAGE_NAMES.vi
         : shownLanguage;
 
@@ -239,9 +239,9 @@ export function PlaceDetail({
           <View className="flex-row items-center gap-2">
             <Icon icon={Languages} size="sm" color="info-foreground" />
             <Text className="flex-1 text-caption text-info-foreground">
-              {view.contentTier === 'ENGLISH'
+              {view.contentTier === ContentTier.ENGLISH
                 ? t('place.shownInEnglish', { language: yourLanguage })
-                : view.contentTier === 'SOURCE'
+                : view.contentTier === ContentTier.SOURCE
                   ? t('place.shownInSource', { language: yourLanguage })
                   : shownLanguage === null
                     ? t('place.notInLanguage')
@@ -257,7 +257,7 @@ export function PlaceDetail({
               label={t('place.shownBadge', { language: shownBadgeLanguage })}
             />
           )}
-          {view.kind === 'EDITORIAL' && (
+          {view.kind === PlaceKind.EDITORIAL && (
             <Badge tone="editorial" icon={CheckCircle2} label={t('place.editorsPick')} />
           )}
           {view.stale && <Badge tone="warning" icon={RefreshCw} label={t('place.beingUpdated')} />}
