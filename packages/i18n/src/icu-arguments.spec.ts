@@ -117,13 +117,21 @@ describe('sameIcuArguments', () => {
 });
 
 describe('the shipped UI bundles', () => {
-  it.each(UI_NAMESPACES)('%s: vi carries every English key, with the same arguments', (ns) => {
+  it.each(
+    UI_NAMESPACES.flatMap((ns) =>
+      committedLocales(ns)
+        .filter((locale) => locale !== 'en')
+        .map((locale) => [ns, locale] as const),
+    ),
+  )('%s: %s carries every English key, with the same arguments and some text', (ns, locale) => {
     const source = readUiBundle('en', ns);
-    const vi = readUiBundle('vi', ns);
+    const translated = readUiBundle(locale, ns);
     const byKey = (left: string, right: string) => left.localeCompare(right);
-    expect(Object.keys(vi).sort(byKey)).toEqual(Object.keys(source).sort(byKey));
+    expect(Object.keys(translated).sort(byKey)).toEqual(Object.keys(source).sort(byKey));
     for (const [key, message] of Object.entries(source)) {
-      expect(sameIcuArguments(message, vi[key]!), key).toBe(true);
+      expect(sameIcuArguments(message, translated[key]!), key).toBe(true);
+      // An empty English piece (a sentence's tail) may stay empty; any other text may not.
+      if (message.trim() !== '') expect(translated[key]!.trim(), key).not.toBe('');
     }
   });
 

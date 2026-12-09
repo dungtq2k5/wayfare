@@ -16,7 +16,7 @@ export function isBundleLocale(value: unknown): value is BundleLocale {
 }
 
 /** The locales committed for what a tourist reads: the tourist and web apps, and email. */
-export const TOURIST_LOCALES = ['en', 'vi'] as const;
+export const TOURIST_LOCALES = ['en', 'vi', 'zh-Hans', 'ja', 'ko'] as const;
 
 /** A locale committed for a tourist's namespaces; a `BundleLocale` is one too. */
 export type TouristLocale = (typeof TOURIST_LOCALES)[number];

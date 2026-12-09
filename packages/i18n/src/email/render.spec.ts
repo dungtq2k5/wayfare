@@ -149,7 +149,11 @@ describe('resolveLocale', () => {
     ['vi', 'vi'],
     ['vi-VN', 'vi'],
     ['en', 'en'],
-    ['ja', 'en'],
+    ['ja', 'ja'],
+    ['zh-CN', 'zh-Hans'],
+    ['ko-KR', 'ko'],
+    ['zh-TW', 'en'],
+    ['fr', 'en'],
     [null, 'en'],
   ])('%s → %s', (preferred, locale) => {
     expect(resolveLocale(preferred)).toBe(locale);

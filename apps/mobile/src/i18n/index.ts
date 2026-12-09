@@ -16,9 +16,12 @@ import '@formatjs/intl-pluralrules/locale-data/id.js';
 import '@formatjs/intl-pluralrules/locale-data/ms.js';
 import '@formatjs/intl-pluralrules/locale-data/hi.js';
 import { i18nBundle, NETWORK_ERROR_CODE, ApiError } from '@wayfare/api-client';
-import { isBundleLocale } from '@wayfare/i18n/client';
+import { isCommitted } from '@wayfare/i18n/client';
 import en from '@wayfare/i18n/locales/en/tourist.json';
+import ja from '@wayfare/i18n/locales/ja/tourist.json';
+import ko from '@wayfare/i18n/locales/ko/tourist.json';
 import vi from '@wayfare/i18n/locales/vi/tourist.json';
+import zhHans from '@wayfare/i18n/locales/zh-Hans/tourist.json';
 import { Directory, File, Paths } from 'expo-file-system';
 import { getLocales } from 'expo-localization';
 import i18next from 'i18next';
@@ -35,8 +38,11 @@ import type { Language } from '@wayfare/contracts';
 
 export const NAMESPACE = UiBundleNamespace.TOURIST;
 
-/** Bundled in the app (`BUNDLE_LOCALES`): the picker and the first run work with no network. */
-export const isBundled = isBundleLocale;
+/**
+ * Bundled in the app (the tourist namespace's committed locales): the picker, the first run and a
+ * switch work with no network and no wait.
+ */
+export const isBundled = (locale: string): boolean => isCommitted('tourist', locale);
 
 /** The phone's own language when the app ships its strings, English otherwise. */
 function deviceLanguage(): string {
@@ -54,7 +60,13 @@ void i18next
     fallbackLng: 'en',
     ns: [NAMESPACE],
     defaultNS: NAMESPACE,
-    resources: { en: { [NAMESPACE]: en }, vi: { [NAMESPACE]: vi } },
+    resources: {
+      en: { [NAMESPACE]: en },
+      vi: { [NAMESPACE]: vi },
+      'zh-Hans': { [NAMESPACE]: zhHans },
+      ja: { [NAMESPACE]: ja },
+      ko: { [NAMESPACE]: ko },
+    },
     keySeparator: false,
     nsSeparator: false,
     interpolation: { escapeValue: false },

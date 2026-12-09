@@ -1,9 +1,11 @@
+import { committedLocales } from '@wayfare/i18n/client';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED, createTranslator, ENGLISH, sharedNames } from './messages';
 
 describe('the web’s messages (K1)', () => {
   it('ships English and Vietnamese, each with the Android app’s category and area names', () => {
-    expect(Object.keys(BUNDLED).sort((a, b) => a.localeCompare(b))).toEqual(['en', 'vi']);
+    const byCode = (a: string, b: string) => a.localeCompare(b);
+    expect(Object.keys(BUNDLED).sort(byCode)).toEqual([...committedLocales('web')].sort(byCode));
     expect(ENGLISH['category.CAFE']).toBeTypeOf('string');
     expect(BUNDLED.vi!['category.CAFE']).not.toBe(ENGLISH['category.CAFE']);
   });

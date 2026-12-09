@@ -2,8 +2,14 @@ import type { Language } from '@wayfare/contracts';
 import type { WebArguments } from '@wayfare/i18n/generated/web-arguments';
 import touristEn from '@wayfare/i18n/locales/en/tourist.json';
 import en from '@wayfare/i18n/locales/en/web.json';
+import touristJa from '@wayfare/i18n/locales/ja/tourist.json';
+import ja from '@wayfare/i18n/locales/ja/web.json';
+import touristKo from '@wayfare/i18n/locales/ko/tourist.json';
+import ko from '@wayfare/i18n/locales/ko/web.json';
 import touristVi from '@wayfare/i18n/locales/vi/tourist.json';
 import vi from '@wayfare/i18n/locales/vi/web.json';
+import touristZhHans from '@wayfare/i18n/locales/zh-Hans/tourist.json';
+import zhHans from '@wayfare/i18n/locales/zh-Hans/web.json';
 import { IntlMessageFormat } from 'intl-messageformat';
 
 /** A flat `{ key: ICU string }` bundle. */
@@ -20,10 +26,13 @@ export const sharedNames = (bundle: Messages): Messages =>
 /** English, which any other language's missing keys fall back to. */
 export const ENGLISH: Messages = { ...sharedNames(touristEn), ...en };
 
-/** The two languages shipped with the app (K1); every other one comes from `/i18n/bundles`. */
+/** The languages committed for the web (K1); every other one comes from `/i18n/bundles`. */
 export const BUNDLED: Readonly<Partial<Record<Language, Messages>>> = {
   en: ENGLISH,
   vi: { ...sharedNames(touristVi), ...vi },
+  'zh-Hans': { ...sharedNames(touristZhHans), ...zhHans },
+  ja: { ...sharedNames(touristJa), ...ja },
+  ko: { ...sharedNames(touristKo), ...ko },
 };
 
 type ArgumentKey = keyof WebArguments;

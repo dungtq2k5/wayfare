@@ -1,0 +1,138 @@
+{
+  "EMAIL_VERIFICATION": {
+    "subject": "确认你的邮箱地址",
+    "preheader": "一键确认此邮箱用于你的 Wayfare 账号。",
+    "body": [
+      "请确认此邮箱属于你的 Wayfare 账号。",
+      "链接 24 小时内有效。如果你没有创建过账号，请忽略此邮件。"
+    ],
+    "action": "确认我的邮箱"
+  },
+  "PASSWORD_RESET": {
+    "subject": "重置你的 Wayfare 密码",
+    "preheader": "为你的账号设置新密码。",
+    "body": [
+      "有人请求重置使用此邮箱的 Wayfare 账号的密码。",
+      "链接 1 小时内有效，且只能使用一次。如果这不是你本人的操作，请忽略此邮件：你的密码不会改变。"
+    ],
+    "action": "设置新密码"
+  },
+  "ACCOUNT_SETUP": {
+    "subject": "你的 Wayfare 控制台账号已就绪",
+    "preheader": "设置密码即可开始使用控制台。",
+    "body": [
+      "一位 Wayfare 团队成员（{{inviterRoleNames}}）为此邮箱创建了控制台账号。",
+      "设置密码即可完成账号设置。链接 72 小时内有效；过期后请在登录页面使用“忘记密码”。"
+    ],
+    "action": "设置我的密码"
+  },
+  "EMAIL_CHANGE": {
+    "subject": "确认你的新邮箱地址",
+    "preheader": "确认此邮箱即可完成更改。",
+    "body": [
+      "你的 Wayfare 账号申请今后使用此邮箱。",
+      "请在 24 小时内确认以完成更改。如果这不是你本人的请求，请忽略此邮件。"
+    ],
+    "action": "确认新邮箱"
+  },
+  "EMAIL_CHANGED_NOTICE": {
+    "subject": "你的 Wayfare 邮箱地址已更改",
+    "preheader": "如果这不是你本人的操作，你可在七天内撤销。",
+    "body": [
+      "你的 Wayfare 账号邮箱已更改为 {{newEmailMasked}}。",
+      "请求来自 {{requestIp}}。",
+      "如果这不是你本人的操作，请在七天内撤销此更改。我们会让所有设备退出登录，并请你设置新密码。"
+    ],
+    "action": "这不是我"
+  },
+  "STAFF_INVITE": {
+    "subject": "{{sellerName}} 邀请你加入 Wayfare",
+    "preheader": "接受邀请，为 {{sellerName}} 核销优惠券。",
+    "body": [
+      "{{sellerName}} 邀请你在 Wayfare 上协助核销其优惠券。",
+      "邀请有效期至 {{expiresAt}}。"
+    ],
+    "action": "接受邀请"
+  },
+  "OWNER_REGISTRATION_OUTCOME": {
+    "subject": "你的商家注册已审核",
+    "preheader": "你的申请审核结果已出。",
+    "body": ["你的商家注册已审核：{{decision}}。", "{{decisionNote}}"],
+    "action": "打开商家后台"
+  },
+  "SUBMISSION_OUTCOME": {
+    "subject": "你的提交已审核",
+    "preheader": "你的提交审核结果已出。",
+    "body": ["你的提交已审核：{{decision}}。", "{{decisionNote}}"],
+    "action": "打开商家后台"
+  },
+  "PAYMENT_FAILED": {
+    "subject": "你的 Wayfare 付款未成功",
+    "preheader": "请更新付款方式以保留你的套餐。",
+    "body": [
+      "我们无法通过你的付款方式扣款（第 {{attemptCount}} 次尝试）。",
+      "我们将于 {{nextAttemptAt}} 再次尝试。请在此之前到商家后台更新付款方式。"
+    ]
+  },
+  "ENTITLEMENTS_REDUCED": {
+    "subject": "你的 Wayfare 套餐已变更",
+    "preheader": "你的套餐不再包含部分功能。",
+    "body": ["你的套餐已变更，部分功能不再包含在内。"],
+    "action": "查看变更内容"
+  },
+  "ACCOUNT_RECOVERY_NOTICE": {
+    "subject": "有人正在恢复你的 Wayfare 账号访问权限",
+    "preheader": "如果这不是你本人的操作，请立即阻止。",
+    "body": [
+      "客服已为使用此邮箱的 Wayfare 账号启动恢复流程，以便账号所有者可用其他邮箱地址登录。",
+      "你的账号目前没有任何变化。在 {{holdUntil}} 之前，你可以阻止此操作。",
+      "如果这不是你本人的请求，请使用下方第二个链接取消。你的账号将保持原样。"
+    ],
+    "action": "打开恢复流程",
+    "cancel": "取消此恢复",
+    "stages": {
+      "HOLD_STARTED": "等待中",
+      "LINK_SENT": "待完成"
+    }
+  },
+  "ACCOUNT_RECOVERY_OUTCOME": {
+    "subject": "你的 Wayfare 账号恢复：{{stage}}",
+    "preheader": "你的账号恢复流程已结束。",
+    "body": [
+      "你的 Wayfare 账号恢复{{stage}}。",
+      "如果这不是你本人的操作，请立即联系客服；如果你仍能登录，请更改密码。"
+    ],
+    "action": "登录",
+    "stages": {
+      "COMPLETED": "已完成——账号现已使用新的邮箱地址",
+      "CANCELLED": "已取消——未做任何更改",
+      "REJECTED": "已拒绝——未做任何更改",
+      "EXPIRED": "已过期——无人按时完成，未做任何更改"
+    }
+  },
+  "VOUCHER_MOVED": {
+    "subject": "你的优惠券已转入你的账号",
+    "preheader": "{{offerTitle}} 现已在你的 Wayfare 账号中。",
+    "body": ["你的 {{offerTitle}} 优惠券现已在你的 Wayfare 账号中。"],
+    "action": "查看我的优惠券"
+  },
+  "VOUCHER_REFUNDED": {
+    "subject": "你购买的优惠券已退款",
+    "preheader": "你的退款正在处理中。",
+    "body": [
+      "你订单中的 {{voucherCount}} 张优惠券已退款（{{reason}}）。",
+      "退款将退回你付款时使用的银行卡。"
+    ],
+    "action": "查看我的订单"
+  },
+  "GOOGLE_PASSWORD_REMOVED": {
+    "subject": "你的 Wayfare 密码已移除",
+    "preheader": "你的邮箱已通过 Google 确认。账号归你所有。",
+    "body": [
+      "此邮箱刚刚在 Wayfare 中用于“使用 Google 继续”，且 Google 已确认该邮箱。",
+      "此邮箱此前从未被确认，因此账号上设置的密码已被移除，其他所有设备均已退出登录。其他一切不变：你的收藏仍在。",
+      "如需再次使用密码，请在 App 的“账号”页面选择“添加密码”，或在登录时选择“忘记密码？”。",
+      "如果你没有使用 Google 继续，你的 Google 账号可能已落入他人之手：请先在 Google 上保护你的账号。"
+    ]
+  }
+}

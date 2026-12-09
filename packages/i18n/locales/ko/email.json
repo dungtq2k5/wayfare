@@ -1,0 +1,138 @@
+{
+  "EMAIL_VERIFICATION": {
+    "subject": "이메일 주소를 인증해 주세요",
+    "preheader": "한 번만 클릭하면 이 주소가 Wayfare 계정에 인증됩니다.",
+    "body": [
+      "이 주소가 본인의 Wayfare 계정 주소인지 확인해 주세요.",
+      "링크는 24시간 동안 유효합니다. 계정을 만든 적이 없다면 이 이메일을 무시하세요."
+    ],
+    "action": "주소 인증하기"
+  },
+  "PASSWORD_RESET": {
+    "subject": "Wayfare 비밀번호 재설정",
+    "preheader": "계정의 새 비밀번호를 설정하세요.",
+    "body": [
+      "이 주소를 사용하는 Wayfare 계정의 비밀번호 재설정 요청이 접수되었습니다.",
+      "링크는 1시간 동안 한 번만 사용할 수 있습니다. 본인이 요청하지 않았다면 이 이메일을 무시하세요. 비밀번호는 그대로 유지됩니다."
+    ],
+    "action": "새 비밀번호 설정"
+  },
+  "ACCOUNT_SETUP": {
+    "subject": "Wayfare 콘솔 계정이 준비되었습니다",
+    "preheader": "비밀번호를 설정하고 콘솔을 사용해 보세요.",
+    "body": [
+      "Wayfare 팀원({{inviterRoleNames}})이 이 주소로 콘솔 계정을 만들었습니다.",
+      "비밀번호를 설정하면 계정 설정이 완료됩니다. 링크는 72시간 동안 유효하며, 그 이후에는 로그인 페이지에서 '비밀번호를 잊으셨나요?'를 이용하세요."
+    ],
+    "action": "비밀번호 설정"
+  },
+  "EMAIL_CHANGE": {
+    "subject": "새 이메일 주소를 인증해 주세요",
+    "preheader": "이 주소를 인증하면 변경이 완료됩니다.",
+    "body": [
+      "Wayfare 계정에서 앞으로 이 주소를 사용하도록 요청했습니다.",
+      "변경을 완료하려면 24시간 이내에 인증해 주세요. 본인이 요청하지 않았다면 이 이메일을 무시하세요."
+    ],
+    "action": "새 주소 인증하기"
+  },
+  "EMAIL_CHANGED_NOTICE": {
+    "subject": "Wayfare 이메일 주소가 변경되었습니다",
+    "preheader": "본인이 아니라면 7일 이내에 되돌릴 수 있습니다.",
+    "body": [
+      "Wayfare 계정의 이메일 주소가 {{newEmailMasked}}(으)로 변경되었습니다.",
+      "요청 IP: {{requestIp}}",
+      "본인이 아니라면 7일 이내에 변경을 취소하세요. 모든 기기에서 로그아웃되며 새 비밀번호를 설정하라는 안내를 받게 됩니다."
+    ],
+    "action": "본인이 아닙니다"
+  },
+  "STAFF_INVITE": {
+    "subject": "{{sellerName}}에서 Wayfare에 초대했습니다",
+    "preheader": "초대를 수락하고 {{sellerName}}의 바우처 사용 처리를 도와주세요.",
+    "body": [
+      "{{sellerName}}에서 Wayfare 바우처 사용 처리를 도와 달라고 초대했습니다.",
+      "초대는 {{expiresAt}}까지 유효합니다."
+    ],
+    "action": "초대 수락"
+  },
+  "OWNER_REGISTRATION_OUTCOME": {
+    "subject": "업주 등록 심사가 완료되었습니다",
+    "preheader": "신청 결과를 확인하세요.",
+    "body": ["업주 등록 심사 결과: {{decision}}.", "{{decisionNote}}"],
+    "action": "업주 포털 열기"
+  },
+  "SUBMISSION_OUTCOME": {
+    "subject": "제출하신 내용의 심사가 완료되었습니다",
+    "preheader": "제출 결과를 확인하세요.",
+    "body": ["제출 내용 심사 결과: {{decision}}.", "{{decisionNote}}"],
+    "action": "업주 포털 열기"
+  },
+  "PAYMENT_FAILED": {
+    "subject": "Wayfare 결제가 처리되지 않았습니다",
+    "preheader": "요금제를 유지하려면 결제 수단을 업데이트하세요.",
+    "body": [
+      "결제 수단으로 결제하지 못했습니다(시도 {{attemptCount}}회차).",
+      "{{nextAttemptAt}}에 다시 시도합니다. 그 전에 업주 포털에서 결제 수단을 업데이트하세요."
+    ]
+  },
+  "ENTITLEMENTS_REDUCED": {
+    "subject": "Wayfare 요금제가 변경되었습니다",
+    "preheader": "요금제의 일부 기능이 더 이상 포함되지 않습니다.",
+    "body": ["요금제가 변경되어 일부 기능이 더 이상 포함되지 않습니다."],
+    "action": "변경 사항 보기"
+  },
+  "ACCOUNT_RECOVERY_NOTICE": {
+    "subject": "누군가 Wayfare 계정 접근 권한을 복구하고 있습니다",
+    "preheader": "본인이 아니라면 지금 중단하세요.",
+    "body": [
+      "고객지원팀이 이 주소의 Wayfare 계정에 대해 복구를 시작했습니다. 계정 소유자가 다른 이메일 주소로 로그인할 수 있도록 하기 위한 절차입니다.",
+      "계정에는 아무것도 변경되지 않았습니다. {{holdUntil}}까지 이 절차를 중단할 수 있습니다.",
+      "본인이 요청하지 않았다면 아래 두 번째 링크로 취소하세요. 계정은 지금 그대로 유지됩니다."
+    ],
+    "action": "복구 열기",
+    "cancel": "이 복구 취소",
+    "stages": {
+      "HOLD_STARTED": "대기 중",
+      "LINK_SENT": "완료 대기 중"
+    }
+  },
+  "ACCOUNT_RECOVERY_OUTCOME": {
+    "subject": "Wayfare 계정 복구: {{stage}}",
+    "preheader": "계정 복구 절차가 종료되었습니다.",
+    "body": [
+      "Wayfare 계정 복구 상태: {{stage}}.",
+      "본인이 아니라면 즉시 고객지원팀에 문의하세요. 아직 로그인할 수 있다면 비밀번호도 변경하세요."
+    ],
+    "action": "로그인",
+    "stages": {
+      "COMPLETED": "완료 — 이제 계정이 새 이메일 주소를 사용합니다",
+      "CANCELLED": "취소됨 — 변경된 사항이 없습니다",
+      "REJECTED": "거절됨 — 변경된 사항이 없습니다",
+      "EXPIRED": "만료됨 — 기한 내에 완료되지 않아 변경된 사항이 없습니다"
+    }
+  },
+  "VOUCHER_MOVED": {
+    "subject": "바우처가 계정으로 옮겨졌습니다",
+    "preheader": "{{offerTitle}}이(가) 이제 Wayfare 계정에 있습니다.",
+    "body": ["{{offerTitle}} 바우처가 이제 Wayfare 계정에 있습니다."],
+    "action": "내 바우처 보기"
+  },
+  "VOUCHER_REFUNDED": {
+    "subject": "바우처 구매가 환불되었습니다",
+    "preheader": "환불이 진행 중입니다.",
+    "body": [
+      "주문하신 바우처 {{voucherCount}}개가 환불되었습니다({{reason}}).",
+      "환불 금액은 결제에 사용한 카드로 돌아갑니다."
+    ],
+    "action": "내 주문 보기"
+  },
+  "GOOGLE_PASSWORD_REMOVED": {
+    "subject": "Wayfare 비밀번호가 삭제되었습니다",
+    "preheader": "Google을 통해 주소가 인증되었습니다. 계정은 회원님의 것입니다.",
+    "body": [
+      "방금 이 주소로 Wayfare에서 Google로 계속하기를 사용했으며, Google이 주소를 인증했습니다.",
+      "이 주소는 이전에 인증된 적이 없었기 때문에 계정에 설정된 비밀번호가 삭제되고 다른 모든 기기에서 로그아웃되었습니다. 그 밖에는 변경된 사항이 없으며, 저장한 장소도 그대로 있습니다.",
+      "비밀번호를 다시 사용하려면 앱의 계정 화면에서 '비밀번호 추가'를 선택하거나, 로그인할 때 '비밀번호를 잊으셨나요?'를 선택하세요.",
+      "Google로 계속하기를 사용한 적이 없다면 다른 사람이 Google 계정을 사용하고 있을 수 있습니다. 먼저 Google 계정을 보호하세요."
+    ]
+  }
+}

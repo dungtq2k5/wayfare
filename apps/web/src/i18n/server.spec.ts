@@ -49,14 +49,14 @@ describe('the page’s language and strings on the server (K7)', () => {
 
   it('reads another language from the pipeline, its missing keys in English', async () => {
     const fetch = vi.fn((url: string, _init?: RequestInit) =>
-      url.endsWith('/web/ja')
+      url.endsWith('/web/fr')
         ? answer({ 'fav.undo': '元に戻す' })
         : answer({ 'category.CAFE': 'カフェ', 'player.play': 'not shared' }),
     );
     vi.stubGlobal('fetch', fetch);
-    const messages = await messagesFor('ja');
-    const [url, init] = fetch.mock.calls.find(([called]) => called.endsWith('/web/ja'))!;
-    expect(url).toBe('http://gateway/api/v1/i18n/bundles/web/ja');
+    const messages = await messagesFor('fr');
+    const [url, init] = fetch.mock.calls.find(([called]) => called.endsWith('/web/fr'))!;
+    expect(url).toBe('http://gateway/api/v1/i18n/bundles/web/fr');
     expect(init).toMatchObject({ next: { revalidate: 60 } });
     expect(new Headers(init?.headers).get('x-wayfare-client')).toBe('web');
     expect(messages['fav.undo']).toBe('元に戻す');
@@ -71,7 +71,7 @@ describe('the page’s language and strings on the server (K7)', () => {
         url.includes('/web/') ? answer({}, false) : Promise.reject(new Error('down')),
       ),
     );
-    expect(await messagesFor('ko')).toEqual(ENGLISH);
+    expect(await messagesFor('th')).toEqual(ENGLISH);
   });
 
   it('gives a server component the translator of the request’s language', async () => {
