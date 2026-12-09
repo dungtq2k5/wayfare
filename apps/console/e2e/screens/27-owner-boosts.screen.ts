@@ -23,6 +23,12 @@ import { as, notificationsSettled } from './people';
 import { seedPlace } from './seed';
 import { PEOPLE } from './setup';
 
+// One unit: a failure retries the file from its setup, and skips the tests after it instead of
+// running them on the state the failed one left half-changed (one flaky call was four failures).
+// ponytail: a retry after BO5b, BO1b or BO5c draws BO1 with their ended boosts; fine while those
+// three stay last.
+test.describe.configure({ mode: 'serial' });
+
 test.beforeEach(() => resetRateLimits());
 
 const MONTH = 30 * 86_400;
