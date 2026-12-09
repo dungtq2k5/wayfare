@@ -1,12 +1,13 @@
 'use client';
 
 import {
-  ApiError,
   adminPlacesCreate,
   adminPlacesReplaceMenu,
   adminPlacesReplaceOpeningHours,
   adminPlacesReplacePhotos,
   adminPlacesUpdate,
+  ApiError,
+  hasErrorCode,
   ownerSubmissionsCreate,
 } from '@wayfare/api-client';
 import {
@@ -429,7 +430,7 @@ export function PlaceForm({
       else if (code === 'PHOTO_LIMIT_REACHED') setErrors({ photos: t('ownerForm.photoLimit') });
       else if (code === 'MENU_LIMIT_REACHED') setErrors({ menu: t('ownerForm.menuLimit') });
       else if (code === 'VALIDATION_FAILED' && error instanceof ApiError)
-        setErrors(serverFieldErrors(error.details, payload, translator));
+        setErrors(serverFieldErrors(error, payload, translator));
       else setAlert(errorText(error, translator));
     } finally {
       setBusy(null);
@@ -463,7 +464,7 @@ export function PlaceForm({
       toast.success(editing ? t('placeForm.saved') : t('placeForm.created'));
       router.push(`/places/${outcome.id}`);
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'INVALID_STATE') setStale(true);
+      if (hasErrorCode(error, 'INVALID_STATE')) setStale(true);
       else
         setAlert(
           error instanceof ApiError

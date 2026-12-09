@@ -1,14 +1,5 @@
 import { formatPublicCode } from '@wayfare/contracts';
 
-/** A dish's price as the venue set it (ADR 0046): đồng in Vietnam's form, dollars in theirs. */
-export function price(priceMinor: number, currency: string, locale: string): string {
-  if (currency === 'VND') return `${new Intl.NumberFormat('vi-VN').format(priceMinor)} ₫`;
-  return new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-    style: 'currency',
-    currency,
-  }).format(priceMinor / 100);
-}
-
 /** A distance: whole metres under 1 km, then kilometres to one decimal, in the page's numbers. */
 export function distance(metres: number, locale: string): { unit: 'm' | 'km'; n: string } {
   if (metres < 1000) return { unit: 'm', n: String(Math.round(metres / 10) * 10 || metres) };

@@ -4,6 +4,7 @@ import {
   ApiError,
   authRefresh,
   configureApiClient,
+  detailsOf,
   devicesExchange,
   devicesRegister,
 } from '@wayfare/api-client';
@@ -23,12 +24,7 @@ import { database } from './db';
 
 /** A refresh another tab won (api-endpoints-plan §1.2): the winner's cookie is already set. */
 function isLostRefreshRace(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    error.status === 409 &&
-    error.code === 'INVALID_STATE' &&
-    (error.details as { status?: unknown } | undefined)?.status === 'ROTATED'
-  );
+  return detailsOf(error, 'INVALID_STATE')?.status === 'ROTATED';
 }
 
 /** The browser's session (K2): its device, and its account when signed in. */

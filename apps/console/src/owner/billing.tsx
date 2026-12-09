@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, ownerBillingInvoices } from '@wayfare/api-client';
+import { ApiError, hasErrorCode, ownerBillingInvoices } from '@wayfare/api-client';
 import { scopeLanguages, fromWire, NarrationLanguageScope } from '@wayfare/contracts';
 
 import { Button } from '@wayfare/ui/button';
@@ -40,7 +40,7 @@ function useManage() {
     openPortal().catch((error: unknown) => {
       setOpening(false);
       toast.error(
-        error instanceof ApiError && error.code === 'NO_STRIPE_CUSTOMER'
+        hasErrorCode(error, 'NO_STRIPE_CUSTOMER')
           ? t('ob.noCustomer')
           : error instanceof ApiError &&
               (error.code === 'UPSTREAM_UNAVAILABLE' || error.code === 'UPSTREAM_TIMEOUT')

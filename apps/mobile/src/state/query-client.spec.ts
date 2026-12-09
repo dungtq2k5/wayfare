@@ -38,6 +38,7 @@ describe('the one query client (ADR 0029)', () => {
       .catch(() => undefined);
     expect(useAppStore.getState().updateRequired).toBe('3.0.0');
     const policy = new ApiError(409, 'LEGAL_VERSION_OUTDATED', 'x', {
+      document: 'PRIVACY_POLICY',
       currentVersion: '2027-01-01',
     });
     await queryClient

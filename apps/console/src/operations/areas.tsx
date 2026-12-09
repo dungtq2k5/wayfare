@@ -10,7 +10,7 @@ import {
   adminMapPacksList,
   adminMapPacksPublish,
   adminPlacesList,
-  ApiError,
+  detailsOf,
 } from '@wayfare/api-client';
 import type { AdminAreaResponseDto, MapPackResponseDto } from '@wayfare/api-client';
 import { BoundaryMap } from '@wayfare/ui/boundary-map';
@@ -438,10 +438,9 @@ function MapPacks({ area }: { area: Area }) {
         setBusy(false);
         setPublishing(null);
         // Published or retired elsewhere: say where it is, and show it (A5's 409).
-        const status = (error instanceof ApiError &&
-          (error.details as { status?: string } | undefined)?.status) as string | undefined;
+        const status = detailsOf(error, 'INVALID_STATE')?.status;
         toast.error(
-          error instanceof ApiError && error.code === 'INVALID_STATE' && status !== undefined
+          status !== undefined
             ? tDynamic(
                 `packs.already${status}`,
                 { version: pack.version },

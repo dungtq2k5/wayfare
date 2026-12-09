@@ -1,3 +1,5 @@
+import { clock } from '../player/use-player';
+import { formatPrice } from '@wayfare/core';
 import { Image } from 'expo-image';
 import {
   CheckCircle2,
@@ -33,7 +35,7 @@ import { MetaPair } from '../ui/meta-pair';
 import { usePackIndex, usePhotoUri } from '../packs/use-pack-files';
 import { PlacePhoto } from './place-photo';
 import { HoursBlock } from './hours-block';
-import { formatDuration, formatPrice, playerPlaceOf } from './place-view';
+import { playerPlaceOf } from './place-view';
 import type { PlaceView } from './place-view';
 import { useOpenSummary } from './use-open-state';
 import { useDistanceText } from './use-walk-text';
@@ -149,6 +151,7 @@ function QuickActions({ view }: { view: PlaceView }) {
 
 function Menu({ view }: { view: PlaceView }) {
   const { t } = useTourist();
+  const lang = useAppStore((state) => state.language) ?? 'en';
   if (view.menu === null || view.menu.items.length === 0) return null;
   const { currency } = view.menu;
   return (
@@ -166,7 +169,7 @@ function Menu({ view }: { view: PlaceView }) {
             </Text>
             {item.priceMinor !== null && (
               <Text className="text-body text-foreground">
-                {formatPrice(item.priceMinor, currency)}
+                {formatPrice({ amountMinor: item.priceMinor, currency }, lang)}
               </Text>
             )}
           </View>
@@ -270,7 +273,7 @@ export function PlaceDetail({
             label={
               view.audioDurationMs === null
                 ? t('place.listen')
-                : t('place.listenDuration', { duration: formatDuration(view.audioDurationMs) })
+                : t('place.listenDuration', { duration: clock(view.audioDurationMs) })
             }
             icon={Play}
             onPress={() => narrationPlayer.play(playerPlaceOf(view))}

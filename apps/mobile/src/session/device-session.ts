@@ -1,4 +1,5 @@
-import type { ApiError, ApiSession } from '@wayfare/api-client';
+import { hasErrorCode } from '@wayfare/api-client';
+import type { ApiSession } from '@wayfare/api-client';
 
 /** An install's long-lived pair; the secret is shown by the gateway exactly once. */
 export interface DeviceCredentials {
@@ -69,7 +70,7 @@ export function createDeviceSession<Registration>(
       token = (await api.exchange({ deviceId, deviceSecret })).accessToken;
       return true;
     } catch (error) {
-      if ((error as Partial<ApiError>).code === 'DEVICE_REVOKED') return revoke();
+      if (hasErrorCode(error, 'DEVICE_REVOKED')) return revoke();
       return false; // offline or the gateway is down: the caller's own error says so
     }
   };
@@ -105,7 +106,7 @@ export function createDeviceSession<Registration>(
     },
 
     async recover(error, usedToken) {
-      if (error.code === 'DEVICE_REVOKED') return revoke();
+      if (hasErrorCode(error, 'DEVICE_REVOKED')) return revoke();
       // Another call already replaced the token this one was refused with.
       if (token !== null && token !== usedToken) return true;
       token = null;

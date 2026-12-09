@@ -1,3 +1,4 @@
+import { detailsOf } from '@wayfare/api-client';
 import type { z } from 'zod';
 import type { Translator } from '../i18n/messages';
 
@@ -75,17 +76,14 @@ export function validateForm<S extends z.ZodType>(
  * carries no limits, so a length issue reads generically unless the field is empty.
  */
 export function serverFieldErrors(
-  details: unknown,
+  error: unknown,
   values: Record<string, unknown>,
   translator: Translator,
 ): FieldErrors {
-  const issues = (details as { issues?: unknown } | undefined)?.issues;
-  if (!Array.isArray(issues)) return {};
   const errors: FieldErrors = {};
-  for (const raw of issues as { path?: unknown; code?: unknown }[]) {
-    const field = (typeof raw.path === 'string' ? raw.path : '').split('/')[1] ?? '';
+  for (const { path, code } of detailsOf(error, 'VALIDATION_FAILED')?.issues ?? []) {
+    const field = path.split('/')[1] ?? '';
     if (field === '' || errors[field] !== undefined) continue;
-    const code = typeof raw.code === 'string' ? raw.code : '';
     errors[field] = sentence(
       { code: code === 'too_small' || code === 'too_big' ? 'generic' : code },
       field,

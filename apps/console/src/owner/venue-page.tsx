@@ -2,12 +2,17 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ApiError,
+  hasErrorCode,
   ownerPlacesDeactivate,
   ownerPlacesGet,
   ownerPlacesReactivate,
 } from '@wayfare/api-client';
-import { scopeCoversLanguage, fromWire, NarrationLanguageScope } from '@wayfare/contracts';
+import {
+  fromWire,
+  MenuCurrency,
+  NarrationLanguageScope,
+  scopeCoversLanguage,
+} from '@wayfare/contracts';
 import type { Language } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { ConfirmDialog } from '@wayfare/ui/dialogs';
@@ -34,11 +39,10 @@ import { SponsoredChip } from '../components/sponsored-chip';
 import { VenueBoostCard } from './boosts';
 import { FieldCard } from '../content/submission-diff';
 import type { PhotoSource } from '../content/submission-diff';
-import { printedCode } from '../content/words';
+import { dishPrice, printedCode } from '../content/words';
 import { formatDate, formatDuration, formatPhone } from '../i18n/format';
 import { languageName } from '../i18n/language-names';
 import { useConsole } from '../i18n/provider';
-import { money } from './money';
 import { OWNER_KEYS, useBillingOverview, useLimits, useOwnerPlaces, usePlans } from './queries';
 import type { OwnerPlaceDetail } from './queries';
 import { Notice } from './registration';
@@ -163,7 +167,7 @@ export function OwnerVenuePage({ initial }: { initial: OwnerPlaceDetail }) {
   };
 
   const refusal = (error: unknown): NonNullable<typeof alert> => {
-    if (error instanceof ApiError && error.code === 'PLACE_LIMIT_REACHED') {
+    if (hasErrorCode(error, 'PLACE_LIMIT_REACHED')) {
       return {
         title: t('venuePage.reopenRefused', { venue: place.nameVi }),
         body:
@@ -173,10 +177,10 @@ export function OwnerVenuePage({ initial }: { initial: OwnerPlaceDetail }) {
         plans: true,
       };
     }
-    if (error instanceof ApiError && error.code === 'AREA_INACTIVE') {
+    if (hasErrorCode(error, 'AREA_INACTIVE')) {
       return { body: t('venuePage.areaInactive', { area: names.area(place.areaCode) }) };
     }
-    if (error instanceof ApiError && error.code === 'INVALID_STATE') {
+    if (hasErrorCode(error, 'INVALID_STATE')) {
       return dialog === 'close'
         ? { body: t('venuePage.notLive') }
         : {
@@ -418,8 +422,9 @@ export function OwnerVenuePage({ initial }: { initial: OwnerPlaceDetail }) {
                       <span className="text-muted-foreground">
                         {item.priceMinor === null
                           ? t('place.none')
-                          : money(
-                              { amountMinor: item.priceMinor, currency: place.menuCurrency },
+                          : dishPrice(
+                              item.priceMinor,
+                              fromWire(MenuCurrency, place.menuCurrency),
                               locale,
                             )}
                       </span>

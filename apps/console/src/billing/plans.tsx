@@ -7,7 +7,7 @@ import {
   adminPlansGet,
   adminPlansList,
   adminPlansRetire,
-  ApiError,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import type { AdminPlanResponseDto, ApplyResultResponseDto } from '@wayfare/api-client';
 import { FREE_PLAN_CODE, AuditResourceType } from '@wayfare/contracts';
@@ -605,7 +605,7 @@ function RetireDialog({
       (error: unknown) => {
         setBusy(false);
         // Someone subscribed meanwhile: the refusal, in place of the typed dialog.
-        if (error instanceof ApiError && error.code === 'PLAN_HAS_SUBSCRIBERS') {
+        if (hasErrorCode(error, 'PLAN_HAS_SUBSCRIBERS')) {
           const n = Number((error.details as { count?: unknown } | undefined)?.count);
           setRefusedCount(Number.isFinite(n) && n > 0 ? n : Math.max(1, plan.subscribers.total));
           return;

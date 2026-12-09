@@ -12,7 +12,8 @@ import {
   adminUsersRevokeSessions,
   adminUsersSetRoles,
   adminUsersUnlock,
-  ApiError,
+  detailsOf,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import type { RoleResponseDto } from '@wayfare/api-client';
 import {
@@ -29,7 +30,7 @@ import { toast } from '@wayfare/ui/toaster';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { codeOf, errorText } from '../client/errors';
+import { errorText } from '../client/errors';
 import { DayInput, isDay } from '../forms/day-input';
 import { useConsole } from '../i18n/provider';
 import { useMe } from '../shell/me';
@@ -46,8 +47,6 @@ const LABELS = (t: ReturnType<typeof useConsole>['t']) => ({
   cancel: t('action.cancel'),
   close: t('action.close'),
 });
-const details = (error: unknown) =>
-  (error instanceof ApiError ? error.details : undefined) as Record<string, unknown> | undefined;
 
 /** What a change to a user refreshes: the list, the page and its history. */
 function useUserRefresh() {
@@ -143,9 +142,10 @@ export function StaffAccountDialog({ onOpenChange }: { onOpenChange: (open: bool
       },
       (error: unknown) => {
         setBusy(false);
-        if (codeOf(error) === 'EMAIL_TAKEN') setErrors({ email: t('staff.emailTaken') });
-        else if (codeOf(error) === 'SUPER_ADMIN_NOT_ASSIGNABLE') setAlert(t('staff.notAssignable'));
-        else if (codeOf(error) === 'NOT_A_STAFF_ROLE') setAlert(t('staff.notStaffRole'));
+        if (hasErrorCode(error, 'EMAIL_TAKEN')) setErrors({ email: t('staff.emailTaken') });
+        else if (hasErrorCode(error, 'SUPER_ADMIN_NOT_ASSIGNABLE'))
+          setAlert(t('staff.notAssignable'));
+        else if (hasErrorCode(error, 'NOT_A_STAFF_ROLE')) setAlert(t('staff.notStaffRole'));
         else setAlert(errorText(error, translator));
       },
     );
@@ -269,12 +269,12 @@ export function RolesDialog({
       },
       (error: unknown) => {
         setBusy(false);
-        if (codeOf(error) === 'NOT_A_STAFF_ROLE') {
+        if (hasErrorCode(error, 'NOT_A_STAFF_ROLE')) {
           setAlert(t('staff.notStaffRole'));
           return;
         }
-        if (codeOf(error) === 'PERMISSION_DENIED') {
-          const required = (details(error)?.required as string[] | undefined) ?? [];
+        if (hasErrorCode(error, 'PERMISSION_DENIED')) {
+          const required: readonly string[] = detailsOf(error, 'PERMISSION_DENIED')?.required ?? [];
           const role = (roles.data ?? []).find(
             (row) =>
               chosen.has(row.id) && row.permissionCodes.some((code) => required.includes(code)),
@@ -287,7 +287,7 @@ export function RolesDialog({
               {t('rolesDialog.deniedBody', { codes: required.join(', ') })}
             </>,
           );
-        } else if (codeOf(error) === 'LAST_SUPER_ADMIN') {
+        } else if (hasErrorCode(error, 'LAST_SUPER_ADMIN')) {
           setAlert(
             <>
               <strong className="block">{t('rolesDialog.lastTitle', { name: user.name })}</strong>
@@ -391,12 +391,12 @@ export function LockDialog({
       },
       (error: unknown) => {
         setBusy(false);
-        const paths = ((details(error)?.issues as { path?: string }[] | undefined) ?? []).map(
+        const paths = (detailsOf(error, 'VALIDATION_FAILED')?.issues ?? []).map(
           (issue) => issue.path,
         );
-        if (codeOf(error) === 'VALIDATION_FAILED' && paths.includes('/lockedUntil'))
+        if (hasErrorCode(error, 'VALIDATION_FAILED') && paths.includes('/lockedUntil'))
           setUntilError(t('lock.untilFar'));
-        else if (codeOf(error) === 'SELF_ACTION_FORBIDDEN') setAlert(t('lock.self'));
+        else if (hasErrorCode(error, 'SELF_ACTION_FORBIDDEN')) setAlert(t('lock.self'));
         else setAlert(errorText(error, translator));
       },
     );
@@ -478,11 +478,11 @@ export function DeactivateUserDialog({
       },
       (error: unknown) => {
         setBusy(false);
-        if (codeOf(error) === 'OWNER_HAS_LIVE_VOUCHERS') {
-          const counts = details(error);
+        if (hasErrorCode(error, 'OWNER_HAS_LIVE_VOUCHERS')) {
+          const counts = detailsOf(error, 'OWNER_HAS_LIVE_VOUCHERS');
           setVouchers({
-            issued: Number(counts?.issuedVoucherCount ?? 0),
-            checkouts: Number(counts?.openCheckoutCount ?? 0),
+            issued: counts?.issuedVoucherCount ?? 0,
+            checkouts: counts?.openCheckoutCount ?? 0,
           });
         } else setAlert(errorText(error, translator));
       },

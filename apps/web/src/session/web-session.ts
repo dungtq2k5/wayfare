@@ -114,12 +114,12 @@ export function createWebSession(options: WebSessionOptions): WebSession {
     },
 
     async recover(error, usedToken) {
-      if (error.code === 'DEVICE_REVOKED') {
+      if (hasErrorCode(error, 'DEVICE_REVOKED')) {
         token = null;
         await store.clear();
         return renewDevice();
       }
-      if (error.code !== 'UNAUTHENTICATED') return false;
+      if (!hasErrorCode(error, 'UNAUTHENTICATED')) return false;
       const deviceRenewed =
         token !== null && token.value !== usedToken ? Promise.resolve(true) : renewDevice();
       const accountRenewed = options.signedIn() ? renewAccount() : Promise.resolve(false);

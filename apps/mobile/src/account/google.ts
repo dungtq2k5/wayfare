@@ -5,6 +5,7 @@ import {
   authGoogleLink,
   authGoogleNonce,
   authGoogleSignIn,
+  detailsOf,
   usersUnlinkGoogle,
 } from '@wayfare/api-client';
 import { fromWire, GoogleOutcome } from '@wayfare/contracts';
@@ -119,10 +120,9 @@ export async function continueWithGoogle(): Promise<GoogleAnswer> {
       useAccountStore.setState({ notice: 'password-removed' });
     return { kind: 'signed-in', outcome, ...result };
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'GOOGLE_LINK_NEEDS_PASSWORD') {
-      const { linkTicket } = error.details as { linkTicket: string };
-      return { kind: 'needs-password', email: picked.email, linkTicket };
-    }
+    const needsPassword = detailsOf(error, 'GOOGLE_LINK_NEEDS_PASSWORD');
+    if (needsPassword !== undefined)
+      return { kind: 'needs-password', email: picked.email, linkTicket: needsPassword.linkTicket };
     const reason = failureOf(error);
     if (reason === null) throw error;
     return { kind: 'failed', reason };

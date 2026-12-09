@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, authGoogleLink, authLogin } from '@wayfare/api-client';
+import { authGoogleLink, authLogin, hasErrorCode } from '@wayfare/api-client';
 import { GOOGLE_LINK_TICKET_TTL_MS } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { Field, FormAlert, Input, PasswordInput } from '@wayfare/ui/field';
@@ -47,7 +47,7 @@ export function GoogleLinkStep({
     try {
       await authLogin({ email: ticket.email, password });
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'INVALID_CREDENTIALS') setWrong(true);
+      if (hasErrorCode(error, 'INVALID_CREDENTIALS')) setWrong(true);
       else setAlert(t('error.generic'));
       setBusy(false);
       sending.current = false;

@@ -1,5 +1,5 @@
 import type { LatLng } from '@wayfare/core';
-import { ApiError } from '@wayfare/api-client';
+import { ApiError, hasErrorCode } from '@wayfare/api-client';
 import { CodeTargetType, fromWire } from '@wayfare/contracts';
 import type { CodeResult } from './store';
 
@@ -42,7 +42,7 @@ export interface OpenCodeDeps<P> {
 
 /** What a failed lookup means for the tourist. */
 export function resultOf(error: unknown, code: string): CodeResult {
-  if (error instanceof ApiError && error.code === 'PLACE_UNAVAILABLE') {
+  if (hasErrorCode(error, 'PLACE_UNAVAILABLE')) {
     return { kind: 'no-longer', code };
   }
   if (error instanceof ApiError && error.status === 404) return { kind: 'no-such-code', code };

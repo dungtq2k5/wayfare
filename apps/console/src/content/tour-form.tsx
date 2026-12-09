@@ -4,12 +4,13 @@ import type { PlaceStatus } from '@wayfare/contracts';
 import { historyKey } from './history-key';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ApiError,
   adminPlacesList,
   adminToursCreate,
   adminToursReplaceStops,
   adminToursUpdate,
   auditLogsList,
+  detailsOf,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import {
   MAX_TOUR_MINUTES,
@@ -190,8 +191,8 @@ export function TourForm({ tour }: { tour: TourDetail | null }) {
   };
   /** A refusal from the API, onto its fields: a stop named by its Place. */
   const fromServer = (error: unknown): Errors | null => {
-    if (!(error instanceof ApiError) || error.code !== 'VALIDATION_FAILED') return null;
-    const issues = (error.details as { issues?: { path: string; code: string }[] }).issues ?? [];
+    if (!hasErrorCode(error, 'VALIDATION_FAILED')) return null;
+    const issues = detailsOf(error, 'VALIDATION_FAILED')?.issues ?? [];
     const found: Errors = {};
     for (const issue of issues) {
       const [, field, index] = issue.path.split('/');

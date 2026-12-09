@@ -1,4 +1,4 @@
-import { ApiError, NETWORK_ERROR_CODE } from '@wayfare/api-client';
+import { ApiError, detailsOf, NETWORK_ERROR_CODE } from '@wayfare/api-client';
 import { LONG_TAIL_LANGUAGES, NARRATION_CONFIG } from '@wayfare/contracts';
 import type { Language } from '@wayfare/contracts';
 import { create } from 'zustand';
@@ -156,8 +156,7 @@ async function contentLane(lang: Language, d: SwitchDeps, alive: () => boolean, 
     } catch (error) {
       if (!alive()) return;
       if (error instanceof ApiError && error.status === 429) {
-        const seconds = (error.details as { retryAfterSeconds?: number } | undefined)
-          ?.retryAfterSeconds;
+        const seconds = detailsOf(error, 'RATE_LIMITED')?.retryAfterSeconds;
         if (seconds !== undefined) wait = seconds * 1000;
       } else {
         return stop(isNetwork(error) ? 'offline' : 'failed');

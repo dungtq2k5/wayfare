@@ -2,7 +2,7 @@
 
 import { MAX_ADMIN_REASON_LENGTH } from '@wayfare/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { adminBillingOverride, ApiError } from '@wayfare/api-client';
+import { adminBillingOverride, detailsOf, hasErrorCode } from '@wayfare/api-client';
 import type { BillingAccountDetailResponseDto } from '@wayfare/api-client';
 import { PLATFORM_CEILINGS } from '@wayfare/contracts';
 import type { LimitDimension } from '@wayfare/contracts';
@@ -95,12 +95,11 @@ export function GrantForm({ account }: { account: Account }) {
       },
       (error: unknown) => {
         setBusy(false);
-        if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
-          const issues =
-            (error.details as { issues?: { path?: string }[] } | undefined)?.issues ?? [];
+        if (hasErrorCode(error, 'VALIDATION_FAILED')) {
+          const issues = detailsOf(error, 'VALIDATION_FAILED')?.issues ?? [];
           const server: FieldErrors = {};
           for (const issue of issues) {
-            const [, top, grant] = (issue.path ?? '').split('/');
+            const [, top, grant] = issue.path.split('/');
             if (top === 'grants' && grant !== undefined && grant in PLATFORM_CEILINGS)
               server[grant] = t('grants.overCeiling', {
                 max: PLATFORM_CEILINGS[grant as LimitDimension],

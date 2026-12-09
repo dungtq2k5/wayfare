@@ -2,7 +2,7 @@
 
 import { SOURCE_LANGUAGE, AuditResourceType } from '@wayfare/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, adminToursActivate, adminToursGet } from '@wayfare/api-client';
+import { adminToursActivate, adminToursGet, hasErrorCode } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { FormAlert } from '@wayfare/ui/field';
 import { PageHeader } from '@wayfare/ui/list';
@@ -93,7 +93,7 @@ export function TourPage({ initial }: { initial: TourDetail }) {
       },
       (error: unknown) =>
         setGate(
-          error instanceof ApiError && error.code === 'AREA_INACTIVE'
+          hasErrorCode(error, 'AREA_INACTIVE')
             ? t('tour.areaInactive', { area: names.area(data.areaCode) })
             : errorText(error, translator),
         ),

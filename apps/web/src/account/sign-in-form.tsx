@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, authLogin } from '@wayfare/api-client';
+import { ApiError, authLogin, hasErrorCode } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { Field, FormAlert, Input, PasswordInput } from '@wayfare/ui/field';
 import Link from 'next/link';
@@ -38,7 +38,7 @@ export function SignInForm({ next }: { next: string | null }) {
       await completeSignIn(next, savedHere, locale);
     } catch (error) {
       setBusy(false);
-      if (error instanceof ApiError && error.code === 'INVALID_CREDENTIALS') setWrong(true);
+      if (hasErrorCode(error, 'INVALID_CREDENTIALS')) setWrong(true);
       else
         setAlert(
           error instanceof ApiError && error.status === 0

@@ -16,6 +16,7 @@ import '@formatjs/intl-pluralrules/locale-data/id.js';
 import '@formatjs/intl-pluralrules/locale-data/ms.js';
 import '@formatjs/intl-pluralrules/locale-data/hi.js';
 import { i18nBundle, NETWORK_ERROR_CODE, ApiError } from '@wayfare/api-client';
+import { isBundleLocale } from '@wayfare/i18n/client';
 import en from '@wayfare/i18n/locales/en/tourist.json';
 import vi from '@wayfare/i18n/locales/vi/tourist.json';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -34,10 +35,8 @@ import type { Language } from '@wayfare/contracts';
 
 export const NAMESPACE = UiBundleNamespace.TOURIST;
 
-/** Bundled in the app: the picker and the first run work with no network. */
-const BUNDLED = ['en', 'vi'] as const;
-export const isBundled = (language: string): boolean =>
-  (BUNDLED as readonly string[]).includes(language);
+/** Bundled in the app (`BUNDLE_LOCALES`): the picker and the first run work with no network. */
+export const isBundled = isBundleLocale;
 
 /** The phone's own language when the app ships its strings, English otherwise. */
 function deviceLanguage(): string {

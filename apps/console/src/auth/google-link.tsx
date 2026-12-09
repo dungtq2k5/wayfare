@@ -1,6 +1,12 @@
 'use client';
 
-import { ApiError, authGoogleLink, authGoogleSignIn, authLogin } from '@wayfare/api-client';
+import {
+  authGoogleLink,
+  authGoogleSignIn,
+  authLogin,
+  detailsOf,
+  hasErrorCode,
+} from '@wayfare/api-client';
 import { GOOGLE_LINK_TICKET_TTL_MS } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { Field, FormAlert, Input, PasswordInput } from '@wayfare/ui/field';
@@ -54,14 +60,10 @@ export function useGoogleContinue(next: string | null) {
         );
         completeSignIn(data.user, data.outcome === 'CREATED' ? '/owner/registration/apply' : next);
       } catch (error) {
-        const details = error instanceof ApiError ? error.details : undefined;
-        if (
-          error instanceof ApiError &&
-          error.code === 'GOOGLE_LINK_NEEDS_PASSWORD' &&
-          typeof (details as { linkTicket?: unknown } | undefined)?.linkTicket === 'string'
-        ) {
+        const needsPassword = detailsOf(error, 'GOOGLE_LINK_NEEDS_PASSWORD');
+        if (needsPassword !== undefined) {
           setTicket({
-            linkTicket: (details as { linkTicket: string }).linkTicket,
+            linkTicket: needsPassword.linkTicket,
             email: tokenEmail(idToken),
             at: Date.now(),
           });
@@ -121,7 +123,7 @@ export function GoogleLinkStep({
       } = await authLogin({ email: ticket.email, password }, { anonymous: true }));
     } catch (error) {
       setAlert(
-        error instanceof ApiError && error.code === 'INVALID_CREDENTIALS'
+        hasErrorCode(error, 'INVALID_CREDENTIALS')
           ? { title: t('gLink.wrongTitle'), body: t('gLink.wrongBody') }
           : { title: errorText(error, translator) },
       );

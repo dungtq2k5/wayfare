@@ -5,7 +5,7 @@ import {
   adminCategoriesCreate,
   adminCategoriesList,
   adminCategoriesUpdate,
-  ApiError,
+  detailsOf,
 } from '@wayfare/api-client';
 import {
   CATEGORY_APPLIES_TO_VALUES,
@@ -471,9 +471,6 @@ function CategoryDialog({
 
 /** A taken code is `400 VALIDATION_FAILED` at `/code` (catalog). */
 export const taken = (error: unknown): boolean =>
-  error instanceof ApiError &&
-  error.code === 'VALIDATION_FAILED' &&
-  Array.isArray((error.details as { issues?: unknown } | undefined)?.issues) &&
-  (error.details as { issues: { path?: string; code?: string }[] }).issues.some(
+  (detailsOf(error, 'VALIDATION_FAILED')?.issues ?? []).some(
     (issue) => issue.path === '/code' && issue.code === 'taken',
   );

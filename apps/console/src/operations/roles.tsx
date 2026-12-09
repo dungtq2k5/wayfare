@@ -7,6 +7,7 @@ import { oneOf } from '../components/one-of';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
+  detailsOf,
   rolesCreate,
   rolesDelete,
   rolesPermissions,
@@ -478,28 +479,32 @@ function RoleEditor({
 
   const refused = (error: unknown) => {
     const code = error instanceof ApiError ? error.code : null;
-    const details = (error instanceof ApiError ? error.details : undefined) as
-      Record<string, unknown> | undefined;
     if (code === 'ROLE_NAME_TAKEN')
       setErrors({ name: t('roleForm.nameTaken', { name: name.trim() }) });
     else if (code === 'PERMISSION_RETIRED')
       setAlert(
-        t('roleForm.retiredCode', { code: ((details?.codes as string[]) ?? []).join(', ') }),
+        t('roleForm.retiredCode', {
+          code: (detailsOf(error, 'PERMISSION_RETIRED')?.codes ?? []).join(', '),
+        }),
       );
     else if (code === 'SYSTEM_ROLE_READ_ONLY') setAlert(t('roleForm.systemReadOnly'));
     else if (code === 'ROLE_TOO_WIDE_TO_EDIT')
       setAlert(
         <>
           <strong className="block">
-            {t('roleForm.tooWideTitle', { count: Number(details?.holders ?? role?.holders ?? 0) })}
+            {t('roleForm.tooWideTitle', {
+              count: detailsOf(error, 'ROLE_TOO_WIDE_TO_EDIT')?.holders ?? role?.holders ?? 0,
+            })}
           </strong>
-          {t('roleForm.tooWideBody', { limit: Number(details?.limit ?? 0) })}
+          {t('roleForm.tooWideBody', {
+            limit: detailsOf(error, 'ROLE_TOO_WIDE_TO_EDIT')?.limit ?? 0,
+          })}
         </>,
       );
     else if (code === 'PERMISSION_DENIED')
       setAlert(
         t('rolesDialog.deniedBody', {
-          codes: ((details?.required as string[]) ?? []).join(', '),
+          codes: (detailsOf(error, 'PERMISSION_DENIED')?.required ?? []).join(', '),
         }),
       );
     else setAlert(errorText(error, translator));

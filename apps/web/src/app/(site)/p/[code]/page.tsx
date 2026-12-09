@@ -1,4 +1,4 @@
-import { ContentTier, fromWire, PlaceKind } from '@wayfare/contracts';
+import { ContentTier, fromWire, MenuCurrency, PlaceKind } from '@wayfare/contracts';
 import { openingState } from '@wayfare/core';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
@@ -254,7 +254,10 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
         </div>
         {place.menu === null || menuRows.length === 0 ? null : (
           <div className="order-3 px-4 pt-4 desk:col-start-1 desk:row-start-2 desk:p-0">
-            <MenuSection rows={menuRows} currency={place.menu.menuCurrency} />
+            <MenuSection
+              rows={menuRows}
+              currency={fromWire(MenuCurrency, place.menu.menuCurrency)}
+            />
           </div>
         )}
         <aside className="contents desk:col-start-2 desk:row-span-2 desk:row-start-1 desk:flex desk:h-fit desk:flex-col desk:gap-4 desk:rounded-lg desk:border desk:border-border desk:bg-card desk:p-5">

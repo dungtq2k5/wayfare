@@ -2,11 +2,12 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ApiError,
   adminSubmissionsApprove,
   adminSubmissionsGet,
   adminSubmissionsReject,
+  ApiError,
   auditLogsList,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import {
   DEFAULT_TRIGGER_RADIUS_M,
@@ -224,7 +225,7 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
     void queries.invalidateQueries({ queryKey: ['nav-counts'] });
   };
   const refusal = async (error: unknown) => {
-    if (error instanceof ApiError && error.code === 'INVALID_STATE') {
+    if (hasErrorCode(error, 'INVALID_STATE')) {
       const fresh = await detail.refetch();
       if (fresh.data?.submission.status !== 'PENDING') {
         setDialog(null);

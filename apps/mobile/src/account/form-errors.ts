@@ -1,6 +1,7 @@
-import { ApiError } from '@wayfare/api-client';
+import { ApiError, detailsOf, hasErrorCode } from '@wayfare/api-client';
 import { MIN_PASSWORD_LENGTH, zEmail } from '@wayfare/contracts';
 import type { TouristT } from '../i18n/tourist';
+import { minutesSeconds } from '../ui/minutes-seconds';
 
 /** The account's forms (frames G1, G4, G8, A3, A4, A7, L2). */
 export type AccountForm =
@@ -20,9 +21,8 @@ export interface FormError {
 
 /** Seconds until the window reopens: `details.retryAfterSeconds` of a `RATE_LIMITED` (K4). */
 export function retryAfterSeconds(error: unknown): number | null {
-  if (!(error instanceof ApiError) || error.code !== 'RATE_LIMITED') return null;
-  const seconds = (error.details as { retryAfterSeconds?: unknown } | undefined)?.retryAfterSeconds;
-  return typeof seconds === 'number' ? seconds : null;
+  if (!hasErrorCode(error, 'RATE_LIMITED')) return null;
+  return detailsOf(error, 'RATE_LIMITED')?.retryAfterSeconds ?? null;
 }
 
 /** A password the API would refuse for its length, said before the call (G2). */
@@ -88,6 +88,5 @@ export function formErrorOf(form: AccountForm, error: unknown, t: TouristT): For
 
 /** `m:ss` for G3b's count. */
 export function countdown(seconds: number): string {
-  const whole = Math.max(0, Math.ceil(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+  return minutesSeconds(Math.max(0, Math.ceil(seconds)));
 }

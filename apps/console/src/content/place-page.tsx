@@ -2,7 +2,7 @@
 
 import { fromWire, MenuCurrency } from '@wayfare/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, adminPlacesActivate, adminPlacesGet } from '@wayfare/api-client';
+import { adminPlacesActivate, adminPlacesGet, hasErrorCode } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { KindChip } from '@wayfare/ui/content';
 import { FormAlert } from '@wayfare/ui/field';
@@ -106,7 +106,7 @@ export function PlacePage({ initial }: { initial: PlaceDetail }) {
       () => refetch(),
       (error: unknown) =>
         setGate(
-          error instanceof ApiError && error.code === 'AREA_INACTIVE'
+          hasErrorCode(error, 'AREA_INACTIVE')
             ? t('error.AREA_INACTIVE', { area: names.area(data.areaCode) })
             : errorText(error, translator),
         ),

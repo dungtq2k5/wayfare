@@ -6,7 +6,7 @@ import {
   adminBillingEvent,
   adminBillingEvents,
   adminBillingReplay,
-  ApiError,
+  detailsOf,
 } from '@wayfare/api-client';
 import type { AdminBillingEventsParams, BillingEventResponseDto } from '@wayfare/api-client';
 import { BILLING_EVENT_STATUSES, IgnoredReason } from '@wayfare/contracts';
@@ -397,10 +397,9 @@ export function EventPage({ initial }: { initial: Event }) {
         setBusy(false);
         setConfirming(false);
         // No longer failed: say what it is now, and show it (edge 6).
-        const status = (error instanceof ApiError &&
-          (error.details as { status?: string } | undefined)?.status) as string | undefined;
+        const status = detailsOf(error, 'INVALID_STATE')?.status;
         toast.error(
-          error instanceof ApiError && error.code === 'INVALID_STATE' && status !== undefined
+          status !== undefined
             ? t('events.notFailed', {
                 status: lowerFirst(tDynamic(`eventStatus.${status}`), locale),
               })

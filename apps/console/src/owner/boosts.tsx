@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, ownerBoostsRead, ownerBoostsSet } from '@wayfare/api-client';
+import { detailsOf, hasErrorCode, ownerBoostsRead, ownerBoostsSet } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { cn } from '@wayfare/ui/cn';
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@wayfare/ui/dialog';
@@ -282,9 +282,8 @@ export function BoostChooser({
       },
       (error: unknown) => {
         setBusy(false);
-        if (error instanceof ApiError && error.code === 'BOOST_SLOTS_EXCEEDED') {
-          const details = error.details as { limit?: number } | undefined;
-          setLimit(details?.limit ?? boosts.slots);
+        if (hasErrorCode(error, 'BOOST_SLOTS_EXCEEDED')) {
+          setLimit(detailsOf(error, 'BOOST_SLOTS_EXCEEDED')?.limit ?? boosts.slots);
           return;
         }
         setAlert(errorText(error, translator));

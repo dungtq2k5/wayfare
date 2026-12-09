@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, authRegister } from '@wayfare/api-client';
+import { ApiError, authRegister, hasErrorCode } from '@wayfare/api-client';
 import { LEGAL_DOCUMENT_VERSIONS, LegalDocument, zEmail } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { Field, FieldError, FormAlert, Input, PasswordInput } from '@wayfare/ui/field';
@@ -64,7 +64,7 @@ export function SignUpForm({ next }: { next: string | null }) {
       await completeSignIn(safeNext(next) ?? '/account', savedHere, locale);
     } catch (error) {
       setBusy(false);
-      if (error instanceof ApiError && error.code === 'EMAIL_TAKEN') {
+      if (hasErrorCode(error, 'EMAIL_TAKEN')) {
         setTaken(email.trim());
         setErrors({ email: t('signUp.takenField') });
       } else {

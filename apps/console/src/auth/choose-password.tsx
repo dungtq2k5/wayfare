@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, passwordReset, passwordValidate } from '@wayfare/api-client';
+import { hasErrorCode, passwordReset, passwordValidate } from '@wayfare/api-client';
 import { resetPasswordBodySchema } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { Field, FormAlert, PasswordInput } from '@wayfare/ui/field';
@@ -73,8 +73,7 @@ export function ChoosePassword() {
         window.location.assign('/sign-in?reset=1');
       },
       (failure: unknown) => {
-        if (failure instanceof ApiError && failure.code === 'TOKEN_EXPIRED')
-          setLink({ state: 'expired' });
+        if (hasErrorCode(failure, 'TOKEN_EXPIRED')) setLink({ state: 'expired' });
         else setAlert(errorText(failure, translator));
         setBusy(false);
       },

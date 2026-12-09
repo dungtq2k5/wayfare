@@ -10,6 +10,7 @@ import {
   adminRecoveriesReject,
   ApiError,
   auditLogsList,
+  detailsOf,
 } from '@wayfare/api-client';
 import type { AdminRecoveriesListParams, RecoveryResponseDto } from '@wayfare/api-client';
 import {
@@ -375,10 +376,9 @@ export function RecoveryPage({ initial }: { initial: Recovery }) {
   const decided = (error: unknown) => {
     setBusy(false);
     setDialog(null);
-    const status = (error instanceof ApiError &&
-      (error.details as { status?: string } | undefined)?.status) as Status | undefined;
+    const status = detailsOf(error, 'INVALID_STATE')?.status;
     toast.error(
-      error instanceof ApiError && error.code === 'INVALID_STATE' && status !== undefined
+      status !== undefined
         ? t('recDecide.already', {
             status: tDynamic(`rec.status.${status}`, { date: '' }).toLowerCase(),
           })
@@ -596,8 +596,7 @@ export function OpenRecoveryDialog({
       async (error: unknown) => {
         setBusy(false);
         const code = error instanceof ApiError ? error.code : null;
-        const status = (error instanceof ApiError &&
-          (error.details as { status?: string } | undefined)?.status) as string | undefined;
+        const status = detailsOf(error, 'INVALID_STATE')?.status;
         if (code === 'RECOVERY_EVIDENCE_INSUFFICIENT') setErrors({ checks: t('recOpen.tooFew') });
         else if (code === 'EMAIL_TAKEN') setErrors({ email: t('recOpen.taken') });
         else if (code === 'INVALID_STATE' && status === 'NOT_AN_OWNER')

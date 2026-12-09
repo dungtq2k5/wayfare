@@ -12,7 +12,7 @@ import {
   adminLocalizationsPut,
   adminLocalizationsRevert,
   adminPlacesList,
-  ApiError,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import type {
   CorrectionListItemResponseDto,
@@ -442,8 +442,7 @@ export function CorrectionEditor({ initial, lang }: { initial: Overview; lang: s
       },
       (error: unknown) => {
         setBusy(false);
-        if (error instanceof ApiError && error.code === 'LOCALIZATION_SOURCE_CHANGED')
-          setChanged(true);
+        if (hasErrorCode(error, 'LOCALIZATION_SOURCE_CHANGED')) setChanged(true);
         else setAlert(errorText(error, translator));
       },
     );

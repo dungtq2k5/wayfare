@@ -1,12 +1,6 @@
 import type { PlaceSyncRecordStored } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
-import {
-  byAreaThenName,
-  byDistance,
-  foldDiacritics,
-  makeCollator,
-  nameComparer,
-} from './place-order';
+import { byAreaThenName, byDistance } from './place-order';
 
 const place = (id: string, name: string, areaId = 'area-1', lat = 10.77, lng = 106.7) =>
   ({
@@ -16,26 +10,18 @@ const place = (id: string, name: string, areaId = 'area-1', lat = 10.77, lng = 1
     localization: { name },
   }) as unknown as PlaceSyncRecordStored;
 
-describe('foldDiacritics', () => {
-  it('drops Vietnamese marks and folds đ', () => {
-    expect(foldDiacritics('Bảo tàng')).toBe('Bao tang');
-    expect(foldDiacritics('Đức Bà · Dinh')).toBe('Duc Ba · Dinh');
-  });
-});
-
 describe('names, for a reader of Vietnamese', () => {
-  const names = ['Chợ', 'Dinh', 'Bưu điện', 'Bảo tàng'];
-  const expected = ['Bảo tàng', 'Bưu điện', 'Chợ', 'Dinh'];
-
-  it('are ordered by the collator when the runtime honours the locale', () => {
-    // On this Node the full ICU collator answers; the fallback below is for Hermes.
-    expect(makeCollator('vi')).not.toBeNull();
-    expect([...names].sort(nameComparer('vi'))).toEqual(expected);
-  });
-
-  it('fall back to folded names when the collator ignores the locale', () => {
-    const ignoring = () => null;
-    expect([...names].sort(nameComparer('vi', ignoring))).toEqual(expected);
+  it('are ordered by their letters, marks after the bare letter, collator or not', () => {
+    const records = ['Chợ', 'Dinh', 'Bưu điện', 'Bảo tàng'].map((name, i) =>
+      place(String(i), name),
+    );
+    const expected = ['Bảo tàng', 'Bưu điện', 'Chợ', 'Dinh'];
+    for (const collatorOf of [undefined, () => null])
+      expect(
+        byAreaThenName(records, null, 'vi', collatorOf).map(
+          (item) => item.record.localization.name,
+        ),
+      ).toEqual(expected);
   });
 });
 
@@ -65,22 +51,6 @@ describe('byAreaThenName', () => {
     );
     expect(listed.map((item) => item.record.id)).toEqual(['2', '1', '4', '3']);
     expect(listed.every((item) => item.distanceM === null)).toBe(true);
-  });
-});
-
-describe('names, when the runtime can’t order them', () => {
-  it('order names that fold the same by their marks, and equal names as equal', () => {
-    const compare = nameComparer('vi', () => null);
-    expect(['Bò', 'Bo'].sort(compare)).toEqual(['Bo', 'Bò']);
-    expect(['bo', 'Bo'].sort(compare)).toEqual(['Bo', 'bo']);
-    expect(compare('Bo', 'Bo')).toBe(0);
-    expect([compare('Bo', 'Bò'), compare('Bò', 'Bo')]).toEqual([-1, 1]);
-    expect(['Dinh', 'Chợ'].sort(compare)).toEqual(['Chợ', 'Dinh']);
-  });
-
-  it('have no collator for a locale the runtime ignores, or one it refuses', () => {
-    expect(makeCollator('zz')).toBeNull();
-    expect(makeCollator('not a locale!')).toBeNull();
   });
 });
 

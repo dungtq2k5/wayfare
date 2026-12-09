@@ -1,4 +1,4 @@
-import { ApiError } from '@wayfare/api-client';
+import { detailsOf, hasErrorCode } from '@wayfare/api-client';
 
 export interface TourAnswer {
   gone: boolean;
@@ -7,9 +7,8 @@ export interface TourAnswer {
 
 /** Only `404 TOUR_UNAVAILABLE` says a tour is gone (TM5b); any other failure isn't an answer. */
 export function goneAnswer(error: unknown): TourAnswer | null {
-  if (!(error instanceof ApiError) || error.code !== 'TOUR_UNAVAILABLE') return null;
-  const details = error.details as { areaCode?: string } | undefined;
-  return { gone: true, areaCode: details?.areaCode ?? null };
+  if (!hasErrorCode(error, 'TOUR_UNAVAILABLE')) return null;
+  return { gone: true, areaCode: detailsOf(error, 'TOUR_UNAVAILABLE')?.areaCode ?? null };
 }
 
 /**
