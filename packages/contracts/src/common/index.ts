@@ -1,5 +1,6 @@
 export * from './ids';
 export * from './languages';
+export * from './asset-links';
 export * from './parse-enum';
 export * from './proto-enum-bridge';
 export * from './proto-files';

@@ -1,4 +1,8 @@
-import { STUCK_PROCESSING_AFTER_MS, trimTrailingSlashes } from '@wayfare/contracts';
+import {
+  STUCK_PROCESSING_AFTER_MS,
+  trimTrailingSlashes,
+  zCertFingerprint,
+} from '@wayfare/contracts';
 import { zLogLevel, zNodeEnv, zPort, zPublicKeysEnv } from '@wayfare/nest-common';
 import type { TypedConfigService } from '@wayfare/nest-common';
 import { z } from 'zod';
@@ -45,6 +49,18 @@ export const envSchema = z
     PUBLIC_QR_BASE_URL: zBaseUrl,
     // The universal-link host `/q/:code` redirects to.
     PUBLIC_LINK_BASE_URL: zBaseUrl,
+    // The app's signing certificates, comma-separated, for /.well-known/assetlinks.json: a debug
+    // key's locally, the release key's live. Empty, the file is a 404 and links open the browser.
+    ANDROID_APP_CERT_SHA256: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((print) => print.trim())
+          .filter(Boolean),
+      )
+      .pipe(z.array(zCertFingerprint)),
     // Verification keys by kid; two entries during a rotation (ADR 0043). `pnpm keys:dev` locally.
     JWT_PUBLIC_KEYS: zPublicKeysEnv,
     REDIS_URL: z.url(),

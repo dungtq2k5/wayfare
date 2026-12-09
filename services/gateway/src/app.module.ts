@@ -66,6 +66,7 @@ import { AdminOwnerRegistrationsModule } from './modules/admin-owner-registratio
 import { PasswordModule } from './modules/password/password.module';
 import { PlacesModule } from './modules/places/places.module';
 import { QrModule } from './modules/qr/qr.module';
+import { AppLinksModule } from './modules/app-links/app-links.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
@@ -121,6 +122,7 @@ export class AppModule {
         SyncModule,
         PlacesModule,
         QrModule,
+        AppLinksModule,
         CategoriesModule,
         AreasModule,
         UploadsModule,

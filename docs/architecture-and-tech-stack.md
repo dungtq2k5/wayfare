@@ -740,6 +740,7 @@ Every Nest service loads these through `@nestjs/config` and validates them with 
 | `DATABASE_URL_SHADOW` | each service | `wayfare_<service>_shadow`, used only by `db:drift` |
 | `PRISMA_DB` | Prisma CLI only | `working` (default) or `test` — picks the URL in `prisma.config.ts`; unknown values throw. The shadow database is never a target; its URL is `shadowDatabaseUrl` in the same file |
 | `JWT_PUBLIC_KEYS` | gateway (and any verifier) | JSON `{ "<kid>": "<base64 SPKI PEM>" }`; two entries during a key rotation. Verification only — refresh tokens and device secrets are opaque and hashed, so they need no key |
+| `ANDROID_APP_CERT_SHA256` | gateway, web | the Android app's signing-certificate fingerprints (SHA-256, upper-case hex, colon-separated; comma-separated if more than one), served as `/.well-known/assetlinks.json` on the sticker's host and on `wayfare.app` so Android opens Wayfare's links in the app (§4, *Deep links*). Empty by default: the file answers `404` and links open the browser. A debug key's locally, the release key's live |
 | `PII_ENCRYPTION_KEY` | identity | 32 bytes, AES-256-GCM, versioned for rotation |
 | `GCS_BUCKET_MEDIA` | catalog, narration | the media bucket: uploads, photos, and narration audio under `audio/` — photos and audio share one immutable cache policy |
 | `GOOGLE_APPLICATION_CREDENTIALS` | catalog, narration | service-account key path; Secret Manager in staging. Locally `pnpm keys:dev` writes the same throwaway key path into both services' `.env` |

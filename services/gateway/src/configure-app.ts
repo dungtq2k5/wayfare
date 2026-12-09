@@ -18,12 +18,13 @@ import {
 import { ZodValidationPipe } from 'nestjs-zod';
 import type { Env as GatewayEnv, GatewayConfig } from './config/env.schema';
 
-/** Routes outside the global prefix: probes and the printed QR URL (ADR 0057). */
+/** Routes outside the global prefix: probes, the printed QR URL (ADR 0057), and app links. */
 export const UNPREFIXED_ROUTES = [
   'health',
   'health/ready',
   'version',
   { path: 'q/:publicCode', method: RequestMethod.GET },
+  { path: '.well-known/assetlinks.json', method: RequestMethod.GET },
 ];
 
 /** The title and version the OpenAPI document carries, served and emitted alike. */
