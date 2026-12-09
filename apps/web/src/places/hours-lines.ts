@@ -1,3 +1,4 @@
+import { compareStrings } from '@wayfare/contracts';
 import { businessClock } from '@wayfare/core';
 import type { OpeningHoursRowInput } from '@wayfare/core';
 
@@ -43,7 +44,7 @@ export function hoursLines(
     ...new Set(rows.flatMap((row) => (row.specificDate === undefined ? [] : [row.specificDate]))),
   ]
     .filter((date) => date >= today.date)
-    .sort((a, b) => (a < b ? -1 : 1));
+    .sort(compareStrings);
   const specials = dates.map((date): SpecialLine => {
     const forDate = rows.filter((row) => row.specificDate === date);
     const open = forDate.filter((row) => row.isClosed !== true);

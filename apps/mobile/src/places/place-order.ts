@@ -1,4 +1,5 @@
 import { distanceMeters, walkingEtaMinutes } from '@wayfare/core';
+import { compareStrings } from '@wayfare/contracts';
 import type { Language, PlaceSyncRecordStored } from '@wayfare/contracts';
 
 /** A synced Place with how far it is, when the phone knows where it is. */
@@ -28,7 +29,7 @@ export function nameComparer(lang: Language, collatorOf: typeof makeCollator = m
   return (a: string, b: string) => {
     const folded = foldDiacritics(a).toLowerCase();
     const other = foldDiacritics(b).toLowerCase();
-    if (folded === other) return a < b ? -1 : a > b ? 1 : 0;
+    if (folded === other) return compareStrings(a, b);
     return folded < other ? -1 : 1;
   };
 }
@@ -54,7 +55,7 @@ export function byDistance(
       const distanceM = distanceMeters(origin, record.location);
       return { record, distanceM, walkingMinutes: walkingEtaMinutes(distanceM) };
     })
-    .sort((a, b) => a.distanceM - b.distanceM || (a.record.id < b.record.id ? -1 : 1));
+    .sort((a, b) => a.distanceM - b.distanceM || compareStrings(a.record.id, b.record.id));
 }
 
 /** The area in view first, the others in their id order, and by name inside each; no distances. */
@@ -68,10 +69,8 @@ export function byAreaThenName(
   const rank = (areaId: string) => (areaId === currentAreaId ? '' : areaId);
   return [...records]
     .sort((a, b) => {
-      const area = rank(a.areaId);
-      const other = rank(b.areaId);
-      if (area !== other) return area < other ? -1 : 1;
-      return compare(a.localization.name, b.localization.name);
+      const area = compareStrings(rank(a.areaId), rank(b.areaId));
+      return area === 0 ? compare(a.localization.name, b.localization.name) : area;
     })
     .map((record) => ({ record, distanceM: null, walkingMinutes: null }));
 }

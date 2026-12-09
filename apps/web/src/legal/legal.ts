@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LEGAL_DOCUMENT_VERSIONS, LegalDocument } from '@wayfare/contracts';
+import { compareStrings, LEGAL_DOCUMENT_VERSIONS, LegalDocument } from '@wayfare/contracts';
 
 /** The three documents, by their pages' paths (K12). */
 export const LEGAL_PAGES = {
@@ -65,7 +65,7 @@ export function legalText(
         .map((file) => /^(\d{4}-\d{2}-\d{2})\.[a-z-]+\.md$/i.exec(file)?.[1])
         .filter((version): version is string => version !== undefined),
     ),
-  ].sort((a, b) => b.localeCompare(a));
+  ].sort((a, b) => compareStrings(b, a));
   const version =
     requestedVersion !== null && versions.includes(requestedVersion)
       ? requestedVersion

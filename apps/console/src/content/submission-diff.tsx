@@ -1,5 +1,6 @@
 'use client';
 
+import { compareStrings } from '@wayfare/contracts';
 import type { SubmissionEditableField } from '@wayfare/contracts';
 import { ChangeChip, WordDiffText } from '@wayfare/ui/content';
 import { PlaceMap } from '@wayfare/ui/map';
@@ -304,7 +305,7 @@ function HoursDiff({ columns }: { columns: readonly DiffColumn[] }) {
   );
   // Weekdays first (w1–w7), then special dates in order.
   const keys = [...new Set(sets.flatMap((set) => [...set.keys()]))].sort((a, b) =>
-    a[0] === b[0] ? a.localeCompare(b) : a.startsWith('w') ? -1 : 1,
+    a[0] === b[0] ? compareStrings(a, b) : a.startsWith('w') ? -1 : 1,
   );
   const cell = (row: HoursRow | undefined) =>
     row === undefined
