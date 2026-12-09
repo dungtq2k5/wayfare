@@ -6,8 +6,7 @@ vi.mock('@wayfare/api-client', () => api);
 const kv = vi.hoisted(() => ({ writeKv: vi.fn(() => Promise.resolve()) }));
 vi.mock('../client/db', () => kv);
 
-const { completeSignIn, countSavedHere, MERGE_NOTE_KEY, safeNext } =
-  await import('./complete-sign-in');
+const { completeSignIn, countSavedHere, MERGE_NOTE_KEY } = await import('./complete-sign-in');
 const { readPageCookie } = await import('@wayfare/ui/cookies');
 
 const saved = (n: number) => ({ data: Array.from({ length: n }, (_, i) => ({ id: `p${i}` })) });
@@ -28,13 +27,6 @@ describe('signing in on the web (K2, WA3c)', () => {
     expect(await countSavedHere('en')).toBe(0);
   });
 
-  it('returns only to a path on this site, never to another origin', () => {
-    expect(safeNext('/p/BT1')).toBe('/p/BT1');
-    expect(safeNext('//evil.test/x')).toBeNull();
-    expect(safeNext('https://evil.test')).toBeNull();
-    expect(safeNext(null)).toBeNull();
-  });
-
   it('remembers the session, keeps the merge note when saves joined the account’s, and goes back', async () => {
     api.favoritesList.mockResolvedValueOnce(saved(5));
     await completeSignIn('/p/BT1', 2, 'en');
@@ -46,9 +38,11 @@ describe('signing in on the web (K2, WA3c)', () => {
   it('keeps no note when nothing joined, and goes to the favourites with no safe path', async () => {
     api.favoritesList.mockResolvedValueOnce(saved(2));
     await completeSignIn('//evil.test', 2, 'en');
+    api.favoritesList.mockResolvedValueOnce(saved(2));
+    await completeSignIn('/\\evil.test', 2, 'en');
     api.favoritesList.mockResolvedValueOnce(saved(4));
     await completeSignIn(null, 0, 'en');
     expect(kv.writeKv).not.toHaveBeenCalled();
-    expect(assign.mock.calls).toEqual([['/favourites'], ['/favourites']]);
+    expect(assign.mock.calls).toEqual([['/favourites'], ['/favourites'], ['/favourites']]);
   });
 });

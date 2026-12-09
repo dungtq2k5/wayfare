@@ -10,6 +10,7 @@
     "./word-diff": "./src/word-diff.ts",
     "./cn": "./src/cn.ts",
     "./cookies": "./src/cookies.ts",
+    "./next": "./src/next.ts",
     "./fake-google": "./src/fake-google.ts",
     "./testing": "./src/testing/index.ts"
   },

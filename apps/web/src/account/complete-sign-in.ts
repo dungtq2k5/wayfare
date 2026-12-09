@@ -2,6 +2,7 @@
 
 import { favoritesList } from '@wayfare/api-client';
 import { setPageCookie } from '@wayfare/ui/cookies';
+import { safeNext } from '@wayfare/ui/next';
 import { writeKv } from '../client/db';
 import { ACCOUNT_HINT_COOKIE } from '../session/account-hint';
 
@@ -15,11 +16,6 @@ export async function countSavedHere(locale: string): Promise<number> {
   } catch {
     return 0;
   }
-}
-
-/** A path on this site to return to, never another origin. */
-export function safeNext(next: string | null): string | null {
-  return next !== null && next.startsWith('/') && !next.startsWith('//') ? next : null;
 }
 
 /**
