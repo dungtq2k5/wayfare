@@ -163,6 +163,8 @@ export function ScrollBox({
         ? {
             role: 'group',
             'aria-label': label,
+            // What's inside can style itself for the scroll: `group-data-overflowing/scroll:…`.
+            'data-overflowing': '',
             tabIndex: 0, // NOSONAR: S6845, a labelled box that scrolls on its own must be reachable by keyboard (axe scrollable-region-focusable)
           }
         : {})}
