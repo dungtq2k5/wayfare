@@ -27,7 +27,7 @@ const COMPONENTS: Readonly<Record<string, LucideIcon>> = {
   utensils: Utensils,
 };
 
-/** The icon the Android app draws for a category code: `map-pin` until one is mapped. */
+/** The icon the Android app draws for a category code (K12): `map-pin` until one is mapped. */
 export function categoryIcon(code: string): LucideIcon {
   return COMPONENTS[categoryIconName(code)] ?? MapPin;
 }

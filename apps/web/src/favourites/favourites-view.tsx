@@ -11,7 +11,7 @@ import { MERGE_NOTE_KEY } from '../account/complete-sign-in';
 import { readKv, writeKv } from '../client/db';
 import { useWeb } from '../i18n/provider';
 import { insidePolygon } from '@wayfare/ui/geo';
-import { categoryIcon } from '../places/category-icon';
+import { categoryIcon } from '@wayfare/ui/category-icon';
 import { linkCode } from '../places/format';
 import { WebErrorState } from '../ui/error-state';
 import { FavouriteToggle } from './favourite-toggle';

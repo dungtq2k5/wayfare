@@ -11,7 +11,7 @@ import { languageName } from '../../../../i18n/language-name';
 import { requestLanguage, serverTranslator } from '../../../../i18n/server';
 import { PlayStory, VoiceOffer } from '../../../../player/play-story';
 import { AppBanner } from '../../../../places/app-banner';
-import { categoryIcon } from '../../../../places/category-icon';
+import { categoryIcon } from '@wayfare/ui/category-icon';
 import { printedCode } from '../../../../places/format';
 import { PhotoGallery } from '../../../../places/gallery';
 import { isAndroid } from '../../../../places/intent';

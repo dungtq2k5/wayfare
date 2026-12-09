@@ -23,7 +23,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import type { KeyboardEvent } from 'react';
 import { languageName } from '../i18n/language-name';
 import { useWeb } from '../i18n/provider';
-import { categoryIcon } from '../places/category-icon';
+import { categoryIcon } from '@wayfare/ui/category-icon';
 import { useLanguagePicker } from '../shell/language-picker-state';
 import { useInlineVisible } from './inline-visibility';
 import { ProgressLine } from './play-story';

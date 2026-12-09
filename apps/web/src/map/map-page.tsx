@@ -25,7 +25,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useWeb } from '../i18n/provider';
-import { categoryIcon } from '../places/category-icon';
+import { categoryIcon } from '@wayfare/ui/category-icon';
 import { openedPlaces } from '../places/opened';
 import { PlaceCard } from '../places/place-card';
 import { useNearby } from '../places/use-nearby';
