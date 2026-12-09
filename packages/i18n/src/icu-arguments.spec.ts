@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 // The check that keeps "You have  places" out of production (rdm-spec N-6).
 import { describe, expect, it } from 'vitest';
 import { icuArguments, icuArgumentTypes, sameIcuArguments } from './icu-arguments';
-import { bundleSourceHash, readUiBundle, UI_NAMESPACES } from './locales';
+import { bundleSourceHash, readUiBundle, sourceHashOf, UI_NAMESPACES } from './locales';
 
 describe('icuArgumentTypes', () => {
   it('reads a doubled apostrophe as a literal one, and an unclosed brace to the message’s end', () => {
@@ -99,5 +100,18 @@ describe('the shipped UI bundles', () => {
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
     expect(bundleSourceHash('tourist')).toBe(hash);
     expect(bundleSourceHash('console')).not.toBe(hash);
+  });
+
+  it('orders the keys by code units, not by the host’s collation', () => {
+    // localeCompare puts `account.after` first; code units put `account.aMonth` first ('M' < 'f').
+    const messages = { 'account.after': 'After', 'account.aMonth': '{amount} a month' };
+    const inCodeUnits = [
+      JSON.stringify(['account.aMonth', '{amount} a month']),
+      JSON.stringify(['account.after', 'After']),
+    ].join('\n');
+    expect(sourceHashOf(messages)).toBe(createHash('sha256').update(inCodeUnits).digest('hex'));
+    expect(sourceHashOf({ 'account.aMonth': '{amount} a month', 'account.after': 'After' })).toBe(
+      sourceHashOf(messages),
+    );
   });
 });

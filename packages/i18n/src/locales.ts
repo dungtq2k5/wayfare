@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { compareStrings } from '@wayfare/contracts';
 import type { BundleLocale } from './client';
 
 /** The namespaces this package ships: the server's email templates and the two apps' UI strings. */
@@ -50,9 +51,16 @@ export function readUiBundle(
  * formatted, and any edit gives every locale a new version to translate.
  */
 export function bundleSourceHash(namespace: (typeof UI_NAMESPACES)[number]): string {
-  const messages = readUiBundle('en', namespace);
+  return sourceHashOf(readUiBundle('en', namespace));
+}
+
+/**
+ * The hash of a flat message map: its keys in code-unit order (`compareStrings`, the same on every
+ * host, unlike `localeCompare`), each with its string.
+ */
+export function sourceHashOf(messages: Readonly<Record<string, string>>): string {
   const canonical = Object.keys(messages)
-    .sort((left, right) => left.localeCompare(right))
+    .sort(compareStrings)
     .map((key) => JSON.stringify([key, messages[key]]))
     .join('\n');
   return createHash('sha256').update(canonical, 'utf8').digest('hex');
