@@ -18,6 +18,8 @@
     "test:integration:coverage": "vitest run --project 'integration:*' --coverage --reporter=default --reporter=blob --outputFile.blob=.vitest-reports/integration.json",
     "coverage:report": "vitest run --merge-reports --coverage",
     "test:integration": "turbo run db:generate && vitest run --project 'integration:*'",
+    "system:prepare": "BOOTSTRAP_SUPER_ADMIN_EMAIL=${BOOTSTRAP_SUPER_ADMIN_EMAIL:-superadmin@wayfare.local} BOOTSTRAP_SUPER_ADMIN_PASSWORD=${BOOTSTRAP_SUPER_ADMIN_PASSWORD:-'super admin pass 1'} pnpm --filter @wayfare/identity bootstrap:super-admin",
+    "test:system": "vitest run --project system",
     "db:generate": "turbo run db:generate",
     "db:deploy": "turbo run db:deploy --concurrency=1",
     "db:setup": "turbo run db:setup --concurrency=1",

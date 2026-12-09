@@ -154,6 +154,8 @@ export const coverageExclude = [
   // Test support: shared fixtures and fakes the specs import, and core's GPS trace generator.
   '**/src/testing/**',
   'packages/core/src/geofence/trace-generator.ts',
+  // The system tests: a test suite of their own, run against a stack, never a source to cover.
+  'packages/system-tests/**',
   // Type-only.
   '**/*.d.ts',
   // The UI's pages, screens, layouts and components: proved by the screens suites, the flows and
@@ -201,6 +203,19 @@ export default defineConfig({
       unit('config', './packages/config', ['markdownlint/**/*.spec.ts']),
       // Repo-wide rules as tests (conventions §17.4); also a named step in pr.yml.
       unit('guards', './packages/config', ['guards/**/*.spec.ts']),
+      // The built services together, over HTTP only (pnpm test:system): never in `unit:*`.
+      {
+        resolve: { alias },
+        test: {
+          name: 'system',
+          root: root('./packages/system-tests'),
+          include: ['src/**/*.system.ts'],
+          globalSetup: ['src/global-setup.ts'],
+          environment: 'node',
+          testTimeout: 90_000,
+          hookTimeout: 60_000,
+        },
+      },
       integration('identity', ['test/integration/**/*.spec.ts', 'test/contract/**/*.spec.ts']),
       integration('catalog', ['test/integration/**/*.spec.ts']),
       integration('narration', ['test/integration/**/*.spec.ts']),

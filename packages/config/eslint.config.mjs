@@ -46,6 +46,8 @@ const PROCESS_ENV_ALLOWED = [
   '**/test/setup/**',
   // Reads OPENAPI_WRITE: the switch between comparing the spec and writing it (pnpm api:generate).
   'services/gateway/test/e2e/openapi-emit.e2e.spec.ts',
+  // The system tests' one config file: the stack's URLs and the super admin, from the environment.
+  'packages/system-tests/src/support/env.ts',
   // Reads I18N_TYPES_WRITE: the same switch for the generated ICU argument types (pnpm i18n:types).
   'packages/i18n/src/generated-types.spec.ts',
   '**/scripts/**',
