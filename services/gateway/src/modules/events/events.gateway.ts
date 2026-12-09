@@ -8,8 +8,8 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets';
-import { SOCKET_EVENTS, SOCKET_PAYLOADS, SOCKET_ROOMS } from '@wayfare/contracts';
-import type { AccountClaims, ErrorCode } from '@wayfare/contracts';
+import { isPermissionCode, SOCKET_EVENTS, SOCKET_PAYLOADS, SOCKET_ROOMS } from '@wayfare/contracts';
+import type { AccountClaims, ErrorCode, PermissionCode } from '@wayfare/contracts';
 import {
   ACCESS_COOKIE,
   AccountTokenVerifier,
@@ -27,7 +27,7 @@ import { NarrationServiceGrpcClient } from '../narration-client/narration-servic
 export const SOCKET_REVALIDATE_INTERVAL = Symbol('SOCKET_REVALIDATE_INTERVAL');
 
 /** The permission that opens the monitor's rooms. */
-const MONITOR_PERMISSION = 'narration.job.read';
+const MONITOR_PERMISSION: PermissionCode = 'narration.job.read';
 
 /** A connected, authenticated socket. */
 interface Connection {
@@ -181,7 +181,7 @@ export class EventsGateway
       userId: claims.sub,
       sessionId: claims.sid,
       deviceId: claims.did ?? null,
-      permissions: claims.perms,
+      permissions: claims.perms.filter(isPermissionCode),
       ownerVerified: claims.ov,
       emailVerified: claims.ev,
       origin: {
