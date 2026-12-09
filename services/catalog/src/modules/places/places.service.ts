@@ -10,7 +10,9 @@ import {
   CATALOG_PLACE_STATUS_CHANGED,
   CategoryAppliesTo,
   CONTENT_LANGUAGES,
+  dateOf,
   effectiveLimit,
+  formatPublicCode,
   MAX_ADMIN_REASON_LENGTH,
   MAX_PHOTOS_PER_PLACE,
   MAX_TRIGGER_RADIUS_M,
@@ -18,10 +20,8 @@ import {
   NARRATION_PRIORITY_MAX,
   NARRATION_PRIORITY_MIN,
   newId,
-  zPhotoVariants,
   normalizeText,
   NOTIFICATION_CREATE,
-  formatPublicCode,
   NotificationType,
   PLACE_KINDS,
   PLACE_LIMIT_STATUSES,
@@ -42,6 +42,7 @@ import {
   zOpeningHours,
   zPageQuery,
   zPhotoSetItem,
+  zPhotoVariants,
   zPlaceContentInput,
   zUuidV7,
 } from '@wayfare/contracts';
@@ -2009,8 +2010,7 @@ export class PlacesService {
       data: rows.map((row) => ({
         placeId,
         weekday: row.weekday ?? null,
-        specificDate:
-          row.specificDate === undefined ? null : new Date(`${row.specificDate}T00:00:00Z`),
+        specificDate: row.specificDate === undefined ? null : dateOf(row.specificDate),
         opensAt: row.opensAt === undefined ? null : new Date(`1970-01-01T${row.opensAt}:00Z`),
         closesAt: row.closesAt === undefined ? null : new Date(`1970-01-01T${row.closesAt}:00Z`),
         isClosed: row.isClosed,

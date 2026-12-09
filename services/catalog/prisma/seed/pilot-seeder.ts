@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compareStrings } from '@wayfare/contracts';
+import { compareStrings, dayOf } from '@wayfare/contracts';
 import type { OpeningHoursRow } from '@wayfare/contracts';
 import { isGrpcServiceError, readGrpcErrorInfo } from '@wayfare/nest-common';
 import type { AccountContext } from '@wayfare/nest-common';
@@ -339,9 +339,7 @@ export class PilotSeeder {
       value === null ? undefined : value.toISOString().slice(11, 16);
     return rows.map((row) => ({
       ...(row.weekday === null ? {} : { weekday: row.weekday }),
-      ...(row.specificDate === null
-        ? {}
-        : { specificDate: row.specificDate.toISOString().slice(0, 10) }),
+      ...(row.specificDate === null ? {} : { specificDate: dayOf(row.specificDate) }),
       ...(row.opensAt === null ? {} : { opensAt: time(row.opensAt)! }),
       ...(row.closesAt === null ? {} : { closesAt: time(row.closesAt)! }),
       isClosed: row.isClosed,

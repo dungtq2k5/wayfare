@@ -1,4 +1,4 @@
-import { zPhotoVariants } from '@wayfare/contracts';
+import { dayOf, zPhotoVariants } from '@wayfare/contracts';
 import type {
   AudioStatus,
   GeoPoint,
@@ -138,9 +138,7 @@ const localTime = (value: Date) => `${pad(value.getUTCHours())}:${pad(value.getU
 export function toOpeningHoursRow(row: StoredHoursRow): catalogGrpc.OpeningHoursRow {
   return {
     ...(row.weekday === null ? {} : { weekday: row.weekday }),
-    ...(row.specificDate === null
-      ? {}
-      : { specificDate: row.specificDate.toISOString().slice(0, 10) }),
+    ...(row.specificDate === null ? {} : { specificDate: dayOf(row.specificDate) }),
     ...(row.opensAt === null ? {} : { opensAt: localTime(row.opensAt) }),
     ...(row.closesAt === null ? {} : { closesAt: localTime(row.closesAt) }),
     isClosed: row.isClosed,

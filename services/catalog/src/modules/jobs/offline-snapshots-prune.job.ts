@@ -1,10 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { MAP_PACK_RETENTION_DAYS } from '@wayfare/contracts';
+import { DAY_MS, MAP_PACK_RETENTION_DAYS } from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { STORAGE_PROVIDER } from '@wayfare/nest-common/storage';
 import type { ListedObject, StorageProvider } from '@wayfare/nest-common/storage';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Where the offline snapshots live: `offline/<areaCode>/<lang>/v<format>-<areaVersion>-<live>.ndjson.gz`. */
 export const SNAPSHOTS_PREFIX = 'offline/';

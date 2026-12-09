@@ -3,6 +3,7 @@ import {
   AnalyticsEventType,
   EVENT_CLOCK_PAST_MS,
   geohashOf,
+  HOUR_MS,
   zAnalyticsEvent,
 } from '@wayfare/contracts';
 import { civilDate } from '../hours/opening-state';
@@ -35,8 +36,6 @@ export const CELL_FIX_MAX_AGE_MS = 5 * 60 * 1000;
 /** The backoff after a failed send: 30 s, doubling, at most 30 minutes. */
 export const BACKOFF_FIRST_MS = 30_000;
 export const BACKOFF_MAX_MS = 30 * 60 * 1000;
-
-const HOUR_MS = 60 * 60 * 1000;
 
 /** One queued event: validated, under the id it was recorded with. */
 export interface QueuedEvent {

@@ -1,9 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  businessDayStart,
   businessDaysBetween,
+  businessDayStart,
   compareStrings,
+  dateOf,
+  dayOf,
   geohashCentre,
+  HOUR_MS,
   hourStart,
   nextBusinessDay,
   RUNTIME_HOURS_MAX,
@@ -15,12 +18,6 @@ import { rpcError, toProtoTimestamp } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
 import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
-
-const HOUR_MS = 60 * 60 * 1000;
-
-/** A `DATE` column's value as the business day it holds. */
-const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
-const dateOf = (day: string): Date => new Date(`${day}T00:00:00Z`);
 
 /** The range, checked as the gateway checked it: business days, at most 93 (api-endpoints-plan §7). */
 function rangeOf(range: analyticsGrpc.DayRange | undefined): { from: string; to: string } {

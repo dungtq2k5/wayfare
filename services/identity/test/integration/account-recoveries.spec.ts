@@ -5,6 +5,8 @@ import {
   AccountRecoveryStatus,
   ActionTokenPurpose,
   AuditAction,
+  DAY_MS,
+  HOUR_MS,
   newId,
   NotificationType,
   RECOVERY_EXPIRY_DAYS,
@@ -28,8 +30,6 @@ let opener: AccountContext;
 let approver: AccountContext;
 let owner: { id: string; email: string };
 const anonymous = buildAnonymousContext();
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 const Status = identityGrpc.AccountRecoveryStatus;
 
 beforeEach(async () => {

@@ -5,7 +5,9 @@ import {
   AuditAction,
   AuditActorType,
   AuditResourceType,
+  DAY_MS,
   EmailTemplate,
+  HOUR_MS,
   NotificationType,
   RECOVERY_EXPIRY_DAYS,
   RECOVERY_HOLD_HOURS,
@@ -37,9 +39,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { allows } from './domain/recovery-transitions';
 import { RECOVERY_SELECT, RECOVERY_VIEW_SELECT, toRecovery } from './recovery.mapper';
 import type { RecoveryRow } from './recovery.mapper';
-
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 
 /** Whether a database error is the named check constraint refusing the write. */
 function violates(error: unknown, constraint: string): boolean {

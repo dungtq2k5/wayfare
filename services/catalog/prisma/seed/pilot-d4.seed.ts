@@ -8,11 +8,12 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import {
+  businessDay,
+  DAY_MS,
   MAX_TRIGGER_RADIUS_M,
   MIN_TRIGGER_RADIUS_M,
   NARRATION_PRIORITY_MAX,
   NARRATION_PRIORITY_MIN,
-  businessDay,
   SubmissionKind,
   SubmissionStatus,
   zPlaceSubmissionPayload,
@@ -362,8 +363,6 @@ async function reconcile(
     detail: [...fields, ...(editorialChanged ? ['editorial'] : [])].join(', '),
   };
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The analytics seed's little-data Venue (owner-2's): it went live five days before the seed's end

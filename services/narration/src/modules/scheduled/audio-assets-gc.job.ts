@@ -1,11 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { AUDIO_ASSET_RETENTION_DAYS } from '@wayfare/contracts';
+import { AUDIO_ASSET_RETENTION_DAYS, DAY_MS, daysBefore } from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { STORAGE_PROVIDER } from '@wayfare/nest-common/storage';
 import type { StorageProvider } from '@wayfare/nest-common/storage';
 import { PrismaService } from '../prisma/prisma.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Assets one run handles; the next run takes the rest. */
 export const AUDIO_GC_BATCH_SIZE = 500;
@@ -28,7 +26,7 @@ export class AudioAssetsGcJob implements ScheduledJob {
   async run(now: Date = new Date()): Promise<{ deleted: number; failed: number }> {
     const due = await this.prisma.audioAsset.findMany({
       where: {
-        lastReferencedAt: { lt: new Date(now.getTime() - AUDIO_ASSET_RETENTION_DAYS * DAY_MS) },
+        lastReferencedAt: { lt: daysBefore(now, AUDIO_ASSET_RETENTION_DAYS) },
       },
       orderBy: [{ lastReferencedAt: 'asc' }, { id: 'asc' }],
       take: AUDIO_GC_BATCH_SIZE,
