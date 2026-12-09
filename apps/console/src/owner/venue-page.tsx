@@ -7,8 +7,8 @@ import {
   ownerPlacesGet,
   ownerPlacesReactivate,
 } from '@wayfare/api-client';
-import { scopeCoversLanguage } from '@wayfare/contracts';
-import type { Language, NarrationLanguageScope } from '@wayfare/contracts';
+import { scopeCoversLanguage, fromWire, NarrationLanguageScope } from '@wayfare/contracts';
+import type { Language } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { ConfirmDialog } from '@wayfare/ui/dialogs';
 import { PageHeader } from '@wayfare/ui/list';
@@ -58,7 +58,10 @@ function OwnerNarration({ place, scope }: { place: Place; scope: NarrationLangua
   // The first plan that narrates every language this one lacks.
   const adder = plans.data?.find((plan) =>
     lacking.every((lang: Language) =>
-      scopeCoversLanguage(plan.grants.narrationLanguageScope as NarrationLanguageScope, lang),
+      scopeCoversLanguage(
+        fromWire(NarrationLanguageScope, plan.grants.narrationLanguageScope),
+        lang,
+      ),
     ),
   )?.name;
   return (
@@ -430,7 +433,7 @@ export function OwnerVenuePage({ initial }: { initial: OwnerPlaceDetail }) {
           {limits.data === undefined ? null : (
             <OwnerNarration
               place={place}
-              scope={limits.data.narrationLanguageScope as NarrationLanguageScope}
+              scope={fromWire(NarrationLanguageScope, limits.data.narrationLanguageScope)}
             />
           )}
           <Section id="set-by-wayfare" title={t('venuePage.setByWayfare')}>

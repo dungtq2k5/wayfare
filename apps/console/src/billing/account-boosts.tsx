@@ -3,7 +3,7 @@
 import type { adminBillingAccount } from '@wayfare/api-client';
 import { SponsoredChip } from '../components/sponsored-chip';
 import { Section } from '../content/place-sections';
-import { formatDate } from '../i18n/format';
+import { formatDate, intlLocale } from '../i18n/format';
 import { useConsole } from '../i18n/provider';
 
 type AccountDetail = Awaited<ReturnType<typeof adminBillingAccount>>['data'];
@@ -21,7 +21,7 @@ export function AccountBoosts({ account }: { account: AccountDetail }) {
   const name = (placeName: string | null) => placeName ?? t('boosts.unknownVenue');
   const date = (iso: string) => formatDate(iso, locale);
   const shortDate = (iso: string) =>
-    new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+    new Intl.DateTimeFormat(intlLocale(locale), {
       day: 'numeric',
       month: 'short',
     }).format(new Date(iso));

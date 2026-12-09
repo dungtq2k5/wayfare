@@ -2,8 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, ownerBillingInvoices } from '@wayfare/api-client';
-import { scopeLanguages } from '@wayfare/contracts';
-import type { NarrationLanguageScope } from '@wayfare/contracts';
+import { scopeLanguages, fromWire, NarrationLanguageScope } from '@wayfare/contracts';
+
 import { Button } from '@wayfare/ui/button';
 import { Progress } from '@wayfare/ui/content';
 import { PageHeader } from '@wayfare/ui/list';
@@ -152,7 +152,7 @@ function Gives({ overview }: { overview: BillingOverview }) {
           [t('ob.auto'), grants.autoNarration ? t('ob.autoOn') : t('ob.autoOff')],
           [
             t('ob.languages'),
-            scopeLanguages(grants.narrationLanguageScope as NarrationLanguageScope)
+            scopeLanguages(fromWire(NarrationLanguageScope, grants.narrationLanguageScope))
               .map((lang) => languageName(lang, locale))
               .join(', '),
           ],

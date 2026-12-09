@@ -4,9 +4,8 @@ import type { ReactElement } from 'react';
 import { serverCall } from '../server/api';
 import { denial } from '../server/guard';
 import { NotFoundView } from '../states/states';
-import type { TargetType } from './corrections';
-
-const TARGETS: readonly string[] = ['PLACE', 'MENU_ITEM', 'TOUR', 'VOUCHER_OFFER', 'UI_BUNDLE'];
+import { LOCALIZATION_TARGET_TYPES } from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 
 /**
  * A target's languages read on the server with the caller's session, handed to `render`; C14
@@ -28,10 +27,11 @@ export async function withOverview(
       }}
     />
   );
-  if (!TARGETS.includes(targetType)) return notFound;
+  const target = oneOf(LOCALIZATION_TARGET_TYPES, targetType);
+  if (target === null) return notFound;
   try {
     const { data } = await serverCall((options) =>
-      adminLocalizationsOverview(targetType as TargetType, targetId, options),
+      adminLocalizationsOverview(target, targetId, options),
     );
     return render(data);
   } catch (error) {

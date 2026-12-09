@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
+import type { PermissionCode } from '@wayfare/contracts';
 import type { Ownership } from '../nav';
 
 /** What the shell's client components know of the signed-in person. */
@@ -14,7 +15,8 @@ export interface ShellMe {
     readonly isEmailVerified: boolean;
     readonly emailBounced: boolean;
   };
-  readonly permissions: readonly string[];
+  /** The permission codes this build knows; one a newer identity adds can't open anything here. */
+  readonly permissions: readonly PermissionCode[];
   readonly ownership: Ownership;
   /** Since when the owner's last payment failed (`owner.billingSummary.dunningSince`), if it did. */
   readonly dunningSince: string | null;

@@ -1,5 +1,11 @@
-import { formatPublicCode, PUBLIC_CODE_LENGTH } from '@wayfare/contracts';
-import type { PlaceInactiveReason, PlaceKind, PlaceStatus, TourStatus } from '@wayfare/contracts';
+import { formatPublicCode, PUBLIC_CODE_LENGTH, SOURCE_LANGUAGE } from '@wayfare/contracts';
+import type {
+  AudioStatus,
+  PlaceInactiveReason,
+  PlaceKind,
+  PlaceStatus,
+  TourStatus,
+} from '@wayfare/contracts';
 import type { StatusTone } from '@wayfare/ui/surfaces';
 
 /** A Place's or a tour's lifecycle (the two share their values), as the API names it. */
@@ -34,7 +40,8 @@ export interface LocalizationState {
   readonly lang: string;
   readonly textReady: boolean;
   readonly stale: boolean;
-  readonly audioStatus: string;
+  /** `NONE`: no localization in that language yet (a blank row). */
+  readonly audioStatus: `${AudioStatus}` | 'NONE';
   readonly audioStale: boolean;
   /** The ready audio's length and voice; absent where the read doesn't carry them. */
   readonly audioDurationMs?: number | null;
@@ -52,7 +59,7 @@ export function touristsGet(
   lang: string,
   localizations: readonly LocalizationState[],
 ): TouristsGet {
-  if (lang === 'vi') return 'self';
+  if (lang === SOURCE_LANGUAGE) return 'self';
   const ready = (code: string) => localizations.some((row) => row.lang === code && row.textReady);
   if (ready(lang)) return 'self';
   return ready('en') ? 'english' : 'source';

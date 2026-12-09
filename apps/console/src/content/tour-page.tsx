@@ -1,5 +1,6 @@
 'use client';
 
+import { SOURCE_LANGUAGE, AuditResourceType } from '@wayfare/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, adminToursActivate, adminToursGet } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
@@ -289,9 +290,9 @@ export function TourPage({ initial }: { initial: TourDetail }) {
           >
             <Facts
               rows={[
-                [t('tour.sourceLang', { language: autonym('vi') }), t('tour.source')],
+                [t('tour.sourceLang', { language: autonym(SOURCE_LANGUAGE) }), t('tour.source')],
                 ...data.localizations
-                  .filter((row) => row.lang !== 'vi')
+                  .filter((row) => row.lang !== SOURCE_LANGUAGE)
                   .map(
                     (row) =>
                       [
@@ -316,7 +317,11 @@ export function TourPage({ initial }: { initial: TourDetail }) {
             link={tourLink(data.publicCode)}
           />
           {can('audit.read') ? (
-            <RecordHistory resourceType="TOUR" resourceId={data.id} createdAt={data.createdAt} />
+            <RecordHistory
+              resourceType={AuditResourceType.TOUR}
+              resourceId={data.id}
+              createdAt={data.createdAt}
+            />
           ) : null}
         </div>
         <div className="flex flex-col gap-6">

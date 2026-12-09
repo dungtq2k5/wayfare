@@ -5,13 +5,11 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { GATEWAY_INTERNAL_URL } from '../env';
 import { forwardedHeaders } from './forwarded';
+import { PATH_HEADER } from './path-header';
 
 // Once, for every request this server handles (K3): the gateway's address and the client kind,
 // and no session — the server never refreshes. What differs per visitor travels per call.
 configureApiClient({ baseUrl: `${GATEWAY_INTERNAL_URL}/api/v1`, client: 'console' });
-
-/** The header the proxy sets with the page's path and query, for the `/session` return. */
-export const PATH_HEADER = 'x-wayfare-path';
 
 /** This request's own options for a generated call: its cookie and address, never cached. */
 export async function callerOptions(): Promise<RequestInit> {

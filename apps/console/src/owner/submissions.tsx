@@ -6,6 +6,7 @@ import { SubmissionStatus } from '@wayfare/contracts';
 import type { StatusTone } from '@wayfare/ui/surfaces';
 import { StatusBadge } from '@wayfare/ui/surfaces';
 import { DataList, ListCard, LoadMore, PageHeader, RowChevron } from '@wayfare/ui/list';
+import { mergeCursorPages } from '@wayfare/ui/paging';
 import { EmptyState } from '@wayfare/ui/states';
 import { FileCheck } from 'lucide-react';
 import Link from 'next/link';
@@ -63,7 +64,10 @@ export function SubmissionsView() {
   const names = new Map((places.data ?? []).map((place) => [place.id, place.nameVi]));
   const venueOf = (row: OwnerSubmissionRow) =>
     (row.placeId === null ? undefined : names.get(row.placeId)) ?? row.payload.nameVi;
-  const rows = list.data?.pages.flatMap((page) => page.data);
+  const rows =
+    list.data === undefined
+      ? undefined
+      : mergeCursorPages(list.data.pages.map((page) => page.data));
   const date = (iso: string | null) => (iso === null ? '—' : formatDate(iso, locale));
   const badge = (row: OwnerSubmissionRow) => (
     <StatusBadge tone={SUBMISSION_TONES[row.status]}>

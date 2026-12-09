@@ -1,8 +1,9 @@
 'use client';
 
+import { historyKey } from '../content/history-key';
 import { isRole } from './role-codes';
 import { AUDIT_WINDOW_MS } from './audit-dates';
-import { SystemRole } from '@wayfare/contracts';
+import { SystemRole, AuditResourceType } from '@wayfare/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { adminUsersEmailDeliveries, adminUsersGet, auditLogsList } from '@wayfare/api-client';
 import type { AdminUserViewResponseDto } from '@wayfare/api-client';
@@ -78,11 +79,11 @@ export function UserPage({ initial }: { initial: UserView }) {
   });
   // U5b's "Locked by {who} on {time}": the newest lock in the log.
   const locked = useQuery({
-    queryKey: ['history', 'USER', user.id, 'locked'],
+    queryKey: historyKey(AuditResourceType.USER, user.id, 'locked'),
     queryFn: async () => {
       const now = Date.now();
       const rows = await auditLogsList({
-        resourceType: 'USER',
+        resourceType: AuditResourceType.USER,
         resourceId: user.id,
         action: 'USER_LOCKED',
         from: new Date(now - AUDIT_WINDOW_MS).toISOString(),
@@ -297,7 +298,11 @@ export function UserPage({ initial }: { initial: UserView }) {
             )}
           </Section>
           {can('audit.read') ? (
-            <RecordHistory resourceType="USER" resourceId={user.id} createdAt={user.createdAt} />
+            <RecordHistory
+              resourceType={AuditResourceType.USER}
+              resourceId={user.id}
+              createdAt={user.createdAt}
+            />
           ) : null}
         </div>
         <div className="flex flex-col gap-6">

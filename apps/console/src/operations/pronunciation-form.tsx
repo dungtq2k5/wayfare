@@ -7,7 +7,15 @@ import {
   ApiError,
 } from '@wayfare/api-client';
 import type { CreatePronunciationDto, PronunciationEntryResponseDto } from '@wayfare/api-client';
-import { MAX_PREVIEW_CHARS, PHONEME_ALPHABETS, zPronunciationInput } from '@wayfare/contracts';
+import {
+  MAX_PREVIEW_CHARS,
+  PHONEME_ALPHABETS,
+  fromWire,
+  REPLACEMENT_TYPES,
+  ReplacementType,
+  zPronunciationInput,
+} from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 import { AudioPreview } from '@wayfare/ui/audio-preview';
 import { Button } from '@wayfare/ui/button';
 import { LeaveDialog } from '@wayfare/ui/dialogs';
@@ -46,7 +54,7 @@ export function PronunciationForm({ entry }: { entry: Entry | null }) {
     targetLang: entry?.targetLang ?? ALL,
     replacementType: entry?.replacementType ?? 'SUB',
     replacement: entry?.replacement ?? '',
-    alphabet: (entry?.alphabet ?? 'ipa') as Alphabet,
+    alphabet: oneOf(PHONEME_ALPHABETS, entry?.alphabet) ?? 'ipa',
     note: entry?.note ?? '',
   };
   const [values, setValues] = useState(initial);
@@ -211,16 +219,18 @@ export function PronunciationForm({ entry }: { entry: Entry | null }) {
                     *
                   </span>
                 </legend>
-                {(['SUB', 'PHONEME'] as const).map((kind) => (
+                {REPLACEMENT_TYPES.map((kind) => (
                   <label key={kind} className="flex items-center gap-2 text-sm">
                     <input
                       type="radio"
                       name="say-as"
                       className="size-4 accent-primary"
-                      checked={values.replacementType === kind}
+                      checked={fromWire(ReplacementType, values.replacementType) === kind}
                       onChange={() => set('replacementType', kind)}
                     />
-                    {kind === 'SUB' ? t('pronForm.sayAlias') : t('pronForm.sayPhoneme')}
+                    {kind === ReplacementType.SUB
+                      ? t('pronForm.sayAlias')
+                      : t('pronForm.sayPhoneme')}
                   </label>
                 ))}
               </fieldset>
@@ -253,7 +263,12 @@ export function PronunciationForm({ entry }: { entry: Entry | null }) {
                       <select
                         {...control}
                         value={values.alphabet}
-                        onChange={(event) => set('alphabet', event.target.value as Alphabet)}
+                        onChange={(event) =>
+                          set(
+                            'alphabet',
+                            oneOf(PHONEME_ALPHABETS, event.target.value) ?? values.alphabet,
+                          )
+                        }
                         className={SELECT}
                       >
                         {PHONEME_ALPHABETS.map((alphabet) => (

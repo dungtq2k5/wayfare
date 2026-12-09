@@ -1,5 +1,7 @@
 'use client';
 
+import type { PlaceStatus } from '@wayfare/contracts';
+import { historyKey } from './history-key';
 import { useQuery } from '@tanstack/react-query';
 import {
   ApiError,
@@ -14,6 +16,7 @@ import {
   MAX_TOUR_STOPS,
   MIN_TOUR_MINUTES,
   MIN_TOUR_STOPS_TO_ACTIVATE,
+  AuditResourceType,
 } from '@wayfare/contracts';
 import { tourDistanceM } from '@wayfare/core';
 import { Button } from '@wayfare/ui/button';
@@ -56,7 +59,7 @@ interface FormStop {
   readonly nameVi: string;
   readonly nameEn: string | null;
   readonly categoryCode: string;
-  readonly status: string;
+  readonly status: `${PlaceStatus}`;
   readonly deleted: boolean;
   readonly outsideArea: boolean;
   readonly location: { readonly lat: number; readonly lng: number };
@@ -83,10 +86,10 @@ export function TourForm({ tour }: { tour: TourDetail | null }) {
   const me = useMe();
   // Who saved last: the tour's latest audit row (the tour keeps only who made it).
   const lastSave = useQuery({
-    queryKey: ['history', 'TOUR', tour?.id, 'latest'],
+    queryKey: historyKey(AuditResourceType.TOUR, tour?.id, 'latest'),
     queryFn: () =>
       auditLogsList({
-        resourceType: 'TOUR',
+        resourceType: AuditResourceType.TOUR,
         resourceId: tour!.id,
         from: new Date(Date.parse(tour!.createdAt) - 60_000).toISOString(),
         to: new Date().toISOString(),

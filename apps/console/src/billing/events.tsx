@@ -25,7 +25,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { errorText, failureOf } from '../client/errors';
 import { ClearFilters, Filter } from '../components/filter';
 import { Facts, Section } from '../content/place-sections';
-import { formatDate, formatTime, lowerFirst } from '../i18n/format';
+import { formatDate, formatTime, lowerFirst, intlLocale } from '../i18n/format';
 import type { ConsoleLocale } from '../i18n/messages';
 import { useConsole } from '../i18n/provider';
 import { useCan } from '../shell/can';
@@ -85,7 +85,7 @@ function ModeChip({ live }: { live: boolean }) {
 
 /** A moment with its seconds, as Stripe's `created` is: "25 Oct 2026, 09:40:02". */
 const formatSeconds = (iso: string, locale: ConsoleLocale) =>
-  `${formatDate(iso, locale)}, ${new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+  `${formatDate(iso, locale)}, ${new Intl.DateTimeFormat(intlLocale(locale), {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',

@@ -1,7 +1,8 @@
 'use client';
 
+import { historyKey } from '../content/history-key';
 import { isRole } from './role-codes';
-import { SystemRole } from '@wayfare/contracts';
+import { SystemRole, AuditResourceType } from '@wayfare/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   adminUsersCreate,
@@ -28,7 +29,7 @@ import { toast } from '@wayfare/ui/toaster';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { errorText } from '../client/errors';
+import { codeOf, errorText } from '../client/errors';
 import { DayInput, isDay } from '../forms/day-input';
 import { useConsole } from '../i18n/provider';
 import { useMe } from '../shell/me';
@@ -47,7 +48,6 @@ const LABELS = (t: ReturnType<typeof useConsole>['t']) => ({
 });
 const details = (error: unknown) =>
   (error instanceof ApiError ? error.details : undefined) as Record<string, unknown> | undefined;
-const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : null);
 
 /** What a change to a user refreshes: the list, the page and its history. */
 function useUserRefresh() {
@@ -55,7 +55,7 @@ function useUserRefresh() {
   return (id: string) => {
     void queries.invalidateQueries({ queryKey: ['users'] });
     void queries.invalidateQueries({ queryKey: ['user', id] });
-    void queries.invalidateQueries({ queryKey: ['history', 'USER', id] });
+    void queries.invalidateQueries({ queryKey: historyKey(AuditResourceType.USER, id) });
   };
 }
 

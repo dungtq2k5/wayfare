@@ -1,17 +1,16 @@
+import { intlLocale } from '../../i18n/format';
 import { BUSINESS_TIME_ZONE } from '@wayfare/contracts';
 import type { ConsoleT } from '../../i18n/messages';
 import type { ConsoleLocale } from '../../i18n/messages';
 
-const intl = (locale: ConsoleLocale) => (locale === 'vi' ? 'vi-VN' : 'en-GB');
-
 /** A count, grouped: "3,412" ("3.412" in Vietnamese). */
 export function formatCount(n: number, locale: ConsoleLocale): string {
-  return new Intl.NumberFormat(intl(locale)).format(n);
+  return new Intl.NumberFormat(intlLocale(locale)).format(n);
 }
 
 /** A rate (0–1) as a whole percent's number: 0.68 → "68"; the key adds " %". */
 export function formatPercentNumber(rate: number, locale: ConsoleLocale): string {
-  return new Intl.NumberFormat(intl(locale), { maximumFractionDigits: 0 }).format(rate * 100);
+  return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(rate * 100);
 }
 
 /** A rate as the console writes it: "68 %". */
@@ -38,7 +37,7 @@ export function formatHours(ms: number, locale: ConsoleLocale, t: ConsoleT): str
 
 /** A business day (`YYYY-MM-DD`) as a chart's short date: "24 Oct", "24 thg 10". */
 export function formatShortDay(day: string, locale: ConsoleLocale): string {
-  return new Intl.DateTimeFormat(intl(locale), {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
@@ -47,7 +46,7 @@ export function formatShortDay(day: string, locale: ConsoleLocale): string {
 
 /** A business day in full: "6 Nov 2026". */
 export function formatDay(day: string, locale: ConsoleLocale): string {
-  return new Intl.DateTimeFormat(intl(locale), {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -57,7 +56,7 @@ export function formatDay(day: string, locale: ConsoleLocale): string {
 
 /** An hour's start in Vietnam time: "Thu 18:00". */
 export function formatHour(iso: string, locale: ConsoleLocale): string {
-  return new Intl.DateTimeFormat(intl(locale), {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
@@ -68,7 +67,7 @@ export function formatHour(iso: string, locale: ConsoleLocale): string {
 
 /** A day and hour in Vietnam time, for the heatmap's freshness: "7 Nov 2026, 10:00". */
 export function formatDayHour(iso: string, locale: ConsoleLocale): string {
-  return new Intl.DateTimeFormat(intl(locale), {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

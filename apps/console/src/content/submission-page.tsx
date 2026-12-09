@@ -16,8 +16,10 @@ import {
   NARRATION_PRIORITY_MAX,
   NARRATION_PRIORITY_MIN,
   scopeLanguages,
+  fromWire,
+  NarrationLanguageScope,
 } from '@wayfare/contracts';
-import type { NarrationLanguageScope, SubmissionEditableField } from '@wayfare/contracts';
+import type { SubmissionEditableField } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { SubmissionKindChip } from '@wayfare/ui/content';
 import { Field, Input } from '@wayfare/ui/field';
@@ -296,7 +298,7 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
   const languages =
     grants === null
       ? null
-      : scopeLanguages(grants.narrationLanguageScope as NarrationLanguageScope);
+      : scopeLanguages(fromWire(NarrationLanguageScope, grants.narrationLanguageScope));
 
   return (
     <>

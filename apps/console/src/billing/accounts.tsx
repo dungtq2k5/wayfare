@@ -1,5 +1,6 @@
 'use client';
 
+import { historyKey } from '../content/history-key';
 import { AUDIT_WINDOW_MS } from '../operations/audit-dates';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -14,8 +15,14 @@ import type {
   BillingAccountDetailResponseDto,
   BillingAccountSummaryResponseDto,
 } from '@wayfare/api-client';
-import { MAX_ADMIN_REASON_LENGTH, SUBSCRIPTION_STATUSES } from '@wayfare/contracts';
-import type { SubscriptionStatus } from '@wayfare/contracts';
+import {
+  fromWire,
+  MAX_ADMIN_REASON_LENGTH,
+  SUBSCRIPTION_STATUSES,
+  subscribedPlanApplies,
+  SubscriptionStatus,
+  AuditResourceType,
+} from '@wayfare/contracts';
 import { oneOf } from '../components/one-of';
 import { Button } from '@wayfare/ui/button';
 import { ReasonDialog } from '@wayfare/ui/dialogs';
@@ -58,9 +65,6 @@ const RECENT_SHOWN = 3;
 /** The audit log's widest read, for finding who pinned an account. */
 /** How many times the pin's audit row is read before the box says only "pinned". */
 const PIN_READS = 10;
-/** The statuses a subscription's own plan grants under (rdm-spec B-3). */
-const GRANTING = new Set(['ACTIVE', 'TRIALING', 'PAST_DUE']);
-
 /** A plan's code as a chip (W2's header), muted. */
 function PlanChip({ children }: { children: string }) {
   return (
@@ -292,11 +296,16 @@ function AccountAlert({
   // W2e's "Pinned by {who} on {date}": the newest override in the log, for a reader holding
   // `audit.read` (K6).
   const pin = useQuery({
-    queryKey: ['history', 'BILLING_ACCOUNT', account.id, 'pinned', account.entitlementsVersion],
+    queryKey: historyKey(
+      AuditResourceType.BILLING_ACCOUNT,
+      account.id,
+      'pinned',
+      account.entitlementsVersion,
+    ),
     queryFn: async () => {
       const now = Date.now();
       const rows = await auditLogsList({
-        resourceType: 'BILLING_ACCOUNT',
+        resourceType: AuditResourceType.BILLING_ACCOUNT,
         resourceId: account.id,
         action: 'ENTITLEMENTS_OVERRIDDEN',
         from: new Date(now - AUDIT_WINDOW_MS).toISOString(),
@@ -453,7 +462,9 @@ export function AccountPage({ initial }: { initial: Account }) {
   ]);
   if (account.stripeSubscriptionId !== null && !cancelled)
     rows.push([t('account.subscription'), mono(account.stripeSubscriptionId)]);
-  const effectivePlan = GRANTING.has(account.subscriptionStatus)
+  const effectivePlan = subscribedPlanApplies(
+    fromWire(SubscriptionStatus, account.subscriptionStatus),
+  )
     ? (subscribed ?? account.planCode)
     : account.planCode;
 
@@ -560,7 +571,7 @@ export function AccountPage({ initial }: { initial: Account }) {
           </Section>
           {can('audit.read') ? (
             <RecordHistory
-              resourceType="BILLING_ACCOUNT"
+              resourceType={AuditResourceType.BILLING_ACCOUNT}
               resourceId={account.id}
               createdAt={account.createdAt}
             />
@@ -685,7 +696,9 @@ function UnpinDialog({
         queries.setQueryData(['billing-account', account.id], data.account);
         void queries.invalidateQueries({ queryKey: ['billing-account', account.id] });
         void queries.invalidateQueries({ queryKey: ['billing-accounts'] });
-        void queries.invalidateQueries({ queryKey: ['history', 'BILLING_ACCOUNT', account.id] });
+        void queries.invalidateQueries({
+          queryKey: historyKey(AuditResourceType.BILLING_ACCOUNT, account.id),
+        });
         toast.success(t('account.unpinned'));
       },
       (error: unknown) => {

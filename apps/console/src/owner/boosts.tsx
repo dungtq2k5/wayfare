@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { errorText } from '../client/errors';
 import { SponsoredChip } from '../components/sponsored-chip';
 import { useNames } from '../content/reference';
-import { formatDate } from '../i18n/format';
+import { formatDate, intlLocale } from '../i18n/format';
 import { useConsole } from '../i18n/provider';
 import { OWNER_KEYS, useBillingOverview, useOwnerPlaces, usePlans } from './queries';
 import type { BillingOverview, OwnerPlaceRow } from './queries';
@@ -108,7 +108,7 @@ export function BoostsCard({ overview }: { overview: BillingOverview }) {
           )
         : t('boosts.endedWhy.OWNER');
   const shortDate = (iso: string) =>
-    new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+    new Intl.DateTimeFormat(intlLocale(locale), {
       day: 'numeric',
       month: 'short',
     }).format(new Date(iso));

@@ -7,7 +7,7 @@ const loc = (lang: string, textReady: boolean) => ({
   lang,
   textReady,
   stale: false,
-  audioStatus: 'NONE',
+  audioStatus: 'NONE' as const,
   audioStale: false,
 });
 

@@ -21,9 +21,11 @@ import {
   zCreatePlaceInput,
   zPlaceContentInput,
   zPlaceSubmissionPayload,
+  fromWire,
+  NarrationLanguageScope,
 } from '@wayfare/contracts';
 import { MenuCurrency } from '@wayfare/contracts';
-import type { NarrationLanguageScope, PlaceSubmissionPayload } from '@wayfare/contracts';
+import type { PlaceSubmissionPayload } from '@wayfare/contracts';
 import { ChangeChip } from '@wayfare/ui/content';
 import { Button } from '@wayfare/ui/button';
 import { LeaveDialog } from '@wayfare/ui/dialogs';
@@ -262,7 +264,7 @@ export function PlaceForm({
             name: billing.data?.plan.name ?? '',
             maxPhotos: current.maxPhotosPerPlace,
             maxDishes: current.maxMenuItemsPerPlace,
-            scope: current.narrationLanguageScope as NarrationLanguageScope,
+            scope: fromWire(NarrationLanguageScope, current.narrationLanguageScope),
             autoNarration: current.autoNarration,
             maxPlaces: current.maxPlaces,
             waiting: current.reservedByPendingSubmissions,
@@ -273,7 +275,7 @@ export function PlaceForm({
                     name: next.name,
                     maxPhotos: next.grants.maxPhotosPerPlace,
                     maxDishes: next.grants.maxMenuItemsPerPlace,
-                    scope: next.grants.narrationLanguageScope as NarrationLanguageScope,
+                    scope: fromWire(NarrationLanguageScope, next.grants.narrationLanguageScope),
                   },
           };
         })();

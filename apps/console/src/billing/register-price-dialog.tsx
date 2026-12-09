@@ -1,5 +1,6 @@
 'use client';
 
+import type { BillingInterval } from '@wayfare/contracts';
 import { adminPlansLookupPrice, adminPlansRegisterPrice, ApiError } from '@wayfare/api-client';
 import type { AdminPlanResponseDto, PriceLookupResponseDto } from '@wayfare/api-client';
 import { zStripePriceId } from '@wayfare/contracts';
@@ -14,7 +15,8 @@ import type { Translator } from '../i18n/messages';
 import { useConsole } from '../i18n/provider';
 import { formatMoney } from './grants';
 
-type Interval = 'MONTH' | 'YEAR';
+/** A price's interval, as the API sends it. */
+type Interval = `${BillingInterval}`;
 /** A placeholder in Stripe's own shape: the field is pasted from its dashboard. */
 const PRICE_EXAMPLE = 'price_1QyGrM12usd';
 

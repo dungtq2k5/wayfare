@@ -7,7 +7,12 @@ import {
   adminCategoriesUpdate,
   ApiError,
 } from '@wayfare/api-client';
-import { zCategoryCreateInput } from '@wayfare/contracts';
+import {
+  CATEGORY_APPLIES_TO_VALUES,
+  CategoryAppliesTo,
+  zCategoryCreateInput,
+} from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 import type { AdminCategoryResponseDto, CreateCategoryDto } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { ConfirmDialog } from '@wayfare/ui/dialogs';
@@ -34,7 +39,12 @@ import { CategoryIcon } from './category-icon';
 import { operationHasUndo } from './undo';
 
 type AppliesTo = CreateCategoryDto['appliesTo'];
-const APPLIES: readonly AppliesTo[] = ['VENUE', 'EDITORIAL', 'ANY'];
+/** The menu's order: venues first, as owners' categories. */
+const APPLIES: readonly AppliesTo[] = [
+  CategoryAppliesTo.VENUE,
+  CategoryAppliesTo.EDITORIAL,
+  CategoryAppliesTo.ANY,
+];
 /** How long a changed row keeps the accent fill before it fades (round 33). */
 const CHANGED_MS = 2000;
 
@@ -399,7 +409,9 @@ function CategoryDialog({
               <select
                 {...control}
                 value={appliesTo}
-                onChange={(event) => setAppliesTo(event.target.value as AppliesTo)}
+                onChange={(event) =>
+                  setAppliesTo(oneOf(CATEGORY_APPLIES_TO_VALUES, event.target.value) ?? appliesTo)
+                }
                 className="h-9 rounded-md border border-input bg-background px-2 text-sm"
               >
                 {APPLIES.map((value) => (

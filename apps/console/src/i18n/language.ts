@@ -1,3 +1,4 @@
+import { oneOf } from '../components/one-of';
 import { CONSOLE_LOCALES } from './messages';
 import type { ConsoleLocale } from './messages';
 
@@ -7,9 +8,7 @@ export const LANGUAGE_COOKIE = 'wf_lang';
 /** A stored or requested language → the console's, or null when it serves neither. */
 export function consoleLocaleOf(value: string | null | undefined): ConsoleLocale | null {
   const language = (value ?? '').trim().split(/[-_]/)[0]?.toLowerCase() ?? '';
-  return (CONSOLE_LOCALES as readonly string[]).includes(language)
-    ? (language as ConsoleLocale)
-    : null;
+  return oneOf(CONSOLE_LOCALES, language);
 }
 
 /**

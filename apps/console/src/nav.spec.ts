@@ -1,9 +1,10 @@
 import { SYSTEM_ROLE_GRANTS, SystemRole } from '@wayfare/contracts';
+import type { PermissionCode } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import { mayOpen, navItemFor, navigationFor, ownershipOf } from './nav';
 import type { Ownership } from './nav';
 
-const labels = (permissions: readonly string[], ownership: Ownership = null) =>
+const labels = (permissions: readonly PermissionCode[], ownership: Ownership = null) =>
   navigationFor(permissions, ownership).map((group) => [
     group.label,
     group.items.map((item) => item.label),

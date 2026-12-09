@@ -1,5 +1,6 @@
 'use client';
 
+import { historyKey } from '../content/history-key';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   adminRecoveriesApprove,
@@ -18,6 +19,7 @@ import {
   ACCOUNT_RECOVERY_STATUSES,
   AccountRecoveryStatus,
   RecoveryEvidenceCode,
+  AuditResourceType,
 } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { ConfirmDialog, ReasonDialog } from '@wayfare/ui/dialogs';
@@ -342,10 +344,10 @@ export function RecoveryPage({ initial }: { initial: Recovery }) {
   }).data;
   // The Rejected stop's "who", from the case's newest rejection row, as U5b's *Locked by*.
   const rejection = useQuery({
-    queryKey: ['history', 'ACCOUNT_RECOVERY', recovery.id, 'rejected'],
+    queryKey: historyKey(AuditResourceType.ACCOUNT_RECOVERY, recovery.id, 'rejected'),
     queryFn: async () => {
       const rows = await auditLogsList({
-        resourceType: 'ACCOUNT_RECOVERY',
+        resourceType: AuditResourceType.ACCOUNT_RECOVERY,
         resourceId: recovery.id,
         action: 'ACCOUNT_RECOVERY_REJECTED',
         from: recovery.createdAt,

@@ -1,6 +1,6 @@
 'use client';
 
-import { MAP_PACK_RETENTION_DAYS } from '@wayfare/contracts';
+import { MAP_PACK_RETENTION_DAYS, AuditResourceType } from '@wayfare/contracts';
 import { DAY_MS } from './audit-dates';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -308,7 +308,9 @@ export function AreaPage({ initial }: { initial: Area }) {
             </p>
           </Section>
           {can('map_pack.manage') ? <MapPacks area={area} /> : null}
-          {can('audit.read') ? <RecordHistory resourceType="AREA" resourceId={area.id} /> : null}
+          {can('audit.read') ? (
+            <RecordHistory resourceType={AuditResourceType.AREA} resourceId={area.id} />
+          ) : null}
         </div>
         <div className="flex flex-col gap-6">
           <Card className="flex flex-col gap-3" aria-labelledby="area-places">
