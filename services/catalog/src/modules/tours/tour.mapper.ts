@@ -1,5 +1,5 @@
 import type { TourStatus, TranslationSource } from '@wayfare/contracts';
-import { zPhotoVariants } from '@wayfare/contracts';
+import { compareStrings, zPhotoVariants } from '@wayfare/contracts';
 import { placeStatusProto, tourStatusProto, translationSourceProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { distanceMeters, TOUR_MIN_LIVE_STOPS } from '@wayfare/core';
@@ -127,7 +127,7 @@ export function toAdminTour(
       };
     }),
     localizations: [...tour.localizations]
-      .sort((a, b) => a.lang.localeCompare(b.lang))
+      .sort((a, b) => compareStrings(a.lang, b.lang))
       .map((row) => ({
         lang: row.lang,
         textReady: true,
