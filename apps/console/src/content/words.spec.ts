@@ -1,7 +1,7 @@
-import { PLACE_INACTIVE_REASONS } from '@wayfare/contracts';
+import { MenuCurrency, PLACE_INACTIVE_REASONS } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import { CONSOLE_LOCALES, MESSAGES } from '../i18n/messages';
-import { hasUndo, printedCode, radiusComparison, touristsGet, waitKey } from './words';
+import { dishPrice, hasUndo, printedCode, radiusComparison, touristsGet, waitKey } from './words';
 
 const loc = (lang: string, textReady: boolean) => ({
   lang,
@@ -57,5 +57,14 @@ describe('small words', () => {
     expect(radiusComparison(20)).toBe('editorial.fiveShopfronts');
     expect(radiusComparison(40)).toBe('editorial.halfBlock');
     expect(radiusComparison(90)).toBe('editorial.aBlock');
+  });
+});
+
+describe('a dish’s price (ADR 0046)', () => {
+  it('is in its menu’s own currency: dollars as dollars, never as đồng', () => {
+    expect(dishPrice(450, MenuCurrency.USD, 'en')).toBe('$4.50');
+    expect(dishPrice(450, MenuCurrency.USD, 'vi')).toBe('4,50\u00a0US$');
+    expect(dishPrice(199_000, MenuCurrency.VND, 'en')).toBe('199.000 ₫');
+    expect(dishPrice(199_000, MenuCurrency.VND, 'vi')).toBe('199.000 ₫');
   });
 });

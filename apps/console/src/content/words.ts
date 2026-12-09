@@ -1,12 +1,15 @@
 import { formatPublicCode, PUBLIC_CODE_LENGTH, SOURCE_LANGUAGE } from '@wayfare/contracts';
+import { formatPrice } from '@wayfare/core';
 import type {
   AudioStatus,
+  MenuCurrency,
   PlaceInactiveReason,
   PlaceKind,
   PlaceStatus,
   TourStatus,
 } from '@wayfare/contracts';
 import type { StatusTone } from '@wayfare/ui/surfaces';
+import type { ConsoleLocale } from '../i18n/messages';
 
 /** A Place's or a tour's lifecycle (the two share their values), as the API names it. */
 type Lifecycle = `${PlaceStatus | TourStatus}`;
@@ -89,3 +92,10 @@ export function radiusComparison(
   if (metres <= 60) return 'editorial.halfBlock';
   return 'editorial.aBlock';
 }
+
+/** A dish's price in its menu's own currency (ADR 0046): đồng in Vietnam's form, dollars in theirs. */
+export const dishPrice = (
+  priceMinor: number,
+  currency: MenuCurrency,
+  locale: ConsoleLocale,
+): string => formatPrice({ amountMinor: priceMinor, currency }, locale);

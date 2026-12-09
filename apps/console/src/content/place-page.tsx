@@ -1,5 +1,6 @@
 'use client';
 
+import { fromWire, MenuCurrency } from '@wayfare/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, adminPlacesActivate, adminPlacesGet } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
@@ -35,7 +36,7 @@ import { QrSection } from './qr-section';
 import { RegenerateDialog } from './regenerate-dialog';
 import { narrationRows } from './narration-section';
 import { useAreas, useNames } from './reference';
-import { printedCode, radiusComparison, statusTone, waitKey } from './words';
+import { dishPrice, printedCode, radiusComparison, statusTone, waitKey } from './words';
 import { formatDate, formatPhone } from '../i18n/format';
 
 /** The map style for the page's theme: the pack's dark one in dark, when it has one. */
@@ -364,7 +365,11 @@ export function PlacePage({ initial }: { initial: PlaceDetail }) {
                       <span className="text-muted-foreground">
                         {item.priceMinor === null
                           ? t('place.none')
-                          : `${new Intl.NumberFormat('vi-VN').format(item.priceMinor)} ₫`}
+                          : dishPrice(
+                              item.priceMinor,
+                              fromWire(MenuCurrency, data.menuCurrency),
+                              translator.locale,
+                            )}
                       </span>
                     </li>
                   ))}
