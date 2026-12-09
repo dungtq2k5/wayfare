@@ -162,6 +162,38 @@ test('4 save → the account offered → sign up → verify → the favourite ke
   await other.close();
 });
 
+test('5b sign out everywhere: this browser and every other one signed in', async ({
+  page,
+  browser,
+}) => {
+  const email = fresh('everywhere');
+  await page.goto('/sign-up');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Your account', exact: true })).toBeVisible();
+  // A second browser, signed in to the same account.
+  const other = await browser.newContext();
+  const second = await other.newPage();
+  await second.goto('/sign-in?next=/account');
+  await second.getByLabel('Email').fill(email);
+  await second.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await second.getByRole('button', { name: 'Sign in' }).click();
+  await expect(second.getByRole('heading', { name: 'Your account', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign out everywhere' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sign out everywhere?' });
+  await expect(dialog).toBeVisible();
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Sign out everywhere' }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+  // The other browser's session is gone too: its next look sends it to sign in.
+  await second.reload();
+  await expect(second).toHaveURL(/\/sign-in/);
+  await other.close();
+});
+
 test('5 the account page: the name, the link again, sign out', async ({ page }) => {
   const email = fresh('account');
   await page.goto('/sign-up');
@@ -178,7 +210,7 @@ test('5 the account page: the name, the link again, sign out', async ({ page }) 
   await page.getByRole('button', { name: 'Send the link again' }).click();
   await expect(page.getByText('Sent. Check your email.')).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/map/);
   await expect(
     page

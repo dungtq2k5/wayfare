@@ -1,9 +1,11 @@
 'use client';
 
+import { ConfirmDialog } from '@wayfare/ui/dialogs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
   authLogout,
+  authLogoutAll,
   emailChangeRequestChange,
   emailChangeRequestVerification,
   favoritesList,
@@ -156,11 +158,12 @@ function FormDialog({
   );
 }
 
-type Open = 'name' | 'email' | 'password' | 'unlink' | 'delete' | null;
+type Open = 'name' | 'email' | 'password' | 'unlink' | 'delete' | 'everywhere' | null;
 
 /**
  * The account page (WA4): name; email, *Not verified* with *Send the link again*; password; Google
- * (*Unlink* needs a password on the account); *Sign out*; *Delete my account* with what goes and
+ * (*Unlink* needs a password on the account); *Sign out*; *Sign out everywhere*, after a
+ * confirmation; *Delete my account* with what goes and
  * what stays (WA4b, the dialog is the confirmation). No Undo on any of them.
  */
 export function AccountView() {
@@ -175,6 +178,7 @@ export function AccountView() {
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [sending, setSending] = useState(false);
+  const [everywhereBusy, setEverywhereBusy] = useState(false);
   const saved = useQuery({
     queryKey: ['favourites', 'count', locale],
     enabled: open === 'delete',
@@ -315,6 +319,10 @@ export function AccountView() {
       >
         <LogOut aria-hidden />
         {t('acc.signOut')}
+      </Button>
+      <Button variant="outline" size="lg" onClick={() => show('everywhere')}>
+        <LogOut aria-hidden />
+        {t('acc.signOutEverywhere')}
       </Button>
       <section
         aria-labelledby="delete-heading"
@@ -467,6 +475,26 @@ export function AccountView() {
           )}
         </Field>
       </FormDialog>
+
+      <ConfirmDialog
+        open={open === 'everywhere'}
+        onOpenChange={(next) => !next && setOpen(null)}
+        title={t('acc.signOutEverywhereTitle')}
+        description={t('acc.signOutEverywhereBody')}
+        confirm={t('acc.signOutEverywhere')}
+        busy={everywhereBusy ? t('acc.signOutEverywhere') : undefined}
+        labels={{ cancel: t('acc.cancel'), close: t('common.close') }}
+        onConfirm={() => {
+          setEverywhereBusy(true);
+          void authLogoutAll().then(
+            () => signedOut('/sign-in'),
+            () => {
+              setEverywhereBusy(false);
+              toast.error(t('error.generic'));
+            },
+          );
+        }}
+      />
 
       <FormDialog
         open={open === 'delete'}
