@@ -1,6 +1,6 @@
 import { EMAIL_TEMPLATE_DATA } from '@wayfare/contracts';
 import type { EmailLinkSlot, EmailTemplate, EmailTemplateData } from '@wayfare/contracts';
-import type { BundleLocale } from '../locales';
+import type { BundleLocale } from '../client';
 import { emailLayout } from './layout';
 import { emailMessage } from './messages';
 

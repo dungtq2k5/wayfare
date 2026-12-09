@@ -1,8 +1,9 @@
 import { EMAIL_TEMPLATES } from '@wayfare/contracts';
 import type { EmailTemplate } from '@wayfare/contracts';
 import { z } from 'zod';
-import { BUNDLE_LOCALES, readBundle } from '../locales';
-import type { BundleLocale } from '../locales';
+import { BUNDLE_LOCALES } from '../client';
+import { readBundle } from '../locales';
+import type { BundleLocale } from '../client';
 
 /**
  * One template's messages. `action` / `cancel` label its link slots, and `stages` names the values

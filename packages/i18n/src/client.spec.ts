@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BUNDLE_LOCALES,
+  collatorFor,
+  foldDiacritics,
+  isBundleLocale,
+  textComparer,
+} from './client';
+
+describe('isBundleLocale', () => {
+  it('accepts the bundled locales only', () => {
+    for (const locale of BUNDLE_LOCALES) expect(isBundleLocale(locale)).toBe(true);
+    expect(isBundleLocale('ja')).toBe(false);
+    expect(isBundleLocale('vi-VN')).toBe(false);
+    expect(isBundleLocale(undefined)).toBe(false);
+  });
+});
+
+describe('collatorFor', () => {
+  it('answers a collator for a locale the runtime knows', () => {
+    expect(collatorFor('vi')?.resolvedOptions().locale).toMatch(/^vi/);
+  });
+
+  it('answers null for a tag the runtime refuses', () => {
+    expect(collatorFor('not a tag!')).toBeNull();
+  });
+});
+
+describe('textComparer', () => {
+  const names = ['Đền Ngọc Sơn', 'Chợ Bến Thành', 'dinh Độc Lập', 'Ăn uống'];
+
+  it('orders by the locale’s collator', () => {
+    expect([...names].sort(textComparer('vi'))).toEqual(
+      [...names].sort(new Intl.Collator('vi').compare),
+    );
+  });
+
+  it('without a collator, folds marks and case, and stays a total order', () => {
+    const compare = textComparer('vi', () => null);
+    expect([...names].sort(compare)).toEqual([
+      'Ăn uống',
+      'Chợ Bến Thành',
+      'Đền Ngọc Sơn',
+      'dinh Độc Lập',
+    ]);
+    expect(compare('Hà', 'Ha')).not.toBe(0);
+    expect(compare('Hà', 'Hà')).toBe(0);
+    expect(Math.sign(compare('Hà', 'Ha'))).toBe(-Math.sign(compare('Ha', 'Hà')));
+  });
+
+  it('folds đ to d', () => {
+    expect(foldDiacritics('Đường đi')).toBe('Duong di');
+  });
+});
