@@ -1,4 +1,4 @@
-/** What a server-side call carries of the visitor's request (K3). */
+/** What a server-side call carries of the visitor's request (K3: a page or a link renders on the server). */
 export interface ForwardedHeaders {
   readonly cookie?: string;
   readonly 'x-forwarded-for'?: string;

@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { GATEWAY_INTERNAL_URL } from '../env';
-import { forwardedHeaders } from './forwarded';
+import { forwardedHeaders } from '@wayfare/ui/forwarded';
 import { PATH_HEADER } from './path-header';
 
 // Once, for every request this server handles (K3): the gateway's address and the client kind,
