@@ -7,7 +7,7 @@ import {
   runtimeKey,
 } from '@wayfare/contracts';
 import { consentStateProto } from '@wayfare/contracts/grpc';
-import { deviceIdOf } from '@wayfare/nest-common';
+import { deviceIdOf, REDIS } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import type { Request } from 'express';
 import type { Redis } from 'ioredis';
@@ -16,7 +16,6 @@ import {
   AnalyticsServiceGrpcClient,
 } from '../analytics-client/analytics-service-grpc.client';
 import { CatalogServiceGrpcClient } from '../catalog/catalog-service-grpc.client';
-import { REDIS } from '../ops/redis.module';
 import type {
   AnalyticsConsentDto,
   AnalyticsEventsDto,

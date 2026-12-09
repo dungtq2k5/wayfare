@@ -1,7 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { ClientsModule } from '@nestjs/microservices';
-import { grpcClient, IDEMPOTENCY_REDIS, IdempotencyInterceptor } from '@wayfare/nest-common';
-import { REDIS } from '../ops/redis.module';
+import { grpcClient, IDEMPOTENCY_REDIS, IdempotencyInterceptor, REDIS } from '@wayfare/nest-common';
 import { BILLING_GRPC, BillingServiceGrpcClient } from './billing-service-grpc.client';
 
 /**

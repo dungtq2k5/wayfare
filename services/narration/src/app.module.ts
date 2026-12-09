@@ -11,6 +11,8 @@ import {
   NatsClient,
   OpsModule,
   packageRoot,
+  RedisLifecycle,
+  RedisModule,
 } from '@wayfare/nest-common';
 import { STORAGE_PROVIDER } from '@wayfare/nest-common/storage';
 import type { StorageProvider } from '@wayfare/nest-common/storage';
@@ -38,7 +40,6 @@ import { SynthesisModule } from './modules/synthesis/synthesis.module';
 import { PrismaModule } from './modules/prisma/prisma.module';
 import { PrismaService } from './modules/prisma/prisma.service';
 import { ProgressModule } from './modules/progress/progress.module';
-import { RedisLifecycle, RedisModule } from './modules/redis/redis.module';
 import { AudioAssetsGcJob } from './modules/scheduled/audio-assets-gc.job';
 import { ScheduledModule } from './modules/scheduled/scheduled.module';
 import { SynthesisJobsPruneJob } from './modules/scheduled/synthesis-jobs-prune.job';
@@ -72,7 +73,8 @@ export class AppModule {
         createLoggerModuleAsync(),
         PrismaModule,
         OutboxModule,
-        RedisModule,
+        // Redis: the cached voice catalogues (api-endpoints-plan §4.3).
+        RedisModule.forService('narration'),
         StorageModule,
         CatalogModule,
         BillingModule,

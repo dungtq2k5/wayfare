@@ -11,6 +11,8 @@ import {
   NatsClient,
   OpsModule,
   packageRoot,
+  RedisLifecycle,
+  RedisModule,
 } from '@wayfare/nest-common';
 import { envSchema } from './config/env.schema';
 import type { IdentityConfig } from './config/env.schema';
@@ -51,7 +53,6 @@ import { PaymentFailedConsumer } from './modules/payment-failed/payment-failed.c
 import { PaymentFailedModule } from './modules/payment-failed/payment-failed.module';
 import { PrismaModule } from './modules/prisma/prisma.module';
 import { PrismaService } from './modules/prisma/prisma.service';
-import { RedisLifecycle, RedisModule } from './modules/redis/redis.module';
 import { RevocationConsumer } from './modules/revocation/revocation.consumer';
 import { RevocationModule } from './modules/revocation/revocation.module';
 import { RolesModule } from './modules/roles/roles.module';
@@ -81,7 +82,8 @@ export class AppModule {
         createConfigModule('identity', envSchema, { source: options.env }),
         createLoggerModuleAsync(),
         PrismaModule,
-        RedisModule,
+        // Redis: the revocation state the gateway reads (api-endpoints-plan §0.1).
+        RedisModule.forService('identity'),
         OutboxModule,
         AuditModule,
         EmailModule,

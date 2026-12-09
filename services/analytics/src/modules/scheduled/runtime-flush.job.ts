@@ -2,8 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { HOUR_MS, hourStart, parseCounterKey, RUNTIME_KEY_PATTERN } from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
+import { REDIS } from '@wayfare/nest-common';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
 
 /**
  * Each finished hour's Area counters — written by the gateway — into A-5 (rdm-spec A-5). The

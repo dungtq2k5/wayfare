@@ -7,10 +7,9 @@ import type {
   RequestedLanguage,
   StreamTicketResponse,
 } from '@wayfare/contracts';
-import { AppHttpException, deviceIdOf } from '@wayfare/nest-common';
+import { AppHttpException, deviceIdOf, REDIS } from '@wayfare/nest-common';
 import type { RequestContext, RequestOrigin } from '@wayfare/nest-common';
 import { Redis } from 'ioredis';
-import { REDIS } from '../ops/redis.module';
 import { NarrationServiceGrpcClient } from '../narration-client/narration-service-grpc.client';
 import type { NarrationStatusResponseDto, OnDemandAnswer } from './dto/narration-response.dto';
 import type { HotsetDto, OnDemandDto, PrefetchDto, StreamQueryDto } from './dto/narration.dto';

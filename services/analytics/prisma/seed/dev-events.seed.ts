@@ -27,10 +27,10 @@ import {
   runtimeKey,
 } from '@wayfare/contracts';
 import type { Redis } from 'ioredis';
+import { REDIS } from '@wayfare/nest-common';
 import type { Prisma } from '../../generated/prisma/client';
 import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/modules/prisma/prisma.service';
-import { REDIS } from '../../src/modules/redis/redis.module';
 import { DailyRollupJob } from '../../src/modules/scheduled/daily-rollup.job';
 import { daysBefore, morningAfter } from '../../src/modules/scheduled/domain/rollup-window';
 import { HeatmapFlushJob } from '../../src/modules/scheduled/heatmap-flush.job';

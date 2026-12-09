@@ -11,6 +11,9 @@ import {
   OpsModule,
   RateLimiter,
   RateLimitGuard,
+  REDIS,
+  RedisLifecycle,
+  RedisModule,
   RouteContractCheck,
 } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
@@ -57,7 +60,6 @@ import { EventsModule } from './modules/events/events.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { NarrationClientModule } from './modules/narration-client/narration-client.module';
 import { NarrationModule } from './modules/narration/narration.module';
-import { REDIS, RedisLifecycle, RedisModule } from './modules/ops/redis.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OwnerRegistrationModule } from './modules/owner-registration/owner-registration.module';
 import { AdminOwnerRegistrationsModule } from './modules/admin-owner-registrations/admin-owner-registrations.module';
@@ -83,7 +85,8 @@ export class AppModule {
         createConfigModule('gateway', envSchema, { source: options.env }),
         createLoggerModuleAsync(),
         DiscoveryModule,
-        RedisModule,
+        // Redis: edge state only (conventions §2.2).
+        RedisModule.forService('gateway'),
         // Ops routes ride the public port here; readiness checks Redis only (api-endpoints-plan §13).
         OpsModule.forRootAsync({
           inject: [ConfigService, RedisLifecycle],

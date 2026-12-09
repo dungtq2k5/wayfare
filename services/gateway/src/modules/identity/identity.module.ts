@@ -1,10 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule } from '@nestjs/microservices';
-import { AccountTokenVerifier, grpcClient } from '@wayfare/nest-common';
+import { AccountTokenVerifier, grpcClient, REDIS } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
 import { ConfigService } from '@nestjs/config';
 import type { GatewayConfig } from '../../config/env.schema';
-import { REDIS } from '../ops/redis.module';
 import { IDENTITY_GRPC, IdentityServiceGrpcClient } from './identity-service-grpc.client';
 import { IdentityService } from './identity.service';
 

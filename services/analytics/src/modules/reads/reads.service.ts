@@ -14,10 +14,9 @@ import {
   zAnalyticsRange,
 } from '@wayfare/contracts';
 import { analyticsGrpc } from '@wayfare/contracts/grpc';
-import { rpcError, toProtoTimestamp } from '@wayfare/nest-common';
+import { REDIS, rpcError, toProtoTimestamp } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
 
 /** The range, checked as the gateway checked it: business days, at most 93 (api-endpoints-plan §7). */
 function rangeOf(range: analyticsGrpc.DayRange | undefined): { from: string; to: string } {

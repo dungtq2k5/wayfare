@@ -25,6 +25,7 @@ export * from './grpc/rpc-request';
 export * from './grpc/timestamp';
 export * from './health/ops.module';
 export * from './health/readiness';
+export * from './redis/redis.module';
 export * from './health/shutdown-registry';
 export * from './health/warm-up';
 export * from './observability/slow-calls';
