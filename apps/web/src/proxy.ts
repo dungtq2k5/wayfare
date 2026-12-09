@@ -2,18 +2,10 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { API_ORIGIN, DEVELOPMENT, GOOGLE_CLIENT_ID, MEDIA_ORIGINS } from './env';
 import { contentSecurityPolicy } from './security/csp';
+import { newNonce, protectiveHeaders } from '@wayfare/ui/csp';
 
 /** The protective headers every page carries besides its policy (architecture §10). */
-const PROTECTIVE_HEADERS = {
-  'X-Content-Type-Options': 'nosniff',
-  // For browsers that ignore `frame-ancestors`.
-  'X-Frame-Options': 'DENY',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  // The map asks where the tourist is; nothing else here needs a device's sensors.
-  'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=()',
-  // Ignored over plain HTTP.
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-} as const;
+const PROTECTIVE_HEADERS = protectiveHeaders({ geolocation: true });
 
 /**
  * Every page's Content Security Policy, with a fresh nonce, and the protective headers. The policy
@@ -21,7 +13,7 @@ const PROTECTIVE_HEADERS = {
  * and the root layout reads it (`x-nonce`) for the theme script.
  */
 export function proxy(request: NextRequest): NextResponse {
-  const nonce = btoa(crypto.randomUUID());
+  const nonce = newNonce();
   const policy = contentSecurityPolicy({
     nonce,
     development: DEVELOPMENT,

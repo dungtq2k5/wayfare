@@ -10,6 +10,7 @@
     "./word-diff": "./src/word-diff.ts",
     "./cn": "./src/cn.ts",
     "./cookies": "./src/cookies.ts",
+    "./csp": "./src/csp.ts",
     "./forwarded": "./src/forwarded.ts",
     "./geo": "./src/geo.ts",
     "./theme": "./src/theme.ts",
