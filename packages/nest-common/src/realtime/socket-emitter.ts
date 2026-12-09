@@ -1,10 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { Emitter } from '@socket.io/redis-emitter';
-import { SOCKET_EVENTS, SOCKET_PAYLOADS } from '@wayfare/contracts';
+import { SOCKET_EVENTS, SOCKET_NAMESPACE, SOCKET_PAYLOADS } from '@wayfare/contracts';
 import type { SocketEventKey, SocketPayload } from '@wayfare/contracts';
-
-/** The namespace the gateway serves (api-endpoints-plan §9). */
-export const SOCKET_NAMESPACE = '/ws';
 
 /** Where frames go: a Redis client the gateway's adapter reads, or a test's collector. */
 export interface FramePublisher {
