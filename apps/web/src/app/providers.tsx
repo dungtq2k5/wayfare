@@ -15,7 +15,7 @@ import { ConsentHost } from '../analytics/consent-dialog';
 import { InstallPrompt } from '../prompts/install-prompt';
 import { LanguagePickerProvider } from '../shell/language-picker-state';
 import { THEME_COOKIE } from '../theme';
-import type { Theme } from '../theme';
+import type { Theme } from '@wayfare/ui/theme';
 
 interface ThemeState {
   theme: Theme;

@@ -12,7 +12,7 @@ import { I18nProvider } from '../i18n/provider';
 import type { ConsoleLocale } from '../i18n/messages';
 import { signInHref } from '../session/next';
 import { THEME_COOKIE } from '../theme';
-import type { Theme } from '../theme';
+import type { Theme } from '@wayfare/ui/theme';
 
 interface ThemeState {
   theme: Theme;
