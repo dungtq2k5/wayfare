@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   businessDayStart,
   businessDaysBetween,
+  compareStrings,
   geohashCentre,
   hourStart,
   nextBusinessDay,
@@ -159,7 +160,7 @@ export class ReadsService {
           narrationsCompleted: row._sum.narrationsCompleted ?? 0,
         }))
         .toSorted(
-          (a, b) => b.narrationsStarted - a.narrationsStarted || (a.lang < b.lang ? -1 : 1),
+          (a, b) => b.narrationsStarted - a.narrationsStarted || compareStrings(a.lang, b.lang),
         ),
       dataThrough: await this.dataThrough(),
     };
@@ -224,7 +225,7 @@ export class ReadsService {
     return {
       cells: inside
         .map((row) => ({ cell: row.cell, estimate: Number(row.estimate) }))
-        .toSorted((a, b) => b.estimate - a.estimate || (a.cell < b.cell ? -1 : 1)),
+        .toSorted((a, b) => b.estimate - a.estimate || compareStrings(a.cell, b.cell)),
       computedThrough: newest === null ? undefined : toProtoTimestamp(newest),
     };
   }
@@ -265,7 +266,7 @@ export class ReadsService {
       hourStart: toProtoTimestamp(hourStart(now)),
       areas: counts
         .filter((area) => area.estimate > 0)
-        .toSorted((a, b) => b.estimate - a.estimate || (a.areaId < b.areaId ? -1 : 1)),
+        .toSorted((a, b) => b.estimate - a.estimate || compareStrings(a.areaId, b.areaId)),
     };
   }
 }
