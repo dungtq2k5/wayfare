@@ -1,15 +1,8 @@
 import { servedLanguage, zLocalizationOverview } from '@wayfare/contracts';
-import type { Correction, LocalizationOverview, OverrideStatus } from '@wayfare/contracts';
+import type { Correction, LocalizationOverview } from '@wayfare/contracts';
 import { localizationTargetTypeProto, overrideStatusProto } from '@wayfare/contracts/grpc';
 import type { narrationGrpc } from '@wayfare/contracts/grpc';
-import { fromProtoTimestamp } from '@wayfare/nest-common';
-
-/** A correction's status; an unknown value is a narration newer than this gateway. */
-function statusOf(value: number): OverrideStatus {
-  const status = overrideStatusProto.fromProto(value);
-  if (status === null) throw new Error(`narration sent an unknown override status: ${value}`);
-  return status;
-}
+import { fromProtoTimestamp, responseProtoEnum } from '@wayfare/nest-common';
 
 /** A correction as the console shows it. */
 export function toCorrection(correction: narrationGrpc.Correction | undefined): Correction {
@@ -24,7 +17,12 @@ export function toCorrection(correction: narrationGrpc.Correction | undefined): 
     sourceContentHash: correction.sourceContentHash,
     name: correction.name,
     description: correction.description ?? null,
-    status: statusOf(correction.status),
+    status: responseProtoEnum(
+      overrideStatusProto,
+      correction.status,
+      'narration',
+      'override status',
+    ),
     supersededByHash: correction.supersededByHash,
     editedById: correction.editedById,
     updatedAt: fromProtoTimestamp(correction.updatedAt, 'updatedAt').toISOString(),

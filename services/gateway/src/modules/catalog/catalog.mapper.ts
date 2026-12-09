@@ -5,22 +5,11 @@ import type {
   PlaceLocalization,
   PlaceSummary,
   PlaceSyncRecord,
-  ProtoEnumBridge,
 } from '@wayfare/contracts';
 import { servedLanguage } from '@wayfare/contracts';
 import { contentTierProto, placeKindProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc, geoGrpc } from '@wayfare/contracts/grpc';
-
-/** A proto enum the gateway must understand; an unknown value is a peer newer than us. */
-function known<D extends string>(
-  bridge: ProtoEnumBridge<D, number>,
-  value: number,
-  field: string,
-): D {
-  const member = bridge.fromProto(value);
-  if (member === null) throw new Error(`catalog sent an unknown ${field}: ${value}`);
-  return member;
-}
+import { responseProtoEnum } from '@wayfare/nest-common';
 
 /** A point; an absent one is a broken response. */
 export function toGeoPoint(point: geoGrpc.GeoPoint | undefined | null): GeoPoint {
@@ -54,7 +43,12 @@ export function toPlaceLocalization(
     lang: servedLanguage(localization.lang, 'a place localization'),
     name: localization.name,
     description: localization.description,
-    contentTier: known(contentTierProto, localization.contentTier, 'contentTier'),
+    contentTier: responseProtoEnum(
+      contentTierProto,
+      localization.contentTier,
+      'catalog',
+      'contentTier',
+    ),
     stale: localization.stale,
     audio:
       audio === undefined || audio === null
@@ -83,7 +77,7 @@ export function toOpeningHoursRow(row: catalogGrpc.OpeningHoursRow): OpeningHour
 export function toPlaceSyncRecord(record: catalogGrpc.PlaceSyncRecord): PlaceSyncRecord {
   return {
     id: record.id,
-    kind: known(placeKindProto, record.kind, 'kind'),
+    kind: responseProtoEnum(placeKindProto, record.kind, 'catalog', 'kind'),
     publicCode: record.publicCode,
     categoryCode: record.categoryCode,
     areaId: record.areaId,
@@ -106,13 +100,13 @@ export function toPlaceSyncRecord(record: catalogGrpc.PlaceSyncRecord): PlaceSyn
 export function toPlaceSummary(summary: catalogGrpc.PlaceSummary): PlaceSummary {
   return {
     id: summary.id,
-    kind: known(placeKindProto, summary.kind, 'kind'),
+    kind: responseProtoEnum(placeKindProto, summary.kind, 'catalog', 'kind'),
     publicCode: summary.publicCode,
     categoryCode: summary.categoryCode,
     location: toGeoPoint(summary.location),
     name: summary.name,
     lang: servedLanguage(summary.lang, `place ${summary.id}`),
-    contentTier: known(contentTierProto, summary.contentTier, 'contentTier'),
+    contentTier: responseProtoEnum(contentTierProto, summary.contentTier, 'catalog', 'contentTier'),
     stale: summary.stale,
     cardPhoto:
       summary.cardPhoto === undefined || summary.cardPhoto === null
