@@ -39,6 +39,7 @@ apps/console/e2e/screens/stack.sh down     # stopped, its volumes removed
 ```
 
 - **Reset before every run** whose baselines you keep.
+- **The flows** run on the same stack brought up for them: `STACK_SUITE=flows apps/console/e2e/screens/stack.sh reset`, then `E2E_STACK=screens pnpm --filter @wayfare/console e2e`. The screens pin analytics' last seeded day, so *My stats* and the dashboards draw the same dates every run; the flows check the default range back from today, so their stack seeds up to yesterday. CI sets it per job.
 - **Working on one spec:** `E2E_SCREENS_REUSE=1` lets the setup run again on a stack an earlier run used, making only what is missing. The other records are drawn too, so those baselines are not to be kept. Reset before the run that writes them.
 - **Memory.** The stack, its console and the renderer's container together are heavy. Run the screens with nothing else running: not your own stack, not the flows.
 
