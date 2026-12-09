@@ -11,7 +11,8 @@ import { SIGNED_IN_MARKER } from '../client/cookies';
 import { errorText } from '../client/errors';
 import { passwordShort, validateForm } from '../forms/field-errors';
 import { useConsole } from '../i18n/provider';
-import { ExpiredLink, LinkWorking, useLinkFragment } from './link';
+import { useLinkFragment } from '@wayfare/ui/link-fragment';
+import { ExpiredLink, LinkWorking } from './link';
 
 type Link =
   | { state: 'checking' }

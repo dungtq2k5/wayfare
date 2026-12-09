@@ -13,6 +13,7 @@
     "./csp": "./src/csp.ts",
     "./forwarded": "./src/forwarded.ts",
     "./geo": "./src/geo.ts",
+    "./link-fragment": "./src/link-fragment.ts",
     "./theme": "./src/theme.ts",
     "./next": "./src/next.ts",
     "./fake-google": "./src/fake-google.ts",
