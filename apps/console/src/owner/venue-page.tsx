@@ -457,7 +457,7 @@ export function OwnerVenuePage({ initial }: { initial: OwnerPlaceDetail }) {
             placeId={place.id}
             name={place.nameVi}
             code={place.publicCode}
-            src={`/owner/places/${place.id}/qr`}
+            sticker="owner"
           />
         </div>
         <div className="flex flex-col gap-6">

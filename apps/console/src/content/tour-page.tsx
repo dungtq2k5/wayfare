@@ -310,7 +310,7 @@ export function TourPage({ initial }: { initial: TourDetail }) {
             placeId={data.id}
             name={data.titleVi}
             code={data.publicCode}
-            src={`/admin/tours/${data.id}/qr`}
+            sticker="tour"
             title={t('tour.linkTitle')}
             body={t('tour.linkBody', { code: printedCode(data.publicCode) })}
             link={tourLink(data.publicCode)}
