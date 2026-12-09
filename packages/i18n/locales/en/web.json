@@ -111,7 +111,7 @@
   "place.photoCount": "{n} / {total}",
   "place.previousPhoto": "Previous photo",
   "place.nextPhoto": "Next photo",
-  "place.priceRange": "{band, plural, one {₫ · under 50.000 ₫} =2 {₫₫ · 50.000–150.000 ₫} =3 {₫₫₫ · 150.000–500.000 ₫} other {₫₫₫₫ · over 500.000 ₫}}",
+  "place.priceRange": "{band, plural, =1 {₫ · under 50.000 ₫} =2 {₫₫ · 50.000–150.000 ₫} =3 {₫₫₫ · 150.000–500.000 ₫} other {₫₫₫₫ · over 500.000 ₫}}",
   "place.shownAs": "Shown in {language}, as the venue wrote it — the {page} version is being written.",
   "place.shownAsSource": "Shown in {language}, as it was written — the {page} version is being written.",
   "place.voiceOffer": "Or let your browser read it aloud in {language} — its own voice, less natural.",

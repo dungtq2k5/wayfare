@@ -3,7 +3,38 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { icuArguments, icuArgumentTypes, sameIcuArguments } from './icu-arguments';
 import { committedLocales } from './client';
-import { bundleSourceHash, readUiBundle, sourceHashOf, UI_NAMESPACES } from './locales';
+import {
+  bundleSourceHash,
+  NAMESPACES,
+  readBundle,
+  readUiBundle,
+  sourceHashOf,
+  UI_NAMESPACES,
+} from './locales';
+
+/** Every string in a bundle, flat or nested (email), with its path. */
+function strings(value: unknown, path = ''): [string, string][] {
+  if (typeof value === 'string') return [[path, value]];
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, inner]) =>
+    strings(inner, path === '' ? key : `${path}.${key}`),
+  );
+}
+
+/** The bodies of a message's `one {…}` branches, nested arguments and all. */
+function oneBranches(message: string): string[] {
+  const bodies: string[] = [];
+  for (const match of message.matchAll(/(?<![\w=])one\s*\{/g)) {
+    let depth = 1;
+    let at = match.index + match[0].length;
+    const start = at;
+    for (; at < message.length && depth > 0; at++) {
+      if (message[at] === '{') depth++;
+      else if (message[at] === '}') depth--;
+    }
+    bodies.push(message.slice(start, at - 1));
+  }
+  return bodies;
+}
 
 describe('icuArgumentTypes', () => {
   it('reads a doubled apostrophe as a literal one, and an unclosed brace to the message’s end', () => {
@@ -107,6 +138,21 @@ describe('the shipped UI bundles', () => {
           expect(/(^|[\s{}])one\s*\{/.test(message), `${locale}/${ns} ${key}`).toBe(false);
         }
       }
+    },
+  );
+
+  it.each(NAMESPACES)(
+    '%s: an English `one {…}` branch counts with `#`, never spells 1 out',
+    (ns) => {
+      // In English `one` and `=1` pick the same number, but a machine translation keeps the branch
+      // keys: in French `one` also takes 0, in Russian 21, and in Vietnamese or Thai it takes nothing.
+      // So "One field…" or a price band's first value is written `=1 {…}`, which is exact everywhere.
+      const spelled = strings(readBundle('en', ns)).flatMap(([key, message]) =>
+        oneBranches(message)
+          .filter((body) => !body.includes('#'))
+          .map(() => key),
+      );
+      expect(spelled).toEqual([]);
     },
   );
 
