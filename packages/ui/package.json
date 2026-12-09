@@ -11,6 +11,7 @@
     "./cn": "./src/cn.ts",
     "./cookies": "./src/cookies.ts",
     "./forwarded": "./src/forwarded.ts",
+    "./geo": "./src/geo.ts",
     "./next": "./src/next.ts",
     "./fake-google": "./src/fake-google.ts",
     "./testing": "./src/testing/index.ts"

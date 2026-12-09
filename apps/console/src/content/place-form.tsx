@@ -53,7 +53,7 @@ import { useConsole } from '../i18n/provider';
 import { useReauthSave } from '../session/reauth';
 import { useMe } from '../shell/me';
 import { SliderField } from './editorial-section';
-import { insidePolygon } from './geo';
+import { insidePolygon } from '@wayfare/ui/geo';
 import { ownerName } from './place-actions';
 import { HoursEditor, MenuEditor, PhotosEditor, rowKey } from './place-form-parts';
 import type { DishRow, HoursRow } from './place-form-parts';
@@ -295,7 +295,7 @@ export function PlaceForm({
         (row) =>
           validPoint &&
           row.boundary.coordinates[0] !== undefined &&
-          insidePolygon(point, row.boundary.coordinates[0]),
+          insidePolygon(point, row.boundary),
       ) ??
       areas.data?.find((row) => row.id === place?.areaId) ??
       null,

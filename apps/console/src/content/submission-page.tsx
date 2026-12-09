@@ -39,7 +39,7 @@ import { useCan } from '../shell/can';
 import { useMe } from '../shell/me';
 import { DecisionDialog } from './decision-dialog';
 import type { DecisionNotes } from './decision-dialog';
-import { insidePolygon } from './geo';
+import { insidePolygon } from '@wayfare/ui/geo';
 import { Facts } from './place-sections';
 import { useMapStyle } from './place-page';
 import { useAreas, useCategories, useNames } from './reference';
@@ -161,9 +161,8 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
   const readOnly = !pending || decided;
 
   const area =
-    areas.data?.find((row) =>
-      insidePolygon(payload.location, row.boundary.coordinates[0] as [number, number][]),
-    ) ?? areas.data?.find((row) => row.id === livePlace?.areaId);
+    areas.data?.find((row) => insidePolygon(payload.location, row.boundary)) ??
+    areas.data?.find((row) => row.id === livePlace?.areaId);
   const mapStyle = useMapStyle(area?.id ?? '');
   const photoSource: PhotoSource = (photo) =>
     photo.photoId === undefined

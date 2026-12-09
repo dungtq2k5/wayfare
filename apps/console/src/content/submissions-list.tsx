@@ -16,7 +16,7 @@ import { lowerFirst } from '../i18n/format';
 import { useConsole } from '../i18n/provider';
 import { relativeTime } from '../notifications/text';
 import { ErrorView } from '../states/states';
-import { insidePolygon } from './geo';
+import { insidePolygon } from '@wayfare/ui/geo';
 import { useAreas, useNames } from './reference';
 
 const PAGE_SIZE = 20;
@@ -59,7 +59,7 @@ export function SubmissionsList() {
   const now = new Date();
   const areaOf = (row: Row) => {
     const area = areas.data?.find((candidate) =>
-      insidePolygon(row.payload.location, candidate.boundary.coordinates[0] as [number, number][]),
+      insidePolygon(row.payload.location, candidate.boundary),
     );
     return area === undefined ? '—' : names.area(area.code);
   };
