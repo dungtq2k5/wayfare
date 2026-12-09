@@ -1,6 +1,7 @@
 import { ApiError, NETWORK_ERROR_CODE } from '@wayfare/api-client';
 import en from '@wayfare/i18n/locales/en/tourist.json';
 import vi from '@wayfare/i18n/locales/vi/tourist.json';
+import { storyNoticeKey } from '@wayfare/i18n/client';
 import { beforeEach, describe, expect, it, vi as mock } from 'vitest';
 
 mock.mock('expo-sqlite/kv-store', async () => ({
@@ -201,5 +202,17 @@ describe('the app’s words (i18next, K1)', () => {
     expect(i18n.errorMessage(new Error('boom'))).toBe(en['error.generic']);
     await i18next.changeLanguage('vi');
     expect(i18n.tourist().t('error.generic')).toBe(vi['error.generic']);
+  });
+});
+
+describe('the line under a story (Terms §3)', () => {
+  it('follows the language of the text shown, a fallback included, in the app’s language', () => {
+    const ko = i18next.getFixedT('ko', 'tourist');
+    expect(ko(storyNoticeKey('ko'))).toBe('자동 번역된 내용을 합성 음성으로 읽어 드려요.');
+    // A Korean reader shown the Vietnamese text: only the voice is said.
+    expect(ko(storyNoticeKey('vi'))).toBe('합성 음성으로 읽어 드려요.');
+    expect(i18next.getFixedT('en', 'tourist')(storyNoticeKey('en'))).toBe(
+      'Read by a computer voice from an automatic translation.',
+    );
   });
 });

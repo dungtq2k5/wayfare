@@ -439,5 +439,7 @@
   "state.requestId": "Request ID",
   "action.copy": "Copy",
   "action.copied": "Copied",
-  "map.loadFailed": "Couldn't load the places. Try again."
+  "map.loadFailed": "Couldn't load the places. Try again.",
+  "story.notice.voice": "Read by a computer voice.",
+  "story.notice.translated": "Read by a computer voice from an automatic translation."
 }

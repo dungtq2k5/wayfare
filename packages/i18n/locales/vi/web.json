@@ -439,5 +439,7 @@
   "state.requestId": "Mã yêu cầu",
   "action.copy": "Sao chép",
   "action.copied": "Đã sao chép",
-  "map.loadFailed": "Không tải được các địa điểm. Hãy thử lại."
+  "map.loadFailed": "Không tải được các địa điểm. Hãy thử lại.",
+  "story.notice.voice": "Được đọc bằng giọng máy.",
+  "story.notice.translated": "Được đọc bằng giọng máy từ bản dịch tự động."
 }

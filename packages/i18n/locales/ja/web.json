@@ -439,5 +439,7 @@
   "state.requestId": "リクエストID",
   "action.copy": "コピー",
   "action.copied": "コピーしました",
-  "map.loadFailed": "スポットを読み込めませんでした。再試行してください。"
+  "map.loadFailed": "スポットを読み込めませんでした。再試行してください。",
+  "story.notice.voice": "合成音声で読み上げています。",
+  "story.notice.translated": "自動翻訳を合成音声で読み上げています。"
 }

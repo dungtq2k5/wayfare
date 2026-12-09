@@ -1,3 +1,4 @@
+import { storyNoticeKey } from '@wayfare/i18n/client';
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,11 +15,14 @@ function Words({
   name,
   text,
   ownLanguage,
+  textLang,
   meta,
 }: {
   name: string;
   text: string;
   ownLanguage: boolean;
+  /** The language of the text shown, which the line under it follows. */
+  textLang: string;
   /** Category · language · length (T1), when the narration is known. */
   meta?: { categoryCode: string; lang: string; durationMs: number | null };
 }) {
@@ -49,6 +53,9 @@ function Words({
       <Text selectable className="text-body text-foreground">
         {text === '' ? t('player.noTranscript') : text}
       </Text>
+      {text !== '' && (
+        <Text className="text-caption text-muted-foreground">{t(storyNoticeKey(textLang))}</Text>
+      )}
     </ScrollView>
   );
 }
@@ -62,6 +69,7 @@ function OtherPlace({ placeId }: { placeId: string }) {
       name={state.view.name}
       text={state.view.description}
       ownLanguage={state.view.contentTier === ContentTier.REQUESTED}
+      textLang={state.view.lang}
     />
   );
 }
@@ -85,6 +93,7 @@ export default function TranscriptScreen() {
           name={current.place.name}
           text={current.place.text}
           ownLanguage={current.place.ownLanguage}
+          textLang={current.place.textLang}
           meta={{
             categoryCode: current.place.categoryCode,
             lang: current.place.textLang,

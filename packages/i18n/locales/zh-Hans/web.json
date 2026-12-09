@@ -439,5 +439,7 @@
   "state.requestId": "请求 ID",
   "action.copy": "复制",
   "action.copied": "已复制",
-  "map.loadFailed": "无法加载地点，请重试。"
+  "map.loadFailed": "无法加载地点，请重试。",
+  "story.notice.voice": "由合成语音朗读。",
+  "story.notice.translated": "由合成语音朗读，文本为自动翻译。"
 }

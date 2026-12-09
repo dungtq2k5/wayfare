@@ -783,5 +783,7 @@
   "settings.diagnostics.analytics": "分析: {state} · ポリシー {version}（既知 {known}）· 確認済み {asked}",
   "settings.diagnostics.analyticsId": "ID {id} · {age}日 · キュー {queue} · 最終送信 {last}",
   "settings.diagnostics.analyticsDue": "確認を表示対象にする",
-  "settings.diagnostics.analyticsPolicy": "ポリシー変更をシミュレート"
+  "settings.diagnostics.analyticsPolicy": "ポリシー変更をシミュレート",
+  "story.notice.voice": "合成音声で読み上げています。",
+  "story.notice.translated": "自動翻訳を合成音声で読み上げています。"
 }

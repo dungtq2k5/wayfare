@@ -783,5 +783,7 @@
   "settings.diagnostics.analytics": "Analytics: {state} · policy {version} (known {known}) · asked {asked}",
   "settings.diagnostics.analyticsId": "Id {id} · {age} days · queue {queue} · last send {last}",
   "settings.diagnostics.analyticsDue": "Make the question due",
-  "settings.diagnostics.analyticsPolicy": "Pretend the policy changed"
+  "settings.diagnostics.analyticsPolicy": "Pretend the policy changed",
+  "story.notice.voice": "Read by a computer voice.",
+  "story.notice.translated": "Read by a computer voice from an automatic translation."
 }

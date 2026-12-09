@@ -439,5 +439,7 @@
   "state.requestId": "요청 ID",
   "action.copy": "복사",
   "action.copied": "복사됨",
-  "map.loadFailed": "장소를 불러오지 못했어요. 다시 시도해 주세요."
+  "map.loadFailed": "장소를 불러오지 못했어요. 다시 시도해 주세요.",
+  "story.notice.voice": "합성 음성으로 읽어 드려요.",
+  "story.notice.translated": "자동 번역된 내용을 합성 음성으로 읽어 드려요."
 }

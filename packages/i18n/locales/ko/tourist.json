@@ -783,5 +783,7 @@
   "settings.diagnostics.analytics": "분석: {state} · 정책 {version}(확인됨 {known}) · 요청 {asked}",
   "settings.diagnostics.analyticsId": "ID {id} · {age}일 · 대기열 {queue} · 마지막 전송 {last}",
   "settings.diagnostics.analyticsDue": "질문 표시 시점 앞당기기",
-  "settings.diagnostics.analyticsPolicy": "정책 변경 시뮬레이션"
+  "settings.diagnostics.analyticsPolicy": "정책 변경 시뮬레이션",
+  "story.notice.voice": "합성 음성으로 읽어 드려요.",
+  "story.notice.translated": "자동 번역된 내용을 합성 음성으로 읽어 드려요."
 }

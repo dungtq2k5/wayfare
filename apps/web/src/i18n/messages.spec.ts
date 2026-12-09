@@ -1,4 +1,4 @@
-import { committedLocales } from '@wayfare/i18n/client';
+import { committedLocales, storyNoticeKey } from '@wayfare/i18n/client';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED, createTranslator, ENGLISH, sharedNames } from './messages';
 
@@ -46,5 +46,18 @@ describe('a translator', () => {
     expect(tDynamic('player.playInPlain')).toBe(ENGLISH['error.generic']);
     expect(tDynamic('player.playIn', undefined, 'try later')).toBe('try later');
     expect(tDynamic('error.RATE_LIMITED')).toBe(ENGLISH['error.RATE_LIMITED']);
+  });
+});
+
+describe('the line under a story (Terms §3)', () => {
+  it('follows the language of the story shown, a fallback included, in the page’s own words', () => {
+    const { t } = createTranslator('ja', BUNDLED.ja!);
+    // A Japanese story: translated. A fallback to Vietnamese: the voice only. To English: translated.
+    expect(t(storyNoticeKey('ja'))).toBe('自動翻訳を合成音声で読み上げています。');
+    expect(t(storyNoticeKey('vi'))).toBe('合成音声で読み上げています。');
+    expect(t(storyNoticeKey('en'))).toBe('自動翻訳を合成音声で読み上げています。');
+    expect(createTranslator('vi', BUNDLED.vi!).t(storyNoticeKey('vi'))).toBe(
+      'Được đọc bằng giọng máy.',
+    );
   });
 });

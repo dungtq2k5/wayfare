@@ -1,5 +1,6 @@
 'use client';
 
+import { storyNoticeKey } from '@wayfare/i18n/client';
 import { cn } from '@wayfare/ui/cn';
 import {
   ArrowLeft,
@@ -442,6 +443,7 @@ export function Transcript() {
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
+            <p className="text-sm text-muted-foreground">{t(storyNoticeKey(track.lang))}</p>
             {/* Room for the mini player, which stays below the text. */}
             <div aria-hidden className="h-24 shrink-0" />
           </div>

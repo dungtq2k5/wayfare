@@ -783,5 +783,7 @@
   "settings.diagnostics.analytics": "分析：{state} · 政策 {version}（已知 {known}）· 已询问 {asked}",
   "settings.diagnostics.analyticsId": "ID {id} · {age} 天 · 队列 {queue} · 上次发送 {last}",
   "settings.diagnostics.analyticsDue": "让询问立即到期",
-  "settings.diagnostics.analyticsPolicy": "假装政策已更改"
+  "settings.diagnostics.analyticsPolicy": "假装政策已更改",
+  "story.notice.voice": "由合成语音朗读。",
+  "story.notice.translated": "由合成语音朗读，文本为自动翻译。"
 }

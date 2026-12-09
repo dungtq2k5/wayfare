@@ -1,3 +1,4 @@
+import { storyNoticeKey } from '@wayfare/i18n/client';
 import { clock } from '../player/use-player';
 import { formatPrice } from '@wayfare/core';
 import { Image } from 'expo-image';
@@ -284,7 +285,12 @@ export function PlaceDetail({
       {level !== 'peek' && (
         <View className="gap-4 px-4">
           {view.description !== '' && (
-            <Text className="text-body text-foreground">{view.description}</Text>
+            <View className="gap-1">
+              <Text className="text-body text-foreground">{view.description}</Text>
+              <Text className="text-caption text-muted-foreground">
+                {t(storyNoticeKey(view.lang))}
+              </Text>
+            </View>
           )}
           {view.address !== null && (
             <View className="gap-1">

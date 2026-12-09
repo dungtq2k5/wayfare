@@ -783,5 +783,7 @@
   "settings.diagnostics.analytics": "Phân tích: {state} · chính sách {version} (biết {known}) · đã hỏi {asked}",
   "settings.diagnostics.analyticsId": "Mã {id} · {age} ngày · hàng đợi {queue} · lần gửi cuối {last}",
   "settings.diagnostics.analyticsDue": "Cho câu hỏi đến lượt",
-  "settings.diagnostics.analyticsPolicy": "Giả vờ chính sách đã đổi"
+  "settings.diagnostics.analyticsPolicy": "Giả vờ chính sách đã đổi",
+  "story.notice.voice": "Được đọc bằng giọng máy.",
+  "story.notice.translated": "Được đọc bằng giọng máy từ bản dịch tự động."
 }

@@ -6,6 +6,7 @@ import {
   foldDiacritics,
   isBundleLocale,
   isCommitted,
+  storyNoticeKey,
   TOURIST_LOCALES,
   textComparer,
 } from './client';
@@ -70,5 +71,14 @@ describe('textComparer', () => {
 
   it('folds đ to d', () => {
     expect(foldDiacritics('Đường đi')).toBe('Duong di');
+  });
+});
+
+describe('storyNoticeKey', () => {
+  it('says only the voice for a story shown in Vietnamese, the voice and the translation otherwise', () => {
+    expect(storyNoticeKey('vi')).toBe('story.notice.voice');
+    for (const lang of ['en', 'ja', 'zh-Hans', 'ko', 'fr']) {
+      expect(storyNoticeKey(lang)).toBe('story.notice.translated');
+    }
   });
 });

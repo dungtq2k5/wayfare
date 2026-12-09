@@ -1,3 +1,4 @@
+import { storyNoticeKey } from '@wayfare/i18n/client';
 import { ContentTier, fromWire, MenuCurrency, PlaceKind } from '@wayfare/contracts';
 import { openingState } from '@wayfare/core';
 import type { Metadata } from 'next';
@@ -248,6 +249,7 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
               <p lang={loc.lang} className="text-base whitespace-pre-line text-foreground">
                 {loc.description}
               </p>
+              <p className="mt-2 text-sm text-muted-foreground">{t(storyNoticeKey(loc.lang))}</p>
             </section>
             {note === null ? null : <VoiceOffer track={track} />}
           </div>

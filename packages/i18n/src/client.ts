@@ -78,3 +78,17 @@ export function textComparer(
     return a < b ? -1 : a > b ? 1 : 0;
   };
 }
+
+/** The language stories are written in; every other one is an automatic translation of it. */
+export const STORY_SOURCE_LANGUAGE = 'vi';
+
+/**
+ * The quiet line under a story's text: a computer voice always, and an automatic translation
+ * unless the text shown is in the language stories are written in. `storyLang` is the language of
+ * the text actually shown, a fallback to English or Vietnamese included.
+ */
+export function storyNoticeKey(
+  storyLang: string,
+): 'story.notice.voice' | 'story.notice.translated' {
+  return storyLang === STORY_SOURCE_LANGUAGE ? 'story.notice.voice' : 'story.notice.translated';
+}
