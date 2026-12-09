@@ -1,5 +1,7 @@
 'use client';
 
+import { MAP_PACK_RETENTION_DAYS } from '@wayfare/contracts';
+import { DAY_MS } from './audit-dates';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   adminAreasGet,
@@ -406,8 +408,6 @@ export function AreaPage({ initial }: { initial: Area }) {
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 
 const PACK_TONE = { BUILDING: 'processing', PUBLISHED: 'active', RETIRED: 'inactive' } as const;
-/** How long a retired pack's files are kept for downloads in progress (api §3.6). */
-const RETIRED_FILES_DAYS = 30;
 
 /** Map packs (A5): newest first; only a building version has *Publish* (K14). */
 function MapPacks({ area }: { area: Area }) {
@@ -466,7 +466,7 @@ function MapPacks({ area }: { area: Area }) {
       </StatusBadge>
       {pack.status === 'RETIRED' && pack.retiredAt !== null ? (
         <span className="text-xs text-muted-foreground">
-          {now - Date.parse(pack.retiredAt) > RETIRED_FILES_DAYS * 86_400_000
+          {now - Date.parse(pack.retiredAt) > MAP_PACK_RETENTION_DAYS * DAY_MS
             ? t('packs.filesDeleted')
             : t('packs.kept')}
         </span>

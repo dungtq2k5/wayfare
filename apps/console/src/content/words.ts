@@ -1,26 +1,26 @@
-import type { PlaceInactiveReason } from '@wayfare/contracts';
+import { formatPublicCode, PUBLIC_CODE_LENGTH } from '@wayfare/contracts';
+import type { PlaceInactiveReason, PlaceKind, PlaceStatus, TourStatus } from '@wayfare/contracts';
 import type { StatusTone } from '@wayfare/ui/surfaces';
 
-/** A Place's lifecycle, as the API names it. */
-export type PlaceStatus = 'DRAFT' | 'PROCESSING' | 'ACTIVE' | 'INACTIVE';
-export type PlaceKind = 'EDITORIAL' | 'VENUE';
+/** A Place's or a tour's lifecycle (the two share their values), as the API names it. */
+type Lifecycle = `${PlaceStatus | TourStatus}`;
 
 const STATUS_TONES = {
   DRAFT: 'draft',
   PROCESSING: 'processing',
   ACTIVE: 'active',
   INACTIVE: 'inactive',
-} as const satisfies Record<PlaceStatus, StatusTone>;
+} as const satisfies Record<Lifecycle, StatusTone>;
 
 /** The badge's tone for a status. */
-export const statusTone = (status: PlaceStatus): StatusTone => STATUS_TONES[status];
+export const statusTone = (status: Lifecycle): StatusTone => STATUS_TONES[status];
 
 /**
  * Why a row waits (K1): the line under its status — the same words round 36's owner pages use.
  * An active Place waits for nothing.
  */
 export function waitKey(
-  status: PlaceStatus,
+  status: `${PlaceStatus}`,
   reason: `${PlaceInactiveReason}` | null,
 ): `wait.${string}` | null {
   if (status === 'PROCESSING') return 'wait.PROCESSING';
@@ -66,13 +66,13 @@ export type UndoableAction = 'deactivate' | 'delete' | 'approve' | 'reject';
  * call and nobody else has seen the action — an Editorial Place's deactivation. A Venue's owner is
  * told at once; a delete stops the stickers at once; a decision is mailed.
  */
-export function hasUndo(action: UndoableAction, kind: PlaceKind): boolean {
+export function hasUndo(action: UndoableAction, kind: `${PlaceKind}`): boolean {
   return action === 'deactivate' && kind === 'EDITORIAL';
 }
 
 /** A public code as stickers print it: 4 + 4. */
 export const printedCode = (code: string): string =>
-  code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code;
+  code.length === PUBLIC_CODE_LENGTH ? formatPublicCode(code) : code;
 
 /** The radius's street comparison (L6): small, about half a block, or about a block. */
 export function radiusComparison(

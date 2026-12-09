@@ -15,6 +15,9 @@ import {
   MAX_RECOVERY_DECISION_NOTE_LENGTH,
   MAX_SUPPORT_REFERENCE_LENGTH,
   RECOVERY_EVIDENCE_CODES,
+  ACCOUNT_RECOVERY_STATUSES,
+  AccountRecoveryStatus,
+  RecoveryEvidenceCode,
 } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { ConfirmDialog, ReasonDialog } from '@wayfare/ui/dialogs';
@@ -46,15 +49,6 @@ import { dateTime } from './user-page';
 
 type Recovery = RecoveryResponseDto;
 type Status = Recovery['status'];
-const STATUSES: readonly Status[] = [
-  'PENDING_APPROVAL',
-  'ON_HOLD',
-  'LINK_SENT',
-  'COMPLETED',
-  'CANCELLED',
-  'REJECTED',
-  'EXPIRED',
-];
 const TONE: Record<Status, StatusTone> = {
   PENDING_APPROVAL: 'pending',
   ON_HOLD: 'pending',
@@ -66,7 +60,7 @@ const TONE: Record<Status, StatusTone> = {
 };
 const PAGE_SIZE = 20;
 /** The checks a case needs: two, the call back among them (ADR 0052). */
-const CALL_BACK = 'PHONE_CALLBACK';
+const CALL_BACK = RecoveryEvidenceCode.PHONE_CALLBACK;
 
 /** A case's status in words, its hold's end in "On hold until". */
 export function statusWords(recovery: Recovery, { tDynamic, locale }: Translator): string {
@@ -88,12 +82,12 @@ export function Recoveries() {
   const translator = useConsole();
   const { t, tDynamic, locale } = translator;
   const who = useWho();
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<AccountRecoveryStatus | null>(null);
   const [page, setPage] = useState(1);
   const params: AdminRecoveriesListParams = {
     page,
     pageSize: PAGE_SIZE,
-    ...(status === null ? {} : { status: status as AdminRecoveriesListParams['status'] }),
+    ...(status === null ? {} : { status }),
   };
   const list = useQuery({
     queryKey: ['recoveries', params],
@@ -127,10 +121,12 @@ export function Recoveries() {
           name={t('rec.status')}
           allLabel={t('rec.all')}
           value={status}
-          options={STATUSES.map((value) => ({
+          options={ACCOUNT_RECOVERY_STATUSES.map((value) => ({
             value,
             label:
-              value === 'ON_HOLD' ? t('rec.statusFilter.ON_HOLD') : tDynamic(`rec.status.${value}`),
+              value === AccountRecoveryStatus.ON_HOLD
+                ? t('rec.statusFilter.ON_HOLD')
+                : tDynamic(`rec.status.${value}`),
           }))}
           onChange={(value) => {
             setStatus(value);
@@ -569,7 +565,7 @@ export function OpenRecoveryDialog({
   const who = useWho();
   const queries = useQueryClient();
   const [email, setEmail] = useState('');
-  const [checks, setChecks] = useState<ReadonlySet<string>>(new Set());
+  const [checks, setChecks] = useState<ReadonlySet<RecoveryEvidenceCode>>(new Set());
   const [reference, setReference] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [alert, setAlert] = useState<ReactNode>(null);
@@ -586,9 +582,7 @@ export function OpenRecoveryDialog({
     setAlert(null);
     adminRecoveriesOpenRecovery(user.id, {
       requestedEmail: email.trim(),
-      evidenceCodes: [...checks] as Parameters<
-        typeof adminRecoveriesOpenRecovery
-      >[1]['evidenceCodes'],
+      evidenceCodes: [...checks],
       supportReference: reference.trim(),
     }).then(
       () => {

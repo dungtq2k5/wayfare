@@ -1,9 +1,16 @@
+import { PLACE_KINDS, PLACE_STATUSES } from '@wayfare/contracts';
+import type { PlaceKind, PlaceStatus } from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
+
+/** The derived status K26's route answers (X1b): not a Place status. */
+export const STUCK = 'STUCK' as const;
+
 /** The Places list's filters (L1, K27): each one a URL parameter, so a filtered list is a link. */
 export interface PlaceFilters {
   readonly q: string;
   /** A Place status, or `STUCK`: K26's derived one. */
-  readonly status: string | null;
-  readonly kind: string | null;
+  readonly status: PlaceStatus | typeof STUCK | null;
+  readonly kind: PlaceKind | null;
   readonly areaId: string | null;
   readonly categoryCode: string | null;
   /** Set from a link (U2's *Venues*); shown as a chip, not a menu. */
@@ -21,8 +28,8 @@ export function filtersFrom(params: URLSearchParams): PlaceFilters {
   };
   return {
     q: params.get('q') ?? '',
-    status: value('status'),
-    kind: value('kind'),
+    status: oneOf([...PLACE_STATUSES, STUCK], params.get('status')),
+    kind: oneOf(PLACE_KINDS, params.get('kind')),
     areaId: value('areaId'),
     categoryCode: value('categoryCode'),
     ownerUserId: value('ownerUserId'),

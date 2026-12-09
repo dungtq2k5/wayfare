@@ -18,7 +18,12 @@ import type {
   CorrectionListItemResponseDto,
   LocalizationOverviewResponseDto,
 } from '@wayfare/api-client';
-import { MAX_DESCRIPTION_CHARS, MAX_PLACE_NAME_LENGTH, zCorrectionInput } from '@wayfare/contracts';
+import {
+  CORRECTIONS_SHOW,
+  MAX_DESCRIPTION_CHARS,
+  MAX_PLACE_NAME_LENGTH,
+  zCorrectionInput,
+} from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { ConfirmDialog, LeaveDialog } from '@wayfare/ui/dialogs';
 import { Field, FormAlert, Input, Textarea } from '@wayfare/ui/field';
@@ -55,7 +60,6 @@ type Language = Overview['languages'][number];
 type Item = CorrectionListItemResponseDto;
 export type TargetType = Overview['targetType'];
 
-const SHOWS = ['REVIEW_FIRST', 'RECENT'] as const;
 const PAGE_SIZE = 20;
 const targetHref = (type: string, id: string) => `/narration/corrections/${type}/${id}`;
 
@@ -81,7 +85,7 @@ export function Corrections() {
   const { t, tDynamic, locale } = translator;
   const who = useWho();
   const [search, setSearch] = useState('');
-  const [show, setShow] = useState<(typeof SHOWS)[number]>('REVIEW_FIRST');
+  const [show, setShow] = useState<(typeof CORRECTIONS_SHOW)[number]>('REVIEW_FIRST');
   const query = search.trim();
   const places = useQuery({
     queryKey: ['correction-places', query],
@@ -144,8 +148,11 @@ export function Corrections() {
         <Filter
           name={t('corr.shows')}
           value={show}
-          options={SHOWS.map((value) => ({ value, label: tDynamic(`corr.show.${value}`) }))}
-          onChange={(value) => setShow((value ?? 'REVIEW_FIRST') as (typeof SHOWS)[number])}
+          options={CORRECTIONS_SHOW.map((value) => ({
+            value,
+            label: tDynamic(`corr.show.${value}`),
+          }))}
+          onChange={(value) => setShow(value ?? 'REVIEW_FIRST')}
         />
       </div>
       {query === '' ? null : (

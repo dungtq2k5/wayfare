@@ -1,5 +1,9 @@
 'use client';
 
+import { isRole } from './role-codes';
+import { PERMISSION_GROUPS, SystemRole } from '@wayfare/contracts';
+import type { DEFAULT_ROLES, PermissionGroup } from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
@@ -39,13 +43,11 @@ import { useRoleName, useRoles } from './users';
 type Role = RoleResponseDto;
 type Group = PermissionGroupResponseDto;
 
-/** The role every permission belongs to, which no list spells out. */
-const SUPER_ADMIN = 'SUPER_ADMIN';
 /** A seeded default staff may edit, unlike the fixed system roles (O2b). */
-const SEEDED_EDITABLE = 'CONTENT_MODERATOR';
+const SEEDED_EDITABLE = 'CONTENT_MODERATOR' satisfies keyof typeof DEFAULT_ROLES;
 
 /** The catalogue's groups as the grid shows them (O2): a few of the API's are read together. */
-const DISPLAY_GROUP: Record<string, string> = {
+const DISPLAY_GROUP: Record<PermissionGroup, string> = {
   USERS: 'USERS',
   ROLES: 'ROLES',
   AUDIT: 'ROLES',
@@ -66,7 +68,9 @@ function usePermissionGroups() {
     queryFn: async () => {
       const merged = new Map<string, Group['permissions']>();
       for (const group of (await rolesPermissions()).data) {
-        const key = DISPLAY_GROUP[group.group] ?? group.group;
+        // A group this build doesn't know (a newer identity's) keeps its own name.
+        const known = oneOf(PERMISSION_GROUPS, group.group);
+        const key = known === null ? group.group : DISPLAY_GROUP[known];
         const shown = group.permissions.filter((permission) => permissionShown(permission.code));
         merged.set(key, [...(merged.get(key) ?? []), ...shown]);
       }
@@ -85,7 +89,7 @@ const fixed = (role: Role) => role.isSystem && role.code !== SEEDED_EDITABLE;
 function usePermissionCount() {
   const { t } = useConsole();
   return (role: Role) =>
-    role.code === SUPER_ADMIN
+    isRole(role.code, SystemRole.SUPER_ADMIN)
       ? t('roles.every')
       : role.permissionCodes.length === 0
         ? t('roles.none')
@@ -279,7 +283,7 @@ export function RolePage({ id }: { id: string }) {
   const name = roleName(role);
   const readOnly = fixed(role);
   const held = new Set(
-    role.code === SUPER_ADMIN
+    isRole(role.code, SystemRole.SUPER_ADMIN)
       ? (groups.data ?? []).flatMap((group) =>
           group.permissions.map((permission) => permission.code),
         )
@@ -323,7 +327,9 @@ export function RolePage({ id }: { id: string }) {
           t('role.facts', {
             code: role.code,
             held: role.holders,
-            count: role.code === SUPER_ADMIN ? held.size : role.permissionCodes.length,
+            count: isRole(role.code, SystemRole.SUPER_ADMIN)
+              ? held.size
+              : role.permissionCodes.length,
           }),
         ]
           .filter((part) => part !== null)

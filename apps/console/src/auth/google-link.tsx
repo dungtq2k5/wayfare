@@ -1,6 +1,7 @@
 'use client';
 
 import { ApiError, authGoogleLink, authGoogleSignIn, authLogin } from '@wayfare/api-client';
+import { GOOGLE_LINK_TICKET_TTL_MS } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { Field, FormAlert, Input, PasswordInput } from '@wayfare/ui/field';
 import { Card } from '@wayfare/ui/surfaces';
@@ -11,7 +12,6 @@ import { useConsole } from '../i18n/provider';
 import { completeSignIn } from './complete-sign-in';
 
 /** How long identity honours a link ticket (ADR 0064). */
-const TICKET_MS = 5 * 60_000;
 
 /** A `GOOGLE_LINK_NEEDS_PASSWORD` answer, held in memory only (K11). */
 export interface LinkTicket {
@@ -107,7 +107,7 @@ export function GoogleLinkStep({
 
   const submit = async () => {
     if (sending.current) return;
-    if (Date.now() - ticket.at > TICKET_MS) {
+    if (Date.now() - ticket.at > GOOGLE_LINK_TICKET_TTL_MS) {
       onExpired();
       return;
     }

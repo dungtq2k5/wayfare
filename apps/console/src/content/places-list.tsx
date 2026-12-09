@@ -1,5 +1,6 @@
 'use client';
 
+import { fromWire, PLACE_KINDS, PlaceKind, PlaceStatus } from '@wayfare/contracts';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   adminAreasList,
@@ -35,19 +36,21 @@ import { ErrorView } from '../states/states';
 import { useAreaName } from '../operations/areas';
 import { StuckChip, useStuck } from '../operations/stuck';
 import { stuckSince } from '../operations/stuck-words';
-import { filtersFrom, queryOf } from './places-url';
+import { filtersFrom, queryOf, STUCK } from './places-url';
 import type { PlaceFilters } from './places-url';
 import { useAreas, useCategories, useNames } from './reference';
 import { printedCode, statusTone, waitKey } from './words';
-import type { PlaceKind, PlaceStatus } from './words';
 import { SponsoredChip } from '../components/sponsored-chip';
 
 const PAGE_SIZE = 20;
-const STATUSES: readonly PlaceStatus[] = ['ACTIVE', 'PROCESSING', 'DRAFT', 'INACTIVE'];
-const KINDS: readonly PlaceKind[] = ['EDITORIAL', 'VENUE'];
+/** The menu's order: live first (L1). */
+const STATUSES = [
+  PlaceStatus.ACTIVE,
+  PlaceStatus.PROCESSING,
+  PlaceStatus.DRAFT,
+  PlaceStatus.INACTIVE,
+];
 const SORT_FIELDS = { place: 'nameVi', updated: 'updatedAt' } as const;
-/** The derived status K26's route answers (X1b): not a Place status. */
-const STUCK = 'STUCK';
 
 /**
  * A person by name for a reader holding `user.read` (K1) — the owner a link filtered on, a tour's
@@ -112,8 +115,8 @@ export function PlacesList() {
     pageSize: PAGE_SIZE,
     sort: `${sort.direction === 'descending' ? '-' : ''}${SORT_FIELDS[sort.key as keyof typeof SORT_FIELDS]}`,
     ...(search.trim() === '' ? {} : { q: search.trim() }),
-    ...(status === null || stuckOnly ? {} : { status: status as PlaceStatus }),
-    ...(kind === null ? {} : { kind: kind as PlaceKind }),
+    ...(status === null || status === STUCK ? {} : { status }),
+    ...(kind === null ? {} : { kind }),
     ...(area === null ? {} : { areaId: area }),
     ...(category === null ? {} : { categoryCode: category }),
     ...(filters.ownerUserId === null ? {} : { ownerUserId: filters.ownerUserId }),
@@ -129,7 +132,7 @@ export function PlacesList() {
   const stuckRows = (stuck.data ?? []).filter(
     (row) =>
       (area === null || row.place.areaId === area) &&
-      (kind === null || row.place.kind === kind) &&
+      (kind === null || fromWire(PlaceKind, row.place.kind) === kind) &&
       (category === null || row.place.categoryCode === category) &&
       (filters.ownerUserId === null || row.place.ownerUserId === filters.ownerUserId) &&
       (search.trim() === '' ||
@@ -163,7 +166,6 @@ export function PlacesList() {
       categoryCode: null,
       ownerUserId: null,
     });
-  const filter = (key: keyof PlaceFilters) => (value: string | null) => update({ [key]: value });
   const now = new Date();
   const restore = (row: Row) =>
     void adminPlacesRestore(row.id).then(
@@ -289,14 +291,14 @@ export function PlacesList() {
             value,
             label: tDynamic(`status.${value}`),
           }))}
-          onChange={filter('status')}
+          onChange={(value) => update({ status: value })}
         />
         <Filter
           name={t('places.kind')}
           allLabel={t('places.all')}
           value={kind}
-          options={KINDS.map((value) => ({ value, label: tDynamic(`kind.${value}`) }))}
-          onChange={filter('kind')}
+          options={PLACE_KINDS.map((value) => ({ value, label: tDynamic(`kind.${value}`) }))}
+          onChange={(value) => update({ kind: value })}
         />
         <Filter
           name={t('places.area')}
@@ -306,7 +308,7 @@ export function PlacesList() {
             value: row.id,
             label: 'nameVi' in row ? areaName(row) : names.area(row.code),
           }))}
-          onChange={filter('areaId')}
+          onChange={(value) => update({ areaId: value })}
         />
         <Filter
           name={t('places.category')}
@@ -316,7 +318,7 @@ export function PlacesList() {
             value: row.code,
             label: names.category(row.code),
           }))}
-          onChange={filter('categoryCode')}
+          onChange={(value) => update({ categoryCode: value })}
         />
         <label className="inline-flex h-9 items-center gap-2 rounded-md px-2 text-sm">
           <input

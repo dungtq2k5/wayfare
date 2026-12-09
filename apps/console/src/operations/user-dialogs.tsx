@@ -1,5 +1,7 @@
 'use client';
 
+import { isRole } from './role-codes';
+import { SystemRole } from '@wayfare/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   adminUsersCreate,
@@ -33,10 +35,12 @@ import { useMe } from '../shell/me';
 import { mayGive } from './level';
 import { useRoleName, useRoles } from './users';
 
-/** The code of the role no console may give (api §1.6). */
-const SUPER_ADMIN = 'SUPER_ADMIN';
-/** Roles a new staff account is never created with (U3). */
-const NOT_STAFF = new Set([SUPER_ADMIN, 'USER', 'VENUE_OWNER']);
+/** Roles a new staff account is never created with (U3); no console may give the first (api §1.6). */
+const NOT_STAFF: ReadonlySet<string> = new Set([
+  SystemRole.SUPER_ADMIN,
+  SystemRole.USER,
+  SystemRole.VENUE_OWNER,
+]);
 const LABELS = (t: ReturnType<typeof useConsole>['t']) => ({
   cancel: t('action.cancel'),
   close: t('action.close'),
@@ -85,7 +89,7 @@ function RoleChoice({
           {roleName(role)}
           <span className="text-muted-foreground">
             {' · '}
-            {role.code === SUPER_ADMIN
+            {isRole(role.code, SystemRole.SUPER_ADMIN)
               ? t('rolesDialog.every')
               : t('rolesDialog.count', { count: role.permissionCodes.length })}
           </span>
@@ -307,7 +311,7 @@ export function RolesDialog({
           <legend className="sr-only">{t('staff.roles')}</legend>
           {(roles.data ?? []).map((role) => {
             const held = user.roleIds.includes(role.id);
-            const superAdmin = role.code === SUPER_ADMIN;
+            const superAdmin = isRole(role.code, SystemRole.SUPER_ADMIN);
             // Super admin can only be taken off here; a role beyond the viewer only kept as it is.
             const beyond = !superAdmin && !mayGive(permissions, role);
             const disabled = superAdmin ? !held : beyond;

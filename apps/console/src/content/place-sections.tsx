@@ -1,5 +1,6 @@
 'use client';
 
+import { AUDIT_WINDOW_MS } from '../operations/audit-dates';
 import { useQuery } from '@tanstack/react-query';
 import { auditLogsList } from '@wayfare/api-client';
 import type { AuditLogsListResourceType } from '@wayfare/api-client';
@@ -158,9 +159,6 @@ export function History({ place }: { place: PlaceDetail }) {
   return <RecordHistory resourceType="PLACE" resourceId={place.id} createdAt={place.createdAt} />;
 }
 
-/** The audit log's widest read (api §1.8): a history older than this starts here. */
-const MAX_HISTORY_DAYS = 93;
-
 /** How many rows a History card shows; the rest are a click away in the log (conventions §12.8). */
 const HISTORY_ROWS = 10;
 
@@ -189,7 +187,7 @@ export function RecordHistory({
       const now = Date.now();
       // A minute early: the creation's audit row takes the service's clock, `createdAt` the
       // database's, and the first may be a little earlier.
-      const oldest = now - MAX_HISTORY_DAYS * 86_400_000;
+      const oldest = now - AUDIT_WINDOW_MS;
       const from =
         createdAt === undefined ? oldest : Math.max(Date.parse(createdAt) - 60_000, oldest);
       return auditLogsList({

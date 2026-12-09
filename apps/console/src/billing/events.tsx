@@ -10,6 +10,8 @@ import {
 } from '@wayfare/api-client';
 import type { AdminBillingEventsParams, BillingEventResponseDto } from '@wayfare/api-client';
 import { BILLING_EVENT_STATUSES, IgnoredReason } from '@wayfare/contracts';
+import type { BillingEventStatus } from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 import { Button } from '@wayfare/ui/button';
 import { ConfirmDialog } from '@wayfare/ui/dialogs';
 import { DataList, ListCard, PageHeader, Pagination, RowChevron } from '@wayfare/ui/list';
@@ -113,7 +115,7 @@ export function EventsList() {
   const translator = useConsole();
   const { t, tDynamic, locale } = translator;
   const search = useSearchParams();
-  const [status, setStatus] = useState<string | null>(search.get('status'));
+  const [status, setStatus] = useState(oneOf(BILLING_EVENT_STATUSES, search.get('status')));
   const [type, setType] = useState<string | null>(search.get('eventType'));
   const [accountId, setAccountId] = useState<string | null>(search.get('billingAccountId'));
   const [page, setPage] = useState(1);
@@ -127,7 +129,7 @@ export function EventsList() {
     page,
     pageSize: PAGE_SIZE,
     sort: '-receivedAt',
-    ...(status === null ? {} : { status: status as AdminBillingEventsParams['status'] }),
+    ...(status === null ? {} : { status }),
     ...(type === null ? {} : { eventType: type }),
     ...(accountId === null ? {} : { billingAccountId: accountId }),
   };
@@ -136,10 +138,12 @@ export function EventsList() {
     queryFn: () => adminBillingEvents(params),
     placeholderData: keepPreviousData,
   });
-  const filter = (set: (value: string | null) => void) => (value: string | null) => {
-    set(value);
-    setPage(1);
-  };
+  const filter =
+    <V extends string>(set: (value: V | null) => void) =>
+    (value: V | null) => {
+      set(value);
+      setPage(1);
+    };
   const filtered = status !== null || type !== null || accountId !== null;
   const clear = () => {
     setStatus(null);
@@ -183,7 +187,7 @@ export function EventsList() {
             value,
             label: tDynamic(`eventStatus.${value}`),
           }))}
-          onChange={filter(setStatus)}
+          onChange={filter<BillingEventStatus>(setStatus)}
         />
         <Filter
           name={t('events.type')}

@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ownerSubmissionsList } from '@wayfare/api-client';
+import { SubmissionStatus } from '@wayfare/contracts';
 import type { StatusTone } from '@wayfare/ui/surfaces';
 import { StatusBadge } from '@wayfare/ui/surfaces';
 import { DataList, ListCard, LoadMore, PageHeader, RowChevron } from '@wayfare/ui/list';
@@ -18,7 +19,14 @@ import { useOwnerPlaces } from './queries';
 import type { OwnerSubmissionRow } from './queries';
 
 const PAGE = 20;
-const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'SUPERSEDED', 'WITHDRAWN'] as const;
+/** The menu's order: the open one first, then the decided, then the ones that ended otherwise. */
+const STATUSES = [
+  SubmissionStatus.PENDING,
+  SubmissionStatus.APPROVED,
+  SubmissionStatus.REJECTED,
+  SubmissionStatus.SUPERSEDED,
+  SubmissionStatus.WITHDRAWN,
+];
 
 /** A submission's badge (the handoff's words): waiting, approved, not approved, replaced, withdrawn. */
 export const SUBMISSION_TONES: Record<OwnerSubmissionRow['status'], StatusTone> = {
@@ -37,7 +45,7 @@ export function SubmissionsView() {
   const { t, locale } = useConsole();
   const places = useOwnerPlaces();
   const [placeId, setPlaceId] = useState<string | null>(null);
-  const [status, setStatus] = useState<(typeof STATUSES)[number] | null>(null);
+  const [status, setStatus] = useState<SubmissionStatus | null>(null);
   const list = useInfiniteQuery({
     queryKey: ['owner-submissions', 'list', placeId, status],
     initialPageParam: undefined as string | undefined,
@@ -87,7 +95,7 @@ export function SubmissionsView() {
           value={status}
           allLabel={t('mySubs.all')}
           options={STATUSES.map((value) => ({ value, label: t(`mySubs.status.${value}`) }))}
-          onChange={(value) => setStatus(value as (typeof STATUSES)[number] | null)}
+          onChange={setStatus}
         />
       </div>
       {list.isError ? (

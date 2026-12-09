@@ -1,5 +1,6 @@
 'use client';
 
+import { MAX_ADMIN_REASON_LENGTH } from '@wayfare/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminBillingOverride, ApiError } from '@wayfare/api-client';
 import type { BillingAccountDetailResponseDto } from '@wayfare/api-client';
@@ -33,9 +34,6 @@ import type { GrantKey, GrantsDraft } from './grants';
 import { ownerName, usePlans } from './words';
 
 type Account = BillingAccountDetailResponseDto;
-
-/** The reason's most, as the audit row keeps it. */
-const MAX_REASON = 500;
 
 /**
  * An off-catalogue grant (W3, W3b): each grant beside its plan's value, a required reason, and what
@@ -292,7 +290,7 @@ export function GrantForm({ account }: { account: Account }) {
                   <Textarea
                     {...control}
                     placeholder={t('grantForm.reasonExample')}
-                    maxLength={MAX_REASON}
+                    maxLength={MAX_ADMIN_REASON_LENGTH}
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
                   />
@@ -301,7 +299,7 @@ export function GrantForm({ account }: { account: Account }) {
                     aria-live="polite"
                     className="text-right text-xs text-muted-foreground"
                   >
-                    {reason.trim().length} / {MAX_REASON}
+                    {reason.trim().length} / {MAX_ADMIN_REASON_LENGTH}
                   </p>
                 </>
               )}

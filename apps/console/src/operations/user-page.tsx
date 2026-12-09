@@ -1,5 +1,8 @@
 'use client';
 
+import { isRole } from './role-codes';
+import { AUDIT_WINDOW_MS } from './audit-dates';
+import { SystemRole } from '@wayfare/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { adminUsersEmailDeliveries, adminUsersGet, auditLogsList } from '@wayfare/api-client';
 import type { AdminUserViewResponseDto } from '@wayfare/api-client';
@@ -38,7 +41,6 @@ export const dateTime = (iso: string, locale: ConsoleLocale) =>
 /** The last three deliveries (U2), and the page of them all. */
 const DELIVERIES_SHOWN = 3;
 /** The audit log's widest read, for finding who locked an account. */
-const LOG_WINDOW_MS = 93 * 86_400_000;
 
 /**
  * A user's page (U2, U5b, U9): the actions the viewer's permissions allow — none when the
@@ -67,7 +69,7 @@ export function UserPage({ initial }: { initial: UserView }) {
   const owner = user.kind === 'OWNER' || user.ownerRegistration !== null;
   const subject = { id: user.id, name, roleIds: user.roles.map((role) => role.id) };
   // Every account holds the tourist role; the card names what it adds.
-  const shownRoles = user.roles.filter((role) => role.code !== TOURIST_ROLE);
+  const shownRoles = user.roles.filter((role) => !isRole(role.code, TOURIST_ROLE));
 
   const deliveries = useQuery({
     queryKey: ['deliveries', user.id, 'latest'],
@@ -83,7 +85,7 @@ export function UserPage({ initial }: { initial: UserView }) {
         resourceType: 'USER',
         resourceId: user.id,
         action: 'USER_LOCKED',
-        from: new Date(now - LOG_WINDOW_MS).toISOString(),
+        from: new Date(now - AUDIT_WINDOW_MS).toISOString(),
         to: new Date(now).toISOString(),
         limit: 1,
       });
@@ -223,7 +225,7 @@ export function UserPage({ initial }: { initial: UserView }) {
                 ))}
               </div>
             )}
-            {user.roles.some((role) => role.code === 'SUPER_ADMIN') ? (
+            {user.roles.some((role) => isRole(role.code, SystemRole.SUPER_ADMIN)) ? (
               // Holding super admin is holding them all, as the roles list says (O1).
               <p className="text-xs text-muted-foreground">{t('roles.every')}</p>
             ) : user.permissionCodes.length === 0 ? null : (
