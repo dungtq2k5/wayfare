@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AnalyticsEventType, AnalyticsTrigger, AudioTier, ConsentState } from './enums';
-import { HOUR_MS } from '../common/time';
+import { HOUR_MS, zInstant } from '../common/time';
 
 /** A heatmap cell with fewer devices is never written (rdm-spec A-3): at low counts it's a person. */
 export const HEATMAP_MIN_DEVICES = 5;
@@ -126,7 +126,7 @@ export const zAnalyticsEvent = z
     id: z.uuid(),
     sessionId: z.uuid(),
     type: z.enum(AnalyticsEventType),
-    occurredAt: z.iso.datetime({ offset: true }),
+    occurredAt: zInstant,
     placeId: z.uuid().optional(),
     lang: z.string().min(2).max(16).optional(),
     trigger: z.enum(AnalyticsTrigger).optional(),

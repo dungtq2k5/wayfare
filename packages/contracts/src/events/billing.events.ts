@@ -8,7 +8,8 @@ import { zEntitlements } from '../entitlements/entitlements';
 import { zMoney } from '../money/money';
 import { zDecisionNote } from '../notifications/data';
 import { MAX_SELLER_NAME_LENGTH, zReviewDecision } from '../notifications/email-templates';
-import { defineEvent, eventSchema, zEventInstant } from './event-definition';
+import { defineEvent, eventSchema } from './event-definition';
+import { zInstant } from '../common/time';
 
 /** `billing.entitlements.changed` — an owner's effective grants changed; `previous` is null the first time. */
 export const BILLING_ENTITLEMENTS_CHANGED = defineEvent({
@@ -38,7 +39,7 @@ export const BILLING_BOOSTS_CHANGED = defineEvent({
   schema: eventSchema({
     placeId: zUuidV7,
     discoveryBoost: z.number().int().min(DISCOVERY_BOOST_MIN).max(DISCOVERY_BOOST_MAX),
-    changedAt: zEventInstant,
+    changedAt: zInstant,
   }),
   aggregateId: (payload) => payload.placeId,
 });
@@ -62,7 +63,7 @@ export const BILLING_BOOST_ENDED = defineEvent({
     planName: z.string().min(1).max(64).nullable(),
     /** The account's boost slots after the change. */
     slots: z.number().int().min(0),
-    endedAt: zEventInstant,
+    endedAt: zInstant,
   }),
   aggregateId: (payload) => payload.ownerUserId,
 });
@@ -75,7 +76,7 @@ export const BILLING_SUBSCRIPTION_PAYMENT_FAILED = defineEvent({
   schema: eventSchema({
     ownerUserId: zUuidV7,
     attemptCount: z.number().int().min(1),
-    nextAttemptAt: zEventInstant.optional(),
+    nextAttemptAt: zInstant.optional(),
   }),
   aggregateId: (payload) => payload.ownerUserId,
 });
@@ -164,7 +165,7 @@ export const BILLING_STAFF_INVITED = defineEvent({
     invitedEmail: z.email().max(254),
     sellerName: z.string().min(1).max(MAX_SELLER_NAME_LENGTH),
     inviteToken: z.string().min(1).max(256),
-    expiresAt: zEventInstant,
+    expiresAt: zInstant,
   }),
   aggregateId: (payload) => payload.membershipId,
 });

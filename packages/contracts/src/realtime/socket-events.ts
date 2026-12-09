@@ -13,6 +13,7 @@ import {
   SynthesisTaskStatus,
 } from '../narration/enums';
 import { NotificationType } from '../notifications/types';
+import { zInstant } from '../common/time';
 
 /** The one socket namespace the gateway serves (api-endpoints-plan §9, ADR 0020). */
 export const SOCKET_NAMESPACE = '/ws';
@@ -82,7 +83,7 @@ export const SOCKET_PAYLOADS = {
       id: zUuidV7,
       type: z.enum(NotificationType),
       data: z.record(z.string(), z.unknown()),
-      createdAt: z.iso.datetime({ offset: true }),
+      createdAt: zInstant,
     })
     .strict(),
   notificationUnreadCount: z.object({ count }).strict(),

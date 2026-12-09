@@ -10,6 +10,8 @@ import {
   PlaceStatus,
   PREFETCH_MAX_PLACES,
   SynthesisTrigger,
+  zLatitude,
+  zLongitude,
   zUuidV7,
 } from '@wayfare/contracts';
 import type { Language } from '@wayfare/contracts';
@@ -27,8 +29,8 @@ import { TasksService } from '../tasks/tasks.service';
 const langField = z.object({ lang: z.string().min(1).max(MAX_LANGUAGE_CODE_LENGTH) });
 
 const hotsetFields = langField.extend({
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
+  lat: zLatitude,
+  lng: zLongitude,
 });
 
 const prefetchFields = langField.extend({

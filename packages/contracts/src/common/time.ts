@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /** The single business time zone of the pilot (rdm-spec §2.2). */
 export const BUSINESS_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 
@@ -39,3 +41,6 @@ export function dayOf(date: Date): string {
 export function dateOf(day: string): Date {
   return new Date(`${day}T00:00:00Z`);
 }
+
+/** An instant on the wire: ISO 8601 with its offset (api-endpoints-plan §10), in a payload or a response. */
+export const zInstant = z.iso.datetime({ offset: true });

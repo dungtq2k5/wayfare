@@ -6,8 +6,7 @@ import { zUuidV7 } from '../common/ids';
 import { MAX_ROLE_NAME_LENGTH } from '../identity/limits';
 import { entitlementsReducedData, zDecisionNote } from './data';
 import { EmailTemplate } from './types';
-
-const zInstant = z.iso.datetime({ offset: true });
+import { zInstant } from '../common/time';
 
 /** A reviewer's decision, as the outcome emails report it. */
 export const zReviewDecision = z.enum(['APPROVED', 'REJECTED']);

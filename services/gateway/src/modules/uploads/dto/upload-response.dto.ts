@@ -1,4 +1,4 @@
-import { zPhotoView, zUuidV7 } from '@wayfare/contracts';
+import { zInstant, zPhotoView, zUuidV7 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
@@ -6,7 +6,7 @@ import { z } from 'zod';
 export const createUploadResponseSchema = z.object({
   uploadId: zUuidV7,
   uploadUrl: z.url(),
-  expiresAt: z.iso.datetime({ offset: true }),
+  expiresAt: zInstant,
   requiredHeaders: z.record(z.string(), z.string()),
 });
 
