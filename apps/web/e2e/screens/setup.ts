@@ -30,7 +30,7 @@ export async function screensSetup(): Promise<() => void> {
   await untilAudio(opera.id, 'en');
   // The pages drawn in a language the app doesn't ship read their strings from the pipeline: made
   // before any is drawn, so a baseline never catches one half-translated.
-  for (const lang of ['fr', 'de', 'ja'])
+  for (const lang of ['fr', 'de'])
     for (const namespace of ['web', 'tourist']) await untilBundle(namespace, lang);
   const sponsor = await boostedVenue();
   const made: WebState = { church, opera, gone, sponsor };

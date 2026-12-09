@@ -93,8 +93,9 @@ test('3 a story not made yet in Japanese → preparing → playing', async ({ pa
   });
   await page.goto(`/map/hcmc-d1-core?place=${opera.code}`);
   const sheet = page.getByRole('dialog');
+  // Japanese is committed: its own words, not English waiting for a translation.
   await sheet
-    .getByRole('button', { name: /Play the story/ })
+    .getByRole('button', { name: /^ストーリーを再生/ })
     .first()
     .click();
   await expect(page.getByText(/準備中|Preparing/).first()).toBeVisible();
