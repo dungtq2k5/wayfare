@@ -3,6 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { memoryKv } from '../testing/shell-fakes';
 
 vi.mock('expo-sqlite/kv-store', () => ({ default: memoryKv() }));
+// The generated key's shape (`packages/api-client/src/generated/favorites/favorites.ts`).
+const getFavoritesListQueryKey = vi.hoisted(() => (params?: object) => [
+  '/me/favorites',
+  ...(params ? [params] : []),
+]);
+vi.mock('@wayfare/api-client', async (original) => ({
+  ...(await original<object>()),
+  getFavoritesListQueryKey,
+}));
 
 const { queryClient, refreshFavourites } = await import('./query-client');
 const { useAppStore } = await import('./app-store');
@@ -42,12 +51,15 @@ describe('the one query client (ADR 0029)', () => {
 
 describe('favourites follow the bearer', () => {
   it('reads every favourites list again, open or not, when the bearer changes', async () => {
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
+    const lists = [
+      getFavoritesListQueryKey({ lang: 'en', limit: 50 }),
+      getFavoritesListQueryKey({ lang: 'vi', limit: 50 }),
+    ];
+    const reads = vi.fn(() => Promise.resolve({ data: [] }));
+    for (const queryKey of lists) await queryClient.prefetchQuery({ queryKey, queryFn: reads });
+    reads.mockClear();
     await refreshFavourites();
-    expect(invalidate).toHaveBeenCalledWith({
-      queryKey: ['/api/v1/me/favorites'],
-      refetchType: 'all',
-    });
-    invalidate.mockRestore();
+    expect(reads).toHaveBeenCalledTimes(lists.length);
+    queryClient.clear();
   });
 });
