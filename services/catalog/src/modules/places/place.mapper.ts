@@ -1,14 +1,15 @@
-import { dayOf, zPhotoVariants } from '@wayfare/contracts';
-import type {
+import {
   AudioStatus,
-  GeoPoint,
+  dayOf,
   MenuCurrency,
-  PhotoVariant,
+  parseEnum,
   PlaceInactiveReason,
   PlaceKind,
   PlaceStatus,
   TranslationSource,
+  zPhotoVariants,
 } from '@wayfare/contracts';
+import type { GeoPoint, PhotoVariant } from '@wayfare/contracts';
 import {
   audioStatusProto,
   menuCurrencyProto,
@@ -179,7 +180,7 @@ export function toAdminPlace(
   const gate = ActivationGate.evaluate({ place: row, enLocalization: en });
   return {
     id: row.id,
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
     publicCode: row.publicCode,
     ...(row.ownerUserId === null ? {} : { ownerUserId: row.ownerUserId }),
     categoryCode: row.category.code,
@@ -195,15 +196,15 @@ export function toAdminPlace(
     autoNarrationEnabled: row.autoNarrationEnabled,
     discoveryBoost: row.discoveryBoost,
     ...(row.priceBand === null ? {} : { priceBand: row.priceBand }),
-    menuCurrency: menuCurrencyProto.toProto(row.menuCurrency as MenuCurrency),
+    menuCurrency: menuCurrencyProto.toProto(parseEnum(MenuCurrency, row.menuCurrency)),
     ...(row.phone === null ? {} : { phone: row.phone }),
     ...(row.websiteUrl === null ? {} : { websiteUrl: row.websiteUrl }),
-    status: placeStatusProto.toProto(row.status as PlaceStatus),
+    status: placeStatusProto.toProto(parseEnum(PlaceStatus, row.status)),
     ...(row.inactiveReason === null
       ? {}
       : {
           inactiveReason: placeInactiveReasonProto.toProto(
-            row.inactiveReason as PlaceInactiveReason,
+            parseEnum(PlaceInactiveReason, row.inactiveReason),
           ),
         }),
     activationRequestedAt:
@@ -220,12 +221,12 @@ export function toAdminPlace(
       lang: localization.lang,
       textReady: true,
       stale: localization.sourceContentHash !== row.contentHash,
-      audioStatus: audioStatusProto.toProto(localization.audioStatus as AudioStatus),
+      audioStatus: audioStatusProto.toProto(parseEnum(AudioStatus, localization.audioStatus)),
       audioStale:
         localization.audioSourceContentHash !== null &&
         localization.audioSourceContentHash !== row.contentHash,
       translationSource: translationSourceProto.toProto(
-        localization.translationSource as TranslationSource,
+        parseEnum(TranslationSource, localization.translationSource),
       ),
       ...(localization.audioDurationMs === null
         ? {}
@@ -261,18 +262,18 @@ export function toAdminPlaceListItem(
   const cover = row.photos[0];
   return {
     id: row.id,
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
     publicCode: row.publicCode,
     nameVi: row.nameVi,
     categoryCode: row.category.code,
     areaId: row.areaId,
     areaCode: row.area.code,
-    status: placeStatusProto.toProto(row.status as PlaceStatus),
+    status: placeStatusProto.toProto(parseEnum(PlaceStatus, row.status)),
     ...(row.inactiveReason === null
       ? {}
       : {
           inactiveReason: placeInactiveReasonProto.toProto(
-            row.inactiveReason as PlaceInactiveReason,
+            parseEnum(PlaceInactiveReason, row.inactiveReason),
           ),
         }),
     ...(row.ownerUserId === null ? {} : { ownerUserId: row.ownerUserId }),

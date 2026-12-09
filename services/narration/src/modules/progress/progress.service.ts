@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   LocalizationTargetType,
+  parseEnum,
   SOCKET_ROOMS,
   SynthesisJobStatus,
   SynthesisStage,
@@ -47,9 +48,9 @@ export class ProgressService {
       'narrationJobStatus',
       {
         jobId: job.id,
-        targetType: job.targetType as LocalizationTargetType,
+        targetType: parseEnum(LocalizationTargetType, job.targetType),
         targetId: job.targetId!,
-        status: job.status as SynthesisJobStatus,
+        status: parseEnum(SynthesisJobStatus, job.status),
         completedTasks: job.completedTasks,
         failedTasks: job.failedTasks,
         totalTasks: job.totalTasks,
@@ -61,8 +62,8 @@ export class ProgressService {
     this.emitter.toRoom(SOCKET_ROOMS.job(task.jobId), 'narrationTaskProgress', {
       jobId: task.jobId,
       lang: task.lang as Language,
-      stage: task.stage as SynthesisStage,
-      status: task.status as SynthesisTaskStatus,
+      stage: parseEnum(SynthesisStage, task.stage),
+      status: parseEnum(SynthesisTaskStatus, task.status),
     });
   }
 }

@@ -142,7 +142,7 @@ export class LocalizationSourcesService {
       if (tour === null) return { notFound: {} };
       return {
         tour: {
-          status: tourStatusProto.toProto(tour.status as TourStatus),
+          status: tourStatusProto.toProto(parseEnum(TourStatus, tour.status)),
           deleted: tour.deletedAt !== null,
           contentHash: tour.contentHash,
           titleVi: tour.titleVi,
@@ -151,7 +151,7 @@ export class LocalizationSourcesService {
             lang: row.lang,
             sourceContentHash: row.sourceContentHash,
             translationSource: translationSourceProto.toProto(
-              row.translationSource as TranslationSource,
+              parseEnum(TranslationSource, row.translationSource),
             ),
             title: row.title,
             description: row.description,

@@ -1,5 +1,11 @@
-import { PlaceKind, zPhotoVariants } from '@wayfare/contracts';
-import type { CategoryAppliesTo, GeoPoint, MenuCurrency } from '@wayfare/contracts';
+import {
+  CategoryAppliesTo,
+  MenuCurrency,
+  parseEnum,
+  PlaceKind,
+  zPhotoVariants,
+} from '@wayfare/contracts';
+import type { GeoPoint } from '@wayfare/contracts';
 import {
   categoryAppliesToProto,
   contentTierProto,
@@ -200,7 +206,7 @@ export function toPlaceSyncRecord(
 ): catalogGrpc.PlaceSyncRecord {
   return {
     id: row.id,
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
     publicCode: row.publicCode,
     categoryCode: row.category.code,
     areaId: row.areaId,
@@ -226,7 +232,7 @@ export function toPlaceSummary(
   const localization = toPlaceLocalization(row, requested, mediaBase);
   return {
     id: row.id,
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
     publicCode: row.publicCode,
     categoryCode: row.category.code,
     location: ranked.location,
@@ -288,7 +294,7 @@ export function toPlaceDetail(
 ): catalogGrpc.PlaceDetail {
   return {
     id: row.id,
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
     publicCode: row.publicCode,
     categoryCode: row.category.code,
     areaId: row.areaId,
@@ -307,7 +313,7 @@ export function toPlaceDetail(
     menu:
       row.kind === VENUE
         ? {
-            menuCurrency: menuCurrencyProto.toProto(row.menuCurrency as MenuCurrency),
+            menuCurrency: menuCurrencyProto.toProto(parseEnum(MenuCurrency, row.menuCurrency)),
             items: row.menuItems.map((item) => {
               const resolved = resolveContentTier({
                 requested,
@@ -345,7 +351,7 @@ export function toCategory(row: CategoryRow): catalogGrpc.Category {
   return {
     id: row.id,
     code: row.code,
-    appliesTo: categoryAppliesToProto.toProto(row.appliesTo as CategoryAppliesTo),
+    appliesTo: categoryAppliesToProto.toProto(parseEnum(CategoryAppliesTo, row.appliesTo)),
     icon: row.icon,
     sortOrder: row.sortOrder,
   };
