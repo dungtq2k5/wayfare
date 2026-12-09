@@ -1,4 +1,5 @@
-import { sharedNames } from '@wayfare/i18n/client';
+import { icuTranslator, sharedNames } from '@wayfare/i18n/client';
+import type { DynamicT } from '@wayfare/i18n/client';
 import type { Language } from '@wayfare/contracts';
 import type { WebArguments } from '@wayfare/i18n/generated/web-arguments';
 import touristEn from '@wayfare/i18n/locales/en/tourist.json';
@@ -11,7 +12,6 @@ import touristVi from '@wayfare/i18n/locales/vi/tourist.json';
 import vi from '@wayfare/i18n/locales/vi/web.json';
 import touristZhHans from '@wayfare/i18n/locales/zh-Hans/tourist.json';
 import zhHans from '@wayfare/i18n/locales/zh-Hans/web.json';
-import { IntlMessageFormat } from 'intl-messageformat';
 
 /** A flat `{ key: ICU string }` bundle. */
 export type Messages = Record<string, string>;
@@ -37,13 +37,6 @@ export interface WebT {
   <K extends ArgumentKey>(key: K, args: WebArguments[K]): string;
 }
 
-/** A key built at run time (an error code, a category): the generic text when unknown. */
-export type DynamicT = (
-  key: string,
-  args?: Record<string, string | number>,
-  fallback?: string,
-) => string;
-
 export interface Translator {
   readonly locale: Language;
   readonly t: WebT;
@@ -52,31 +45,6 @@ export interface Translator {
 
 /** The typed translation functions of one language; formats are cached per key. */
 export function createTranslator(locale: Language, messages: Messages): Translator {
-  const cache = new Map<string, IntlMessageFormat>();
-  const format = (key: string, args?: Record<string, unknown>): string => {
-    let formatter = cache.get(key);
-    if (formatter === undefined) {
-      const source = messages[key] ?? ENGLISH[key] ?? key;
-      try {
-        formatter = new IntlMessageFormat(source, locale);
-      } catch {
-        // A machine translation that broke its ICU: the English one, always valid.
-        formatter = new IntlMessageFormat(ENGLISH[key] ?? key, 'en');
-      }
-      cache.set(key, formatter);
-    }
-    return String(formatter.format(args as Record<string, string | number> | undefined));
-  };
-  return {
-    locale,
-    t: (key: string, args?: Record<string, unknown>) => format(key, args),
-    tDynamic: (key, args, fallback) => {
-      if (!(key in messages) && !(key in ENGLISH)) return fallback ?? format('error.generic');
-      try {
-        return format(key, args);
-      } catch {
-        return fallback ?? format('error.generic');
-      }
-    },
-  };
+  const { t, tDynamic } = icuTranslator(locale, messages, ENGLISH);
+  return { locale, t, tDynamic };
 }

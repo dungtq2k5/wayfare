@@ -5,6 +5,7 @@ import {
   collatorFor,
   committedLocales,
   foldDiacritics,
+  icuTranslator,
   isBundleLocale,
   isCommitted,
   sharedNames,
@@ -105,5 +106,29 @@ describe('sharedNames', () => {
         'player.play': 'no',
       }),
     ).toEqual({ 'category.CAFE': 'Café', 'area.d1': 'District 1', 'area.d1.subtitle': 'Downtown' });
+  });
+});
+
+describe('icuTranslator', () => {
+  const english = {
+    'a.count': '{n, plural, =1 {one place} other {# places}}',
+    'error.generic': 'Oops',
+  };
+  it('formats the language’s own message, and English for a key the language lacks', () => {
+    const { t } = icuTranslator('vi', { 'a.count': '{n} địa điểm' }, english);
+    expect(t('a.count', { n: 3 })).toBe('3 địa điểm');
+    expect(t('error.generic')).toBe('Oops');
+  });
+
+  it('says a message whose ICU is broken in English', () => {
+    expect(
+      icuTranslator('ja', { 'a.count': '{n, plural, other {#' }, english).t('a.count', { n: 1 }),
+    ).toBe('one place');
+  });
+
+  it('answers tDynamic’s fallback, else the generic text, for a key neither has', () => {
+    const { tDynamic } = icuTranslator('vi', {}, english);
+    expect(tDynamic('error.NOPE', undefined, 'Fallback')).toBe('Fallback');
+    expect(tDynamic('error.NOPE')).toBe('Oops');
   });
 });

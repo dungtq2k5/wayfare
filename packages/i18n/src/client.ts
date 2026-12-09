@@ -1,6 +1,8 @@
 // What the apps import from this package (`@wayfare/i18n/client`): no Node module, so Metro and
 // the browser bundles can load it. The package root adds the server's file reads on top.
 
+import { IntlMessageFormat } from 'intl-messageformat';
+
 /**
  * The locales committed for every namespace, the console's included (it stays `en` and `vi`); every
  * other locale falls back to `en` or is machine-translated on request.
@@ -118,4 +120,49 @@ const SHARED_FAMILIES = /^(category|area)\.[^.]+(\.subtitle)?$/;
  */
 export function sharedNames(bundle: Readonly<Record<string, string>>): Record<string, string> {
   return Object.fromEntries(Object.entries(bundle).filter(([key]) => SHARED_FAMILIES.test(key)));
+}
+
+/** A key built at run time (an error code, a category): `fallback` or the generic text when unknown. */
+export type DynamicT = (
+  key: string,
+  args?: Record<string, string | number>,
+  fallback?: string,
+) => string;
+
+/**
+ * One language's ICU formatting, cached per key: `messages` first, then `english` for a key the
+ * language lacks; a message whose ICU is broken (a machine translation's) is said in English.
+ * `tDynamic` answers `fallback`, else `error.generic`, for a key neither has or arguments it lacks.
+ * Each app types `t` over it with its own generated arguments.
+ */
+export function icuTranslator(
+  locale: string,
+  messages: Readonly<Record<string, string>>,
+  english: Readonly<Record<string, string>> = messages,
+): { t: (key: string, args?: Record<string, unknown>) => string; tDynamic: DynamicT } {
+  const cache = new Map<string, IntlMessageFormat>();
+  const t = (key: string, args?: Record<string, unknown>): string => {
+    let formatter = cache.get(key);
+    if (formatter === undefined) {
+      try {
+        formatter = new IntlMessageFormat(messages[key] ?? english[key] ?? key, locale);
+      } catch {
+        formatter = new IntlMessageFormat(english[key] ?? key, 'en');
+      }
+      cache.set(key, formatter);
+    }
+    return String(formatter.format(args as Record<string, string | number> | undefined));
+  };
+  return {
+    t,
+    tDynamic: (key, args, fallback) => {
+      if (!(key in messages) && !(key in english)) return fallback ?? t('error.generic');
+      // A sentence whose arguments the caller doesn't have (an error's details) reads generically.
+      try {
+        return t(key, args);
+      } catch {
+        return fallback ?? t('error.generic');
+      }
+    },
+  };
 }
