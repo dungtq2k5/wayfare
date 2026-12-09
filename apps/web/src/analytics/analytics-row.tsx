@@ -1,8 +1,8 @@
 'use client';
 
-import { ChartColumn, CircleCheck } from 'lucide-react';
+import { ChartColumn } from 'lucide-react';
 import { useWeb } from '../i18n/provider';
-import { showToast } from '../ui/toast';
+import { toast } from '@wayfare/ui/toaster';
 import { useAnalytics } from './use-analytics';
 
 /**
@@ -18,7 +18,7 @@ export function AnalyticsRow() {
     if (!on) void live.client.allow();
     else {
       void live.client.withdraw();
-      showToast(t('settings.analytics.offToast'), { icon: CircleCheck });
+      toast.success(t('settings.analytics.offToast'));
     }
   };
   return (
