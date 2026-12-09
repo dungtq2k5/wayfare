@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  acceptedTags,
   BUNDLE_LOCALES,
   collatorFor,
   committedLocales,
   foldDiacritics,
   isBundleLocale,
   isCommitted,
+  sharedNames,
   storyNoticeKey,
   TOURIST_LOCALES,
   textComparer,
@@ -80,5 +82,28 @@ describe('storyNoticeKey', () => {
     for (const lang of ['en', 'ja', 'zh-Hans', 'ko', 'fr']) {
       expect(storyNoticeKey(lang)).toBe('story.notice.translated');
     }
+  });
+});
+
+describe('acceptedTags', () => {
+  it('reads Accept-Language by weight, dropping wildcards, zero and unreadable weights', () => {
+    expect(acceptedTags('fr;q=0, *;q=0.5, de-DE, en;q=0.7')).toEqual(['de-DE', 'en']);
+    expect(acceptedTags('ja;q=abc, vi;q=0.4')).toEqual(['vi']);
+    expect(acceptedTags('')).toEqual([]);
+    expect(acceptedTags(null)).toEqual([]);
+  });
+});
+
+describe('sharedNames', () => {
+  it('takes only the category and area names, an area’s subtitle included', () => {
+    expect(
+      sharedNames({
+        'category.CAFE': 'Café',
+        'area.d1': 'District 1',
+        'area.d1.subtitle': 'Downtown',
+        'area.d1.extra.deep': 'no',
+        'player.play': 'no',
+      }),
+    ).toEqual({ 'category.CAFE': 'Café', 'area.d1': 'District 1', 'area.d1.subtitle': 'Downtown' });
   });
 });

@@ -1,3 +1,4 @@
+import { sharedNames } from '@wayfare/i18n/client';
 import type { ConsoleArguments } from '@wayfare/i18n/generated/console-arguments';
 import en from '@wayfare/i18n/locales/en/console.json';
 import touristEn from '@wayfare/i18n/locales/en/tourist.json';
@@ -18,12 +19,9 @@ export const MESSAGES: Record<ConsoleLocale, Messages> = { en, vi };
  */
 // ponytail: the app's whole bundle is imported (about 43 KB a language) to read two families; split
 // them into their own file if the console's bundle size starts to matter.
-const SHARED_FAMILIES = /^(category|area)\.[^.]+$/;
-const shared = (bundle: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(Object.entries(bundle).filter(([key]) => SHARED_FAMILIES.test(key)));
 const SHARED: Record<ConsoleLocale, Record<string, string>> = {
-  en: shared(touristEn),
-  vi: shared(touristVi),
+  en: sharedNames(touristEn),
+  vi: sharedNames(touristVi),
 };
 
 type ArgumentKey = keyof ConsoleArguments;

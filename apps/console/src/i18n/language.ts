@@ -1,3 +1,4 @@
+import { acceptedTags } from '@wayfare/i18n/client';
 import { oneOf } from '../components/one-of';
 import { CONSOLE_LOCALES } from './messages';
 import type { ConsoleLocale } from './messages';
@@ -22,17 +23,8 @@ export function signedOutLocale(
 ): ConsoleLocale {
   const chosen = consoleLocaleOf(cookie);
   if (chosen !== null) return chosen;
-  const ranked = (acceptLanguage ?? '')
-    .split(',')
-    .map((part, index) => {
-      const [tag = '', ...params] = part.trim().split(';');
-      const weight = params.map((param) => /^\s*q=([\d.]+)\s*$/.exec(param)?.[1]).find(Boolean);
-      return { tag, weight: weight === undefined ? 1 : Number(weight), index };
-    })
-    .filter((entry) => entry.tag !== '' && entry.weight > 0)
-    .sort((left, right) => right.weight - left.weight || left.index - right.index);
-  for (const entry of ranked) {
-    const locale = consoleLocaleOf(entry.tag);
+  for (const tag of acceptedTags(acceptLanguage)) {
+    const locale = consoleLocaleOf(tag);
     if (locale !== null) return locale;
   }
   return 'vi';

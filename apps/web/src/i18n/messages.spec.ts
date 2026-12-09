@@ -1,6 +1,6 @@
 import { committedLocales, storyNoticeKey } from '@wayfare/i18n/client';
 import { describe, expect, it } from 'vitest';
-import { BUNDLED, createTranslator, ENGLISH, sharedNames } from './messages';
+import { BUNDLED, createTranslator, ENGLISH } from './messages';
 
 describe('the web’s messages (K1)', () => {
   it('ships English and Vietnamese, each with the Android app’s category and area names', () => {
@@ -8,17 +8,6 @@ describe('the web’s messages (K1)', () => {
     expect(Object.keys(BUNDLED).sort(byCode)).toEqual([...committedLocales('web')].sort(byCode));
     expect(ENGLISH['category.CAFE']).toBeTypeOf('string');
     expect(BUNDLED.vi!['category.CAFE']).not.toBe(ENGLISH['category.CAFE']);
-  });
-
-  it('takes only the shared families from the app’s bundle', () => {
-    expect(
-      sharedNames({
-        'category.CAFE': 'Café',
-        'area.d1.subtitle': 'Downtown',
-        'area.d1.extra.deep': 'no',
-        'player.play': 'no',
-      }),
-    ).toEqual({ 'category.CAFE': 'Café', 'area.d1.subtitle': 'Downtown' });
   });
 });
 

@@ -92,3 +92,30 @@ export function storyNoticeKey(
 ): 'story.notice.voice' | 'story.notice.translated' {
   return storyLang === STORY_SOURCE_LANGUAGE ? 'story.notice.voice' : 'story.notice.translated';
 }
+
+/** `Accept-Language`'s tags, most preferred first: `q` weights honoured, `*` and `q=0` ignored. */
+export function acceptedTags(header: string | null | undefined): string[] {
+  if (header === null || header === undefined || header.trim() === '') return [];
+  return header
+    .split(',')
+    .map((part, index) => {
+      const [tag = '', ...params] = part.trim().split(';');
+      const q = params.map((param) => param.trim()).find((param) => param.startsWith('q='));
+      const weight = q === undefined ? 1 : Number(q.slice(2));
+      return { tag: tag.trim(), weight: Number.isFinite(weight) ? weight : 0, index };
+    })
+    .filter((entry) => entry.tag !== '' && entry.tag !== '*' && entry.weight > 0)
+    .sort((a, b) => b.weight - a.weight || a.index - b.index)
+    .map((entry) => entry.tag);
+}
+
+/** The families the Android app's bundle holds that the web and the console say the same way. */
+const SHARED_FAMILIES = /^(category|area)\.[^.]+(\.subtitle)?$/;
+
+/**
+ * The names a tourist bundle already holds — `category.*`, `area.*` and an area's subtitle — so the
+ * three apps never say a category's or an area's name differently.
+ */
+export function sharedNames(bundle: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(Object.entries(bundle).filter(([key]) => SHARED_FAMILIES.test(key)));
+}

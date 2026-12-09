@@ -1,3 +1,4 @@
+import { sharedNames } from '@wayfare/i18n/client';
 import type { Language } from '@wayfare/contracts';
 import type { WebArguments } from '@wayfare/i18n/generated/web-arguments';
 import touristEn from '@wayfare/i18n/locales/en/tourist.json';
@@ -14,14 +15,6 @@ import { IntlMessageFormat } from 'intl-messageformat';
 
 /** A flat `{ key: ICU string }` bundle. */
 export type Messages = Record<string, string>;
-
-/**
- * The names the Android app's bundle already holds — `category.*` and `area.*` — read by
- * `tDynamic`, so the two apps never say a category's name differently.
- */
-const SHARED_FAMILIES = /^(category|area)\.[^.]+(\.subtitle)?$/;
-export const sharedNames = (bundle: Messages): Messages =>
-  Object.fromEntries(Object.entries(bundle).filter(([key]) => SHARED_FAMILIES.test(key)));
 
 /** English, which any other language's missing keys fall back to. */
 export const ENGLISH: Messages = { ...sharedNames(touristEn), ...en };

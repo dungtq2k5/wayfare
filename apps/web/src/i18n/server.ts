@@ -1,3 +1,4 @@
+import { sharedNames } from '@wayfare/i18n/client';
 import 'server-only';
 import { i18nBundle } from '@wayfare/api-client';
 import { UiBundleNamespace } from '@wayfare/contracts';
@@ -7,7 +8,7 @@ import { cache } from 'react';
 import { SERVER_CACHE_SECONDS } from '../env';
 import '../server/api';
 import { LANGUAGE_COOKIE, pageLanguage } from './language';
-import { BUNDLED, createTranslator, ENGLISH, sharedNames } from './messages';
+import { BUNDLED, createTranslator, ENGLISH } from './messages';
 import type { Messages, Translator } from './messages';
 
 /** This request's page language (K7), read once per request. */
