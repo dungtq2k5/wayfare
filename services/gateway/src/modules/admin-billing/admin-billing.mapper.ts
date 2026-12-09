@@ -4,7 +4,7 @@ import type {
   BillingEvent,
   UnpinPreview,
 } from '@wayfare/contracts';
-import { CurrencyCode } from '@wayfare/contracts';
+import { CurrencyCode, parseEnum } from '@wayfare/contracts';
 import {
   billingEventStatusProto,
   billingIntervalProto,
@@ -90,8 +90,11 @@ export function toBillingAccountDetail(
       price === undefined
         ? null
         : {
-            // A registered price is USD (rdm-spec B-2), as every plan price the gateway reads.
-            amount: { amountMinor: price.amountMinor, currency: CurrencyCode.USD },
+            // The currency billing sends: a registered price is USD (rdm-spec B-2).
+            amount: {
+              amountMinor: price.amountMinor,
+              currency: parseEnum(CurrencyCode, price.currency),
+            },
             billingInterval: known(
               billingIntervalProto.fromProto(price.billingInterval),
               'billing interval',

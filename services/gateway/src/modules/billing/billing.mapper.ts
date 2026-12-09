@@ -1,4 +1,4 @@
-import { CurrencyCode } from '@wayfare/contracts';
+import { CurrencyCode, parseEnum } from '@wayfare/contracts';
 import type {
   AccountBoost,
   BillingOverview,
@@ -52,7 +52,7 @@ export function toPlanPrice(price: billingGrpc.PlanPrice): PlanPrice {
     id: price.id,
     stripePriceId: price.stripePriceId,
     billingInterval: known(billingIntervalProto.fromProto(price.billingInterval), 'interval'),
-    amount: { amountMinor: price.amountMinor, currency: CurrencyCode.USD },
+    amount: { amountMinor: price.amountMinor, currency: parseEnum(CurrencyCode, price.currency) },
     isActive: price.isActive,
     createdAt: fromProtoTimestamp(price.createdAt, 'createdAt').toISOString(),
     replacedAt: fromOptionalProtoTimestamp(price.replacedAt, 'replacedAt')?.toISOString() ?? null,
@@ -96,7 +96,7 @@ export function toBillingOverview(overview: billingGrpc.GetOverviewResponse): Bi
 
 /** One invoice, its amounts as money. */
 export function toInvoice(invoice: billingGrpc.Invoice): Invoice {
-  const currency = CurrencyCode.USD;
+  const currency = parseEnum(CurrencyCode, invoice.currency);
   return {
     id: invoice.id,
     number: invoice.number ?? null,
