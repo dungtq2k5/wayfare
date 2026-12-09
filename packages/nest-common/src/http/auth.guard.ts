@@ -1,3 +1,4 @@
+import type { PermissionCode } from '@wayfare/contracts';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -17,7 +18,7 @@ export interface StaffMembershipResolver {
 export const STAFF_MEMBERSHIP_RESOLVER = Symbol('STAFF_MEMBERSHIP_RESOLVER');
 
 /** The permission `OWNER` requires besides `ownerVerified`. */
-const OWNER_PERMISSION = 'owner.access';
+const OWNER_PERMISSION: PermissionCode = 'owner.access';
 
 /**
  * The one global auth guard (conventions §5.3). It judges what the request-context middleware

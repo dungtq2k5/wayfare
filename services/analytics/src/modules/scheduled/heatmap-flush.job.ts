@@ -1,11 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { HEATMAP_KEY_PATTERN, HEATMAP_MIN_DEVICES, parseCounterKey } from '@wayfare/contracts';
+import {
+  HEATMAP_KEY_PATTERN,
+  HEATMAP_MIN_DEVICES,
+  HOUR_MS,
+  parseCounterKey,
+} from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
+import { REDIS } from '@wayfare/nest-common';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
-
-const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * Re-counts every cell-hour counter still held — up to 8 days back — into A-3 (rdm-spec A-3):

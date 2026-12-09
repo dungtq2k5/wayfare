@@ -1,6 +1,4 @@
-import { OwnerRegistrationStatus, PII_RETENTION_DAYS } from '@wayfare/contracts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { daysBefore, OwnerRegistrationStatus, PII_RETENTION_DAYS } from '@wayfare/contracts';
 
 /** The moves an application may make (rdm-spec I-8). Only `PENDING` moves; the rest are final. */
 export const REGISTRATION_TRANSITIONS: Readonly<
@@ -31,7 +29,7 @@ export interface RedactionFacts {
 
 /** Rows whose clock started at or before this instant are due at `now`. */
 export function redactionCutoff(now: Date): Date {
-  return new Date(now.getTime() - PII_RETENTION_DAYS * DAY_MS);
+  return daysBefore(now, PII_RETENTION_DAYS);
 }
 
 /**

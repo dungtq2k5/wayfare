@@ -1,34 +1,11 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { ClientsModule, Transport } from '@nestjs/microservices';
-import { GRPC_PACKAGES } from '@wayfare/contracts';
-import { GRPC_LOADER_OPTIONS, protoPaths } from '@wayfare/nest-common';
-import type { GatewayConfig } from '../../config/env.schema';
+import { ClientsModule } from '@nestjs/microservices';
+import { grpcClient } from '@wayfare/nest-common';
 import { CATALOG_GRPC, CatalogServiceGrpcClient } from './catalog-service-grpc.client';
 
 /** The one connection to catalog, shared by every route catalog backs. */
 @Module({
-  imports: [
-    ClientsModule.registerAsync([
-      {
-        name: CATALOG_GRPC,
-        inject: [ConfigService],
-        useFactory: (config: GatewayConfig) => {
-          // Read into a local: inside the union-typed options, `get`'s return type would be inferred as any.
-          const url = config.get('CATALOG_GRPC_URL', { infer: true });
-          return {
-            transport: Transport.GRPC,
-            options: {
-              package: GRPC_PACKAGES.catalog,
-              protoPath: protoPaths('catalog'),
-              url,
-              loader: GRPC_LOADER_OPTIONS,
-            },
-          };
-        },
-      },
-    ]),
-  ],
+  imports: [ClientsModule.registerAsync([grpcClient(CATALOG_GRPC, 'catalog')])],
   providers: [CatalogServiceGrpcClient],
   exports: [CatalogServiceGrpcClient],
 })

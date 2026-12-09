@@ -2,11 +2,11 @@ import { UiBundleStatus, zUiBundleResponse } from '@wayfare/contracts';
 import type { UiBundleNamespace, UiBundleResponse } from '@wayfare/contracts';
 import { uiBundleStatusProto } from '@wayfare/contracts/grpc';
 import type { narrationGrpc } from '@wayfare/contracts/grpc';
+import { responseProtoEnum } from '@wayfare/nest-common';
 
 /** A bundle's state; an unknown value is a narration newer than this gateway. */
 function statusOf(value: number): UiBundleResponse['status'] {
-  const parsed = uiBundleStatusProto.fromProto(value);
-  if (parsed === null) throw new Error(`narration sent an unknown bundle status: ${value}`);
+  const parsed = responseProtoEnum(uiBundleStatusProto, value, 'narration', 'bundle status');
   if (parsed === UiBundleStatus.FAILED) {
     throw new Error('narration sent a FAILED bundle, which is never served');
   }

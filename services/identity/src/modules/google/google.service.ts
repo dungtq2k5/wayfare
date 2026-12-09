@@ -39,6 +39,7 @@ import {
   isUniqueConstraintViolation,
   OutboxService,
   parseRpcRequest,
+  REDIS,
   requireAccountContext,
   requireProtoEnum,
   rpcError,
@@ -57,7 +58,6 @@ import { EmailDispatcher } from '../email/email.module';
 import { EmailService } from '../email/email.service';
 import { LegalService } from '../legal/legal.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
 import { SESSION_ACCOUNT_SELECT, SessionsService } from '../sessions/sessions.service';
 import type { OpenedSession } from '../sessions/sessions.service';
 import { TokensService } from '../tokens/tokens.service';

@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { PrismaService } from '../prisma/prisma.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DAY_MS } from '@wayfare/contracts';
 
 /** Rows one statement deletes; a run repeats until none is left. */
 export const NOTIFICATIONS_PRUNE_BATCH = 1_000;

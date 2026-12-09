@@ -7,17 +7,16 @@ import {
   SynthesisJobStatus,
   TranslationSource,
   zGeoPoint,
+  zInstant,
   zOpeningHoursRow,
   zPhotoView,
   zPlaceBoost,
+  zSha256Hex,
   zUuidV7,
 } from '@wayfare/contracts';
 import { ownerContactSchema } from '../../identity/dto/owner-contact.dto';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-
-const zInstant = z.iso.datetime({ offset: true });
-const zSha256 = z.string().regex(/^[0-9a-f]{64}$/);
 
 /** What the activation gate still waits for (rdm-spec §1.6). */
 const zGateMissing = z.enum(['en.text', 'en.audio', 'activation']);
@@ -59,7 +58,7 @@ export const adminPlaceResponseSchema = z.object({
   areaCode: z.string(),
   nameVi: z.string(),
   descriptionVi: z.string(),
-  contentHash: zSha256,
+  contentHash: zSha256Hex,
   location: zGeoPoint,
   addressVi: z.string().nullable(),
   triggerRadiusM: z.number().int(),
@@ -105,7 +104,7 @@ export const adminPlaceResponseSchema = z.object({
       thumb: zPhotoView,
       card: zPhotoView,
       full: zPhotoView,
-      originalSha256: zSha256,
+      originalSha256: zSha256Hex,
     }),
   ),
   menuItems: z.array(

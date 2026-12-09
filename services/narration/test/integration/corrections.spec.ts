@@ -4,6 +4,7 @@
 import {
   AUDIT_RECORD,
   AuditAction,
+  DAY_MS,
   LOCALIZATION_OVERRIDE_RETENTION_DAYS,
   LocalizationTargetType,
   NARRATION_LOCALIZATION_FAILED,
@@ -46,7 +47,6 @@ async function errorOf(promise: Promise<unknown>): Promise<{ code: string; detai
 const prisma = testPrisma();
 let services: ReturnType<typeof narrationServices>;
 const PLACE = localizationGrpc.LocalizationTargetType.LOCALIZATION_TARGET_TYPE_PLACE;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 beforeEach(async () => {
   await truncateAll(prisma);

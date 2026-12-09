@@ -15,8 +15,7 @@ import {
   SubscriptionStatus,
 } from './enums';
 import { MAX_PLAN_CODE_LENGTH, MAX_PLAN_NAME_LENGTH, MAX_STRIPE_ID_LENGTH } from './limits';
-
-const zInstant = z.iso.datetime({ offset: true });
+import { zInstant } from '../common/time';
 
 /** A full grant set within every platform ceiling — what a plan or an override states. */
 export const zGrantsInput = zEntitlements.refine(planWithinCeilings, {

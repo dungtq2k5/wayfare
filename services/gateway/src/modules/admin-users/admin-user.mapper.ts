@@ -10,6 +10,7 @@ import type { identityGrpc } from '@wayfare/contracts/grpc';
 import {
   fromOptionalProtoTimestamp,
   fromProtoTimestamp,
+  responseProtoEnum,
   toProtoTimestamp,
 } from '@wayfare/nest-common';
 import type {
@@ -40,27 +41,17 @@ export function toAdminUserResponseDto(
     lastLoginAt: iso(fromOptionalProtoTimestamp(user.lastLoginAt, 'lastLoginAt')),
     deletedAt: iso(fromOptionalProtoTimestamp(user.deletedAt, 'deletedAt')),
     createdAt: fromProtoTimestamp(user.createdAt, 'createdAt').toISOString(),
-    kind: known(accountKindProto, user.kind, 'kind'),
+    kind: responseProtoEnum(accountKindProto, user.kind, 'identity', 'kind'),
     ownerRegistrationStatus:
       user.ownerRegistrationStatus === undefined
         ? null
-        : known(
+        : responseProtoEnum(
             ownerRegistrationStatusProto,
             user.ownerRegistrationStatus,
+            'identity',
             'ownerRegistrationStatus',
           ),
   };
-}
-
-/** A proto enum value the gateway knows; an unknown one is an identity newer than this gateway. */
-function known<D extends string>(
-  bridge: { fromProto(value: number): D | null },
-  value: number,
-  field: string,
-): D {
-  const member = bridge.fromProto(value);
-  if (member === null) throw new Error(`identity sent an unknown ${field}: ${String(value)}`);
-  return member;
 }
 
 /** One list row: the placeholder for an erased account, the account otherwise. */
@@ -116,9 +107,10 @@ export function toAdminUserViewResponse(
       detail.ownerRegistration === undefined || detail.ownerRegistration === null
         ? null
         : {
-            status: known(
+            status: responseProtoEnum(
               ownerRegistrationStatusProto,
               detail.ownerRegistration.status,
+              'identity',
               'ownerRegistration.status',
             ),
             submittedAt: fromProtoTimestamp(

@@ -1,11 +1,7 @@
 import { trimTrailingSlashes } from '@wayfare/contracts';
-import { zLogLevel, zNodeEnv, zPort } from '@wayfare/nest-common';
+import { serviceEnvBase, zOptionalEnv } from '@wayfare/nest-common';
 import type { TypedConfigService } from '@wayfare/nest-common';
 import { z } from 'zod';
-
-/** An optional variable; the empty value `.env.example` ships counts as unset. */
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
 /** Which Stripe a deployment talks to (architecture §5): stated here, and agreeing with the key. */
 export const STRIPE_MODES = ['test', 'live'] as const;
@@ -18,22 +14,13 @@ const KEY_PREFIX: Readonly<Record<StripeMode, string>> = { test: 'rk_test_', liv
 /** billing's environment, parsed once at boot (conventions §13). */
 export const envSchema = z
   .object({
-    NODE_ENV: zNodeEnv,
-    LOG_LEVEL: zLogLevel,
-    DATABASE_URL: z.url(),
+    // The base's REDIS_URL: BullMQ (the webhook queue) and the invoice cache.
+    ...serviceEnvBase,
     NATS_URL: z.url(),
-    // BullMQ (the webhook queue) and the invoice cache.
-    REDIS_URL: z.url(),
-    GRPC_URL: z.string().min(1),
-    OPS_PORT: zPort,
-    METRICS_PORT: zPort,
     CATALOG_GRPC_URL: z.string().min(1),
     IDENTITY_GRPC_URL: z.string().min(1),
     // Checkout's success and cancel pages, the portal's return page.
     CONSOLE_URL: z.url().transform((value) => trimTrailingSlashes(value)),
-    APP_VERSION: z.string().default('0.0.0-dev'),
-    GIT_SHA: z.string().default('unknown'),
-    BUILT_AT: z.string().default('unknown'),
     STRIPE_MODE: z.preprocess(
       (value) => (value === '' || value === undefined ? 'test' : value),
       z.enum(STRIPE_MODES),
@@ -43,7 +30,7 @@ export const envSchema = z
       (value) => (value === '' || value === undefined ? 'stripe' : value),
       z.enum(['stripe', 'fake']),
     ),
-    STRIPE_SECRET_KEY: optional(z.string().min(1)),
+    STRIPE_SECRET_KEY: zOptionalEnv(z.string().min(1)),
     STRIPE_WEBHOOK_SECRET: z
       .string()
       .min(1, 'Required — run `pnpm keys:dev` locally')

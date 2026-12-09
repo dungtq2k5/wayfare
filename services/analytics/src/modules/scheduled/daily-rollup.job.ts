@@ -1,10 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { businessDayStart, nextBusinessDay } from '@wayfare/contracts';
+import { businessDayStart, dateOf, DAY_MS, nextBusinessDay } from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { PrismaService } from '../prisma/prisma.service';
 import { rebuildable, rebuildWindow } from './domain/rollup-window';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Rebuilds whole business days from A-2 into A-4 and A-6 (rdm-spec A-4, A-6) — yesterday and
@@ -33,7 +31,7 @@ export class DailyRollupJob implements ScheduledJob {
       );
     const start = businessDayStart(day);
     const end = businessDayStart(nextBusinessDay(day));
-    const date = new Date(`${day}T00:00:00Z`);
+    const date = dateOf(day);
     await this.prisma.$transaction(async (tx) => {
       await tx.placeDailyStats.deleteMany({ where: { day: date } });
       await tx.activityDailyStats.deleteMany({ where: { day: date } });

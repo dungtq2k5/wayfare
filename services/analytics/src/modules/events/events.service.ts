@@ -9,11 +9,10 @@ import {
   LEGAL_DOCUMENT_VERSIONS,
   LegalDocument,
 } from '@wayfare/contracts';
-import { rpcError } from '@wayfare/nest-common';
+import { REDIS, rpcError } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
 import type { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
 import { readEvent } from './domain/read-event';
 
 /** A consent decision as the gateway forwards it (api-endpoints-plan §7). */

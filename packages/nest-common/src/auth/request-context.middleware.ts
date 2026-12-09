@@ -1,4 +1,4 @@
-import { CLIENT_HEADER } from '@wayfare/contracts';
+import { CLIENT_HEADER, isPermissionCode } from '@wayfare/contracts';
 import type { AccountClaims, DeviceClaims } from '@wayfare/contracts';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { RequestContext, RequestOrigin } from '../context/request-context';
@@ -90,7 +90,7 @@ export function createRequestContextMiddleware(
           sessionId: claims.sid,
           // The token's own device wins; a web install's device bearer fills in when it has none.
           deviceId: claims.did ?? device?.sub ?? null,
-          permissions: claims.perms,
+          permissions: claims.perms.filter(isPermissionCode),
           ownerVerified: claims.ov,
           emailVerified: claims.ev,
           origin,

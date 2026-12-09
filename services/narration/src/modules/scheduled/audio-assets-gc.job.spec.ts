@@ -1,10 +1,9 @@
-import { AUDIO_ASSET_RETENTION_DAYS } from '@wayfare/contracts';
+import { AUDIO_ASSET_RETENTION_DAYS, daysBefore } from '@wayfare/contracts';
 import type { StorageProvider } from '@wayfare/nest-common/storage';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service';
 import { AUDIO_GC_BATCH_SIZE, AudioAssetsGcJob } from './audio-assets-gc.job';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const now = new Date('2026-11-20T00:00:00Z');
 
 function job(assets: { id: string; objectPath: string }[], failing: string[] = []) {
@@ -41,7 +40,7 @@ describe('audio garbage collection (rdm-spec N-3)', () => {
     expect(prisma.audioAsset.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          lastReferencedAt: { lt: new Date(now.getTime() - AUDIO_ASSET_RETENTION_DAYS * DAY_MS) },
+          lastReferencedAt: { lt: daysBefore(now, AUDIO_ASSET_RETENTION_DAYS) },
         },
         orderBy: [{ lastReferencedAt: 'asc' }, { id: 'asc' }],
         take: AUDIO_GC_BATCH_SIZE,

@@ -1,5 +1,10 @@
-import type { TourStatus, TranslationSource } from '@wayfare/contracts';
-import { compareStrings, zPhotoVariants } from '@wayfare/contracts';
+import {
+  compareStrings,
+  parseEnum,
+  TourStatus,
+  TranslationSource,
+  zPhotoVariants,
+} from '@wayfare/contracts';
 import { placeStatusProto, tourStatusProto, translationSourceProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { distanceMeters, TOUR_MIN_LIVE_STOPS } from '@wayfare/core';
@@ -99,7 +104,7 @@ export function toAdminTour(
     distanceM: tour.distanceM,
     cover:
       tour.coverVariants === null ? undefined : toPhotoVariantViews(tour.coverVariants, mediaBase),
-    status: tourStatusProto.toProto(tour.status as TourStatus),
+    status: tourStatusProto.toProto(parseEnum(TourStatus, tour.status)),
     inactiveByAdmin: tour.inactiveReason !== null,
     activationRequestedAt:
       tour.activationRequestedAt === null
@@ -133,7 +138,7 @@ export function toAdminTour(
         textReady: true,
         stale: row.sourceContentHash !== tour.contentHash,
         translationSource: translationSourceProto.toProto(
-          row.translationSource as TranslationSource,
+          parseEnum(TranslationSource, row.translationSource),
         ),
       })),
     activationMissing: [...missing],

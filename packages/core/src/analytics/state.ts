@@ -1,6 +1,4 @@
-import { ANALYTICS_ID_ROTATION_DAYS, RAW_EVENT_RETENTION_DAYS } from '@wayfare/contracts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { ANALYTICS_ID_ROTATION_DAYS, DAY_MS, RAW_EVENT_RETENTION_DAYS } from '@wayfare/contracts';
 
 /** How long an id is used before the next event replaces it (ADR 0042). */
 export const ANALYTICS_ID_ROTATION_MS = ANALYTICS_ID_ROTATION_DAYS * DAY_MS;

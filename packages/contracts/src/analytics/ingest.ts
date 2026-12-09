@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AnalyticsEventType, AnalyticsTrigger, AudioTier, ConsentState } from './enums';
+import { HOUR_MS, zInstant } from '../common/time';
 
 /** A heatmap cell with fewer devices is never written (rdm-spec A-3): at low counts it's a person. */
 export const HEATMAP_MIN_DEVICES = 5;
@@ -24,8 +25,6 @@ export const ANALYTICS_RANGE_MAX_DAYS = 93;
 
 /** The most finished hours one runtime-activity read covers: a week (api-endpoints-plan §7). */
 export const RUNTIME_HOURS_MAX = 168;
-
-const HOUR_MS = 60 * 60 * 1000;
 
 /** The start of the UTC hour an instant falls in. */
 export const hourStart = (instant: Date): Date =>
@@ -127,7 +126,7 @@ export const zAnalyticsEvent = z
     id: z.uuid(),
     sessionId: z.uuid(),
     type: z.enum(AnalyticsEventType),
-    occurredAt: z.iso.datetime({ offset: true }),
+    occurredAt: zInstant,
     placeId: z.uuid().optional(),
     lang: z.string().min(2).max(16).optional(),
     trigger: z.enum(AnalyticsTrigger).optional(),

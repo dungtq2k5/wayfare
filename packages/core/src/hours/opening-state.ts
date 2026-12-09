@@ -1,3 +1,4 @@
+import { DAY_MS, MINUTE_MS } from '@wayfare/contracts';
 /**
  * Whether a Place is open, from its opening-hours rows (rdm-spec C-16), in the business time zone.
  * Pure: it takes the instant as an argument and never reads the phone's zone, so a tourist's
@@ -14,8 +15,6 @@ export const BUSINESS_UTC_OFFSET_MS = 7 * 3_600_000;
 /** "Closes soon" starts this many minutes before closing. */
 export const CLOSES_SOON_MINUTES = 60;
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 86_400_000;
 const DAY_MINUTES = 1_440;
 /** How far ahead to look for the next opening, in days. */
 const LOOKAHEAD_DAYS = 8;

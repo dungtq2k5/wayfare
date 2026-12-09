@@ -1,5 +1,6 @@
-import type {
+import {
   LocalizationTargetType,
+  parseEnum,
   SynthesisFailureReason,
   SynthesisJobStatus,
   SynthesisStage,
@@ -74,14 +75,16 @@ const instant = (value: Date | null) => (value === null ? undefined : toProtoTim
 export function toSynthesisJob(row: JobRow): narrationGrpc.SynthesisJob {
   return {
     id: row.id,
-    targetType: localizationTargetTypeProto.toProto(row.targetType as LocalizationTargetType),
+    targetType: localizationTargetTypeProto.toProto(
+      parseEnum(LocalizationTargetType, row.targetType),
+    ),
     targetId: optional(row.targetId),
-    trigger: synthesisTriggerProto.toProto(row.trigger as SynthesisTrigger),
+    trigger: synthesisTriggerProto.toProto(parseEnum(SynthesisTrigger, row.trigger)),
     sourceContentHash: row.sourceContentHash,
     requestedLangs: row.requestedLangs,
     includeAudio: row.includeAudio,
     priority: row.priority,
-    status: synthesisJobStatusProto.toProto(row.status as SynthesisJobStatus),
+    status: synthesisJobStatusProto.toProto(parseEnum(SynthesisJobStatus, row.status)),
     totalTasks: row.totalTasks,
     completedTasks: row.completedTasks,
     failedTasks: row.failedTasks,
@@ -99,8 +102,8 @@ export function toSynthesisTask(row: TaskRow): narrationGrpc.SynthesisTask {
   return {
     id: row.id,
     lang: row.lang,
-    stage: synthesisStageProto.toProto(row.stage as SynthesisStage),
-    status: synthesisTaskStatusProto.toProto(row.status as SynthesisTaskStatus),
+    stage: synthesisStageProto.toProto(parseEnum(SynthesisStage, row.stage)),
+    status: synthesisTaskStatusProto.toProto(parseEnum(SynthesisTaskStatus, row.status)),
     attempts: row.attempts,
     translationProvider: optional(row.translationProvider),
     speechProvider: optional(row.speechProvider),
@@ -111,7 +114,7 @@ export function toSynthesisTask(row: TaskRow): narrationGrpc.SynthesisTask {
     failureReason:
       row.failureReason === null
         ? undefined
-        : synthesisFailureReasonProto.toProto(row.failureReason as SynthesisFailureReason),
+        : synthesisFailureReasonProto.toProto(parseEnum(SynthesisFailureReason, row.failureReason)),
     providerWaits: row.providerWaits,
     nextAttemptAt: instant(row.nextAttemptAt),
     providerDownSince: instant(row.providerDownSince),

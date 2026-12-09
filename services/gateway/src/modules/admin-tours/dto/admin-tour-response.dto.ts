@@ -3,13 +3,12 @@ import {
   TourStatus,
   TranslationSource,
   zGeoPoint,
+  zInstant,
   zPhotoView,
   zUuidV7,
 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-
-const zInstant = z.iso.datetime({ offset: true });
 
 /** What a tour's gate still waits for: its English text and the request (rdm-spec C-8). */
 const zTourGateMissing = z.enum(['en.text', 'activation']);

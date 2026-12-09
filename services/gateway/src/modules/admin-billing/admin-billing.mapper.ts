@@ -12,15 +12,13 @@ import {
   subscriptionStatusProto,
 } from '@wayfare/contracts/grpc';
 import type { billingGrpc } from '@wayfare/contracts/grpc';
-import { fromOptionalProtoTimestamp, fromProtoTimestamp } from '@wayfare/nest-common';
+import {
+  fromOptionalProtoTimestamp,
+  fromProtoTimestamp,
+  responseProtoEnum,
+} from '@wayfare/nest-common';
 import { toAccountBoost, toEntitlements } from '../billing/billing.mapper';
 import type { OwnerOf } from '../people-names/people-names.service';
-
-/** An enum this build cannot read is a server fault, never a client's. */
-function known<T>(value: T | null, what: string): T {
-  if (value === null) throw new Error(`billing sent an unknown ${what}`);
-  return value;
-}
 
 /** An account row, its owner named; an absent optional becomes `null` (conventions §6.3). */
 export function toBillingAccountSummary(
@@ -33,8 +31,10 @@ export function toBillingAccountSummary(
     ownerUserId: account.ownerUserId,
     owner: ownerOf(account.ownerUserId),
     planCode: account.planCode,
-    subscriptionStatus: known(
-      subscriptionStatusProto.fromProto(account.subscriptionStatus),
+    subscriptionStatus: responseProtoEnum(
+      subscriptionStatusProto,
+      account.subscriptionStatus,
+      'billing',
       'subscription status',
     ),
     pinned: account.pinned,
@@ -57,12 +57,12 @@ export function toBillingEvent(
   return {
     id: event.id,
     stripeEventId: event.stripeEventId,
-    endpoint: known(stripeEndpointProto.fromProto(event.endpoint), 'endpoint'),
+    endpoint: responseProtoEnum(stripeEndpointProto, event.endpoint, 'billing', 'endpoint'),
     livemode: event.livemode,
     eventType: event.eventType,
     stripeCreatedAt: fromProtoTimestamp(event.stripeCreatedAt, 'stripeCreatedAt').toISOString(),
     billingAccountId: event.billingAccountId ?? null,
-    status: known(billingEventStatusProto.fromProto(event.status), 'event status'),
+    status: responseProtoEnum(billingEventStatusProto, event.status, 'billing', 'event status'),
     errorLog: event.errorLog ?? null,
     receivedAt: fromProtoTimestamp(event.receivedAt, 'receivedAt').toISOString(),
     processedAt:
@@ -95,8 +95,10 @@ export function toBillingAccountDetail(
               amountMinor: price.amountMinor,
               currency: parseEnum(CurrencyCode, price.currency),
             },
-            billingInterval: known(
-              billingIntervalProto.fromProto(price.billingInterval),
+            billingInterval: responseProtoEnum(
+              billingIntervalProto,
+              price.billingInterval,
+              'billing',
               'billing interval',
             ),
           },

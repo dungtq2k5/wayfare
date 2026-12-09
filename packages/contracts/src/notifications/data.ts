@@ -7,10 +7,9 @@ import { zUuidV7 } from '../common/ids';
 import { zLanguage } from '../common/languages';
 import type { LimitDimension } from '../entitlements/ceilings';
 import { NotificationType } from './types';
+import { zInstant } from '../common/time';
 
 /** An instant on the wire. */
-const zInstant = z.iso.datetime({ offset: true });
-
 /** A reviewer's note, shown to the applicant. */
 export const zDecisionNote = z.string().min(1).max(MAX_DECISION_NOTE_LENGTH);
 

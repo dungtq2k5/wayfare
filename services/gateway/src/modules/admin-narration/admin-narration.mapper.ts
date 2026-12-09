@@ -1,5 +1,4 @@
 import type {
-  ProtoEnumBridge,
   ProviderHealth,
   SynthesisJobDetail,
   SynthesisJobSummary,
@@ -15,18 +14,12 @@ import {
 } from '@wayfare/contracts/grpc';
 import { servedLanguage } from '@wayfare/contracts';
 import type { narrationGrpc } from '@wayfare/contracts/grpc';
-import { fromOptionalProtoTimestamp, fromProtoTimestamp } from '@wayfare/nest-common';
+import {
+  fromOptionalProtoTimestamp,
+  fromProtoTimestamp,
+  responseProtoEnum,
+} from '@wayfare/nest-common';
 import type { ListJobsQueryDto } from './dto/admin-narration.dto';
-
-function known<D extends string>(
-  bridge: ProtoEnumBridge<D, number>,
-  value: number | undefined,
-  field: string,
-): D {
-  const member = bridge.fromProto(value);
-  if (member === null) throw new Error(`narration sent an unknown ${field}: ${String(value)}`);
-  return member;
-}
 
 const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 
@@ -37,14 +30,19 @@ export function toSynthesisJobSummary(
   if (job === undefined || job === null) throw new Error('narration answered without a job');
   return {
     id: job.id,
-    targetType: known(localizationTargetTypeProto, job.targetType, 'targetType'),
+    targetType: responseProtoEnum(
+      localizationTargetTypeProto,
+      job.targetType,
+      'narration',
+      'targetType',
+    ),
     targetId: job.targetId ?? null,
-    trigger: known(synthesisTriggerProto, job.trigger, 'trigger'),
+    trigger: responseProtoEnum(synthesisTriggerProto, job.trigger, 'narration', 'trigger'),
     sourceContentHash: job.sourceContentHash,
     requestedLangs: job.requestedLangs,
     includeAudio: job.includeAudio,
     priority: job.priority,
-    status: known(synthesisJobStatusProto, job.status, 'status'),
+    status: responseProtoEnum(synthesisJobStatusProto, job.status, 'narration', 'status'),
     totalTasks: job.totalTasks,
     completedTasks: job.completedTasks,
     failedTasks: job.failedTasks,
@@ -64,8 +62,8 @@ export function toSynthesisJobDetail(response: narrationGrpc.GetJobResponse): Sy
     tasks: response.tasks.map((task) => ({
       id: task.id,
       lang: servedLanguage(task.lang, `synthesis task ${task.id}`),
-      stage: known(synthesisStageProto, task.stage, 'stage'),
-      status: known(synthesisTaskStatusProto, task.status, 'task status'),
+      stage: responseProtoEnum(synthesisStageProto, task.stage, 'narration', 'stage'),
+      status: responseProtoEnum(synthesisTaskStatusProto, task.status, 'narration', 'task status'),
       attempts: task.attempts,
       translationProvider: task.translationProvider ?? null,
       speechProvider: task.speechProvider ?? null,
@@ -76,7 +74,12 @@ export function toSynthesisJobDetail(response: narrationGrpc.GetJobResponse): Sy
       failureReason:
         task.failureReason === undefined
           ? null
-          : known(synthesisFailureReasonProto, task.failureReason, 'failure reason'),
+          : responseProtoEnum(
+              synthesisFailureReasonProto,
+              task.failureReason,
+              'narration',
+              'failure reason',
+            ),
       providerWaits: task.providerWaits,
       nextAttemptAt: iso(fromOptionalProtoTimestamp(task.nextAttemptAt, 'nextAttemptAt')),
       providerDownSince: iso(

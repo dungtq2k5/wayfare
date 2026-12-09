@@ -1,13 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { PENDING_UPLOAD_TTL_DAYS } from '@wayfare/contracts';
+import { daysBefore, PENDING_UPLOAD_TTL_DAYS } from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { STORAGE_PROVIDER } from '@wayfare/nest-common/storage';
 import type { StorageProvider } from '@wayfare/nest-common/storage';
 import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { originalPath, variantPath } from '../uploads/uploads.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Whether a `PENDING` submission names upload `u` (rdm-spec C-12). */
 const heldBySubmission = Prisma.sql`EXISTS (
@@ -42,7 +40,7 @@ export class PendingUploadsReapJob implements ScheduledJob {
   ) {}
 
   async run(now: Date = new Date()): Promise<ReapResult> {
-    const unusedBefore = new Date(now.getTime() - PENDING_UPLOAD_TTL_DAYS * DAY_MS);
+    const unusedBefore = daysBefore(now, PENDING_UPLOAD_TTL_DAYS);
     // An upload a pending submission names is kept whatever its age: approval consumes it.
     const due = await this.prisma.$queryRaw<{ id: string; confirmedAt: Date | null }[]>`
       SELECT u.id, u.confirmed_at AS "confirmedAt"
@@ -74,7 +72,7 @@ export class PendingUploadsReapJob implements ScheduledJob {
     }
 
     const recent = await this.prisma.pendingUpload.findMany({
-      where: { confirmedAt: { gte: new Date(now.getTime() - DAY_MS), lte: now } },
+      where: { confirmedAt: { gte: daysBefore(now, 1), lte: now } },
       select: { id: true },
       take: REAP_BATCH_SIZE,
     });

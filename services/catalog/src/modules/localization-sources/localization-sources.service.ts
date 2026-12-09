@@ -15,6 +15,8 @@ import {
   TranslationSource,
   zCursorQuery,
   zLanguage,
+  zLatitude,
+  zLongitude,
   zUuidV7,
 } from '@wayfare/contracts';
 import {
@@ -76,8 +78,8 @@ const ownerField = z.object({ ownerUserId: zUuidV7 });
 /** `ListNarrationCandidates`: a point, how far around it, and how many (api-endpoints-plan §4.1). */
 const candidateFields = z
   .object({
-    lat: z.number().min(-90).max(90),
-    lng: z.number().min(-180).max(180),
+    lat: zLatitude,
+    lng: zLongitude,
     radiusM: z.number().int().min(1).max(HOTSET_RADIUS_M),
     limit: z.number().int().min(1).max(HOTSET_MAX_PLACES),
     lang: zLanguage,
@@ -140,7 +142,7 @@ export class LocalizationSourcesService {
       if (tour === null) return { notFound: {} };
       return {
         tour: {
-          status: tourStatusProto.toProto(tour.status as TourStatus),
+          status: tourStatusProto.toProto(parseEnum(TourStatus, tour.status)),
           deleted: tour.deletedAt !== null,
           contentHash: tour.contentHash,
           titleVi: tour.titleVi,
@@ -149,7 +151,7 @@ export class LocalizationSourcesService {
             lang: row.lang,
             sourceContentHash: row.sourceContentHash,
             translationSource: translationSourceProto.toProto(
-              row.translationSource as TranslationSource,
+              parseEnum(TranslationSource, row.translationSource),
             ),
             title: row.title,
             description: row.description,

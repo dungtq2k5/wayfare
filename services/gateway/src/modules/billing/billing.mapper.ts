@@ -18,13 +18,11 @@ import {
   subscriptionStatusProto,
 } from '@wayfare/contracts/grpc';
 import type { billingGrpc } from '@wayfare/contracts/grpc';
-import { fromOptionalProtoTimestamp, fromProtoTimestamp } from '@wayfare/nest-common';
-
-/** An enum this build cannot read is a server fault, never a client's. */
-function known<T>(value: T | null, what: string): T {
-  if (value === null) throw new Error(`billing sent an unknown ${what}`);
-  return value;
-}
+import {
+  fromOptionalProtoTimestamp,
+  fromProtoTimestamp,
+  responseProtoEnum,
+} from '@wayfare/nest-common';
 
 /** A grant set; an absent optional becomes `null` (conventions §6.3). */
 export function toEntitlements(grants: billingGrpc.Entitlements | undefined): Entitlements {
@@ -32,15 +30,22 @@ export function toEntitlements(grants: billingGrpc.Entitlements | undefined): En
   return {
     maxPlaces: grants.maxPlaces,
     autoNarration: grants.autoNarration,
-    narrationLanguageScope: known(
-      narrationLanguageScopeProto.fromProto(grants.narrationLanguageScope),
+    narrationLanguageScope: responseProtoEnum(
+      narrationLanguageScopeProto,
+      grants.narrationLanguageScope,
+      'billing',
       'narration scope',
     ),
     maxPhotosPerPlace: grants.maxPhotosPerPlace,
     maxMenuItemsPerPlace: grants.maxMenuItemsPerPlace,
     discoveryBoostSlots: grants.discoveryBoostSlots,
     aiCreditsPerDay: grants.aiCreditsPerDay,
-    analyticsLevel: known(analyticsLevelProto.fromProto(grants.analyticsLevel), 'analytics level'),
+    analyticsLevel: responseProtoEnum(
+      analyticsLevelProto,
+      grants.analyticsLevel,
+      'billing',
+      'analytics level',
+    ),
     canSellVouchers: grants.canSellVouchers,
     voucherCommissionBps: grants.voucherCommissionBps ?? null,
   };
@@ -51,7 +56,12 @@ export function toPlanPrice(price: billingGrpc.PlanPrice): PlanPrice {
   return {
     id: price.id,
     stripePriceId: price.stripePriceId,
-    billingInterval: known(billingIntervalProto.fromProto(price.billingInterval), 'interval'),
+    billingInterval: responseProtoEnum(
+      billingIntervalProto,
+      price.billingInterval,
+      'billing',
+      'interval',
+    ),
     amount: { amountMinor: price.amountMinor, currency: parseEnum(CurrencyCode, price.currency) },
     isActive: price.isActive,
     createdAt: fromProtoTimestamp(price.createdAt, 'createdAt').toISOString(),
@@ -78,8 +88,10 @@ export function toBillingOverview(overview: billingGrpc.GetOverviewResponse): Bi
     plan: { id: overview.plan.id, code: overview.plan.code, name: overview.plan.name },
     price:
       overview.price === undefined || overview.price === null ? null : toPlanPrice(overview.price),
-    subscriptionStatus: known(
-      subscriptionStatusProto.fromProto(overview.subscriptionStatus),
+    subscriptionStatus: responseProtoEnum(
+      subscriptionStatusProto,
+      overview.subscriptionStatus,
+      'billing',
       'subscription status',
     ),
     currentPeriodEnd:
@@ -113,8 +125,10 @@ export function toInvoice(invoice: billingGrpc.Invoice): Invoice {
 export function toBillingSummary(summary: billingGrpc.GetBillingSummaryResponse): BillingSummary {
   return {
     planCode: summary.planCode,
-    subscriptionStatus: known(
-      subscriptionStatusProto.fromProto(summary.subscriptionStatus),
+    subscriptionStatus: responseProtoEnum(
+      subscriptionStatusProto,
+      summary.subscriptionStatus,
+      'billing',
       'subscription status',
     ),
     dunningSince:

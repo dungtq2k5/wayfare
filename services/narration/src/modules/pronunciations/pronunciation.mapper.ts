@@ -1,4 +1,4 @@
-import type { ReplacementType } from '@wayfare/contracts';
+import { parseEnum, ReplacementType } from '@wayfare/contracts';
 import { replacementTypeProto } from '@wayfare/contracts/grpc';
 import type { narrationGrpc } from '@wayfare/contracts/grpc';
 import { toProtoTimestamp } from '@wayfare/nest-common';
@@ -13,7 +13,7 @@ export function toPronunciationEntry(row: PronunciationRow): narrationGrpc.Pronu
     id: row.id,
     term: row.term,
     targetLang: row.targetLang ?? undefined,
-    replacementType: replacementTypeProto.toProto(row.replacementType as ReplacementType),
+    replacementType: replacementTypeProto.toProto(parseEnum(ReplacementType, row.replacementType)),
     replacement: row.replacement,
     alphabet: row.alphabet ?? undefined,
     note: row.note ?? undefined,

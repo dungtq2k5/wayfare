@@ -11,6 +11,8 @@ import {
   NatsClient,
   OpsModule,
   packageRoot,
+  RedisLifecycle,
+  RedisModule,
 } from '@wayfare/nest-common';
 import { envSchema } from './config/env.schema';
 import type { BillingConfig } from './config/env.schema';
@@ -32,7 +34,6 @@ import { PlaceStatusModule } from './modules/place-status/place-status.module';
 import { PlansModule } from './modules/plans/plans.module';
 import { PrismaModule } from './modules/prisma/prisma.module';
 import { PrismaService } from './modules/prisma/prisma.service';
-import { RedisLifecycle, RedisModule } from './modules/redis/redis.module';
 import { BillingAccountsReconcileJob } from './modules/scheduled/billing-accounts-reconcile.job';
 import { BillingEventsPruneJob } from './modules/scheduled/billing-events-prune.job';
 import { BillingWebhooksRecoverJob } from './modules/scheduled/billing-webhooks-recover.job';
@@ -69,7 +70,8 @@ export class AppModule {
         createLoggerModuleAsync(),
         PrismaModule,
         OutboxModule,
-        RedisModule,
+        // Redis: the invoice cache (api-endpoints-plan §5.1).
+        RedisModule.forService('billing'),
         PaymentsModule,
         CatalogModule,
         IdentityModule,

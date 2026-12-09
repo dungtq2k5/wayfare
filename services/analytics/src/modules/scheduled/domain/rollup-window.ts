@@ -1,6 +1,9 @@
-import { businessDay, businessDayStart, RAW_EVENT_RETENTION_DAYS } from '@wayfare/contracts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import {
+  businessDay,
+  businessDayStart,
+  DAY_MS,
+  RAW_EVENT_RETENTION_DAYS,
+} from '@wayfare/contracts';
 
 /** How many days before yesterday the nightly rebuild also covers: a phone uploads a week late. */
 export const REBUILD_EXTRA_DAYS = 7;

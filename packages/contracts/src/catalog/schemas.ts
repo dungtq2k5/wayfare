@@ -46,12 +46,13 @@ export type ObjectMode = 'strict' | 'strip';
 export const objectOf = <T extends z.ZodRawShape>(mode: ObjectMode, shape: T) =>
   mode === 'strict' ? z.strictObject(shape) : z.object(shape);
 
+/** A WGS 84 latitude and longitude, in degrees: the fields of every point on the wire. */
+export const zLatitude = z.number().min(-90).max(90);
+export const zLongitude = z.number().min(-180).max(180);
+
 /** A WGS 84 point, in the given mode. */
 export const geoPointSchema = (mode: ObjectMode) =>
-  objectOf(mode, {
-    lat: z.number().min(-90).max(90),
-    lng: z.number().min(-180).max(180),
-  });
+  objectOf(mode, { lat: zLatitude, lng: zLongitude });
 
 /** A WGS 84 point (rdm-spec §2.6). Longitude comes second here and first in SQL. */
 export const zGeoPoint = geoPointSchema('strict');

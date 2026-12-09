@@ -5,13 +5,12 @@ import {
   EmailTemplate,
   OwnerRegistrationStatus,
   SessionClient,
+  zInstant,
   zUserBilling,
   zUuidV7,
 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-
-const zInstant = z.iso.datetime({ offset: true });
 
 /** A role as an account's row shows it. */
 export const adminUserRoleResponseSchema = z.object({

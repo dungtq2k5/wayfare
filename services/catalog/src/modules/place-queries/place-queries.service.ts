@@ -10,6 +10,8 @@ import {
   NEARBY_LIMIT_MAX,
   PlaceStatus,
   zCategoryCode,
+  zLatitude,
+  zLongitude,
   zPublicCode,
   zRequestedLanguage,
   zUuidV7,
@@ -62,8 +64,8 @@ export const zSince = z.string().transform((value, ctx) => {
 const syncFields = z.object({ areaId: zUuidV7, lang: zRequestedLanguage, since: zSince });
 
 const nearbyFields = z.object({
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
+  lat: zLatitude,
+  lng: zLongitude,
   radiusM: z.number().int().min(1).max(MAX_NEARBY_RADIUS_M),
   lang: zRequestedLanguage,
   categoryCode: zCategoryCode.optional(),

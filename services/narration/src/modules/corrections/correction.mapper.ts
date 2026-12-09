@@ -1,5 +1,10 @@
-import { servedLanguage } from '@wayfare/contracts';
-import type { LocalizationTargetType, OverrideStatus, Correction } from '@wayfare/contracts';
+import {
+  LocalizationTargetType,
+  OverrideStatus,
+  parseEnum,
+  servedLanguage,
+} from '@wayfare/contracts';
+import type { Correction } from '@wayfare/contracts';
 import { localizationTargetTypeProto, overrideStatusProto } from '@wayfare/contracts/grpc';
 import type { narrationGrpc } from '@wayfare/contracts/grpc';
 import { toProtoTimestamp } from '@wayfare/nest-common';
@@ -52,13 +57,13 @@ export function fromOverrideColumnsRow(row: OverrideColumnsRow): OverrideRow {
 export function toCorrection(row: OverrideRow, currentHash: string): Correction {
   return {
     id: row.id,
-    targetType: row.targetType as LocalizationTargetType,
+    targetType: parseEnum(LocalizationTargetType, row.targetType),
     targetId: row.targetId,
     lang: servedLanguage(row.lang, `correction ${row.id}`),
     sourceContentHash: row.sourceContentHash,
     name: row.name,
     description: row.description,
-    status: row.status as OverrideStatus,
+    status: parseEnum(OverrideStatus, row.status),
     supersededByHash: row.sourceContentHash !== currentHash,
     editedById: row.editedById,
     updatedAt: row.updatedAt.toISOString(),
