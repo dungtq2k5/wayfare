@@ -15,6 +15,7 @@ export * from './errors/poison-message';
 export * from './errors/rpc-error';
 export * from './grpc/base-grpc.client';
 export * from './grpc/caller-context';
+export * from './grpc/grpc-client';
 export * from './grpc/grpc-health.controller';
 export * from './grpc/grpc-service-caller';
 export * from './grpc/page-meta';
