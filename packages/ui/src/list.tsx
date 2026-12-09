@@ -71,23 +71,9 @@ export function DataList<T>({
     rowEnd === undefined
       ? columns
       : [...columns, { key: ROW_END, label: rowEnd.label, hiddenLabel: true, className: 'w-px' }];
-  const scroller = useOverflowing();
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <div
-        ref={scroller.ref}
-        className="hidden overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:block"
-        // Only while it scrolls: a labelled box a keyboard can reach and scroll; a table that fits
-        // costs no tab stop. A group, not a region: a page's section often carries the list's
-        // name already, and two landmarks of one name are one too many (axe landmark-unique).
-        {...(scroller.overflowing
-          ? {
-              role: 'group',
-              'aria-label': caption,
-              tabIndex: 0, // NOSONAR: S6845, a labelled box that scrolls on its own must be reachable by keyboard (axe scrollable-region-focusable)
-            }
-          : {})}
-      >
+      <ScrollBox label={caption} className="hidden md:block">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-muted">
@@ -125,7 +111,7 @@ export function DataList<T>({
                 ))}
           </tbody>
         </table>
-      </div>
+      </ScrollBox>
       <ul className="flex flex-col divide-y divide-border md:hidden" aria-label={caption}>
         {rows === undefined
           ? Array.from({ length: 3 }, (_, index) => (
@@ -149,6 +135,42 @@ export function DataList<T>({
 }
 
 const ROW_END = '__rowEnd';
+
+/**
+ * A box that scrolls sideways when its content is wider than it: a table that doesn't fit. Only
+ * while it scrolls is it a labelled box a keyboard can reach and scroll; one that fits costs no tab
+ * stop. A group, not a region: a page's section often carries the name already, and two landmarks
+ * of one name are one too many (axe landmark-unique).
+ */
+export function ScrollBox({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const scroller = useOverflowing();
+  return (
+    <div
+      ref={scroller.ref}
+      className={cn(
+        'overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+        className,
+      )}
+      {...(scroller.overflowing
+        ? {
+            role: 'group',
+            'aria-label': label,
+            tabIndex: 0, // NOSONAR: S6845, a labelled box that scrolls on its own must be reachable by keyboard (axe scrollable-region-focusable)
+          }
+        : {})}
+    >
+      {children}
+    </div>
+  );
+}
 
 /** Whether a box's content is wider than the box, kept current as either changes size. */
 function useOverflowing() {

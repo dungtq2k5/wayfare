@@ -3,14 +3,94 @@ import { notFound } from 'next/navigation';
 import { formatDate } from '../places/format';
 import { languageName } from '../i18n/language-name';
 import { requestLanguage, serverTranslator } from '../i18n/server';
+import { ScrollBox } from '@wayfare/ui/list';
 import { legalText } from './legal';
-import type { LegalPage } from './legal';
+import type { LegalBlock, LegalItem, LegalPage, LegalSpan } from './legal';
 
 const TITLES = {
   privacy: 'legal.privacy',
   terms: 'legal.terms',
   'owner-agreement': 'legal.ownerAgreement',
 } as const;
+
+/** A line's runs: bold and italic as elements, never as HTML from the string. */
+function Spans({ spans }: { spans: readonly LegalSpan[] }) {
+  return spans.map((span, index) =>
+    span.strong === true ? (
+      <strong key={index} className="font-semibold">
+        {span.text}
+      </strong>
+    ) : span.em === true ? (
+      <em key={index}>{span.text}</em>
+    ) : (
+      span.text
+    ),
+  );
+}
+
+function Items({ items, nested = false }: { items: readonly LegalItem[]; nested?: boolean }) {
+  return (
+    <ul
+      className={
+        nested ? 'mt-1 flex list-disc flex-col gap-1 pl-5' : 'flex list-disc flex-col gap-2 pl-5'
+      }
+    >
+      {items.map((item, index) => (
+        <li key={index}>
+          <Spans spans={item.spans} />
+          {item.items.length === 0 ? null : <Items items={item.items} nested />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Block({ block }: { block: LegalBlock }) {
+  switch (block.kind) {
+    case 'heading':
+      return <h2 className="pt-2 text-lg font-semibold text-foreground">{block.text}</h2>;
+    case 'paragraph':
+      return (
+        <p className="text-base text-foreground">
+          <Spans spans={block.spans} />
+        </p>
+      );
+    case 'list':
+      return (
+        <div className="text-base text-foreground">
+          <Items items={block.items} />
+        </div>
+      );
+    case 'table':
+      // A wide table scrolls in its own box; the page never scrolls sideways (WG1 at 360).
+      return (
+        <ScrollBox label={block.label} className="rounded-md border border-border">
+          <table className="w-full text-left text-sm text-foreground">
+            <thead className="bg-muted">
+              <tr>
+                {block.head.map((cell, index) => (
+                  <th key={index} scope="col" className="px-3 py-2 align-top font-medium">
+                    <Spans spans={cell} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {block.rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {row.map((cell, index) => (
+                    <td key={index} className="min-w-32 px-3 py-2 align-top">
+                      <Spans spans={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollBox>
+      );
+  }
+}
 
 /**
  * A legal page (WG1): an eyebrow, the title, the version and its date, the text at a 680 px
@@ -45,21 +125,9 @@ export async function LegalPageView({
         </p>
       )}
       <div lang={text.lang} className="flex flex-col gap-4">
-        {text.blocks.map((block, index) =>
-          block.kind === 'heading' ? (
-            <h2 key={index} className="pt-2 text-lg font-semibold text-foreground">
-              {block.text}
-            </h2>
-          ) : block.kind === 'note' ? (
-            <p key={index} className="text-xs text-muted-foreground">
-              {block.text}
-            </p>
-          ) : (
-            <p key={index} className="text-base text-foreground">
-              {block.text}
-            </p>
-          ),
-        )}
+        {text.blocks.map((block, index) => (
+          <Block key={index} block={block} />
+        ))}
       </div>
     </article>
   );
