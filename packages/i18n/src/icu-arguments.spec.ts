@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 // The check that keeps "You have  places" out of production (rdm-spec N-6).
 import { describe, expect, it } from 'vitest';
 import { icuArguments, icuArgumentTypes, sameIcuArguments } from './icu-arguments';
+import { committedLocales } from './client';
 import { bundleSourceHash, readUiBundle, sourceHashOf, UI_NAMESPACES } from './locales';
 
 describe('icuArgumentTypes', () => {
@@ -94,6 +95,20 @@ describe('the shipped UI bundles', () => {
       expect(sameIcuArguments(message, vi[key]!), key).toBe(true);
     }
   });
+
+  it.each(UI_NAMESPACES)(
+    '%s: no plural branch is `one` in a locale that never puts 1 in `one`',
+    (ns) => {
+      // Vietnamese, Japanese, Chinese and Korean read 1 as `other`: their `one {…}` never matches,
+      // so "exactly one" is written `=1 {…}` there (a band-1 price once read as the top band).
+      for (const locale of committedLocales(ns)) {
+        if (new Intl.PluralRules(locale).select(1) === 'one') continue;
+        for (const [key, message] of Object.entries(readUiBundle(locale, ns))) {
+          expect(/(^|[\s{}])one\s*\{/.test(message), `${locale}/${ns} ${key}`).toBe(false);
+        }
+      }
+    },
+  );
 
   it('hashes the English source, and only the English source', () => {
     const hash = bundleSourceHash('tourist');

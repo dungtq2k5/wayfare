@@ -111,7 +111,7 @@
   "place.photoCount": "{n} / {total}",
   "place.previousPhoto": "Ảnh trước",
   "place.nextPhoto": "Ảnh sau",
-  "place.priceRange": "{band, plural, one {₫ · dưới 50.000 ₫} =2 {₫₫ · 50.000–150.000 ₫} =3 {₫₫₫ · 150.000–500.000 ₫} other {₫₫₫₫ · trên 500.000 ₫}}",
+  "place.priceRange": "{band, plural, =1 {₫ · dưới 50.000 ₫} =2 {₫₫ · 50.000–150.000 ₫} =3 {₫₫₫ · 150.000–500.000 ₫} other {₫₫₫₫ · trên 500.000 ₫}}",
   "place.shownAs": "Hiển thị bằng {language}, như cơ sở đã viết — bản {page} đang được viết.",
   "place.shownAsSource": "Hiển thị bằng {language}, như bản gốc — bản {page} đang được viết.",
   "place.voiceOffer": "Hoặc để trình duyệt đọc to bằng {language} — giọng của trình duyệt, kém tự nhiên hơn.",
