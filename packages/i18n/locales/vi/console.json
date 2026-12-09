@@ -327,7 +327,7 @@
   "wait.DRAFT": "Chưa yêu cầu kích hoạt",
   "wait.ADMIN": "Quản trị viên đã ẩn",
   "wait.OWNER": "Chủ cơ sở đã ẩn",
-  "wait.ENTITLEMENT": "Vượt giới hạn của gói",
+  "wait.ENTITLEMENT_LIMIT": "Vượt giới hạn của gói",
   "places.deleted": "Đã xóa",
   "places.deletedWhen": "Đã xóa {when}",
   "places.restore": "Khôi phục",

@@ -327,7 +327,7 @@
   "wait.DRAFT": "Not requested yet",
   "wait.ADMIN": "Hidden by an admin",
   "wait.OWNER": "Hidden by its owner",
-  "wait.ENTITLEMENT": "Over its plan's limit",
+  "wait.ENTITLEMENT_LIMIT": "Over its plan's limit",
   "places.deleted": "Deleted",
   "places.deletedWhen": "Deleted {when}",
   "places.restore": "Restore",

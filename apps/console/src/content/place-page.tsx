@@ -36,7 +36,6 @@ import { RegenerateDialog } from './regenerate-dialog';
 import { narrationRows } from './narration-section';
 import { useAreas, useNames } from './reference';
 import { printedCode, radiusComparison, statusTone, waitKey } from './words';
-import type { InactiveReason } from './words';
 import { formatDate, formatPhone } from '../i18n/format';
 
 /** The map style for the page's theme: the pack's dark one in dark, when it has one. */
@@ -122,7 +121,7 @@ export function PlacePage({ initial }: { initial: PlaceDetail }) {
   const deleted = data.deletedAt !== null;
   const radius = draftRadius ?? data.triggerRadiusM;
   // A Place that waits says why (round 34 §2).
-  const wait = waitKey(status, data.inactiveReason as InactiveReason | null);
+  const wait = waitKey(status, data.inactiveReason);
   // X2: a Place processing too long with nothing making its audio says so at the top.
   const stuckList = useStuck();
   const stuck =

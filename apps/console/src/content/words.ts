@@ -1,8 +1,8 @@
+import type { PlaceInactiveReason } from '@wayfare/contracts';
 import type { StatusTone } from '@wayfare/ui/surfaces';
 
 /** A Place's lifecycle, as the API names it. */
 export type PlaceStatus = 'DRAFT' | 'PROCESSING' | 'ACTIVE' | 'INACTIVE';
-export type InactiveReason = 'ADMIN' | 'OWNER' | 'ENTITLEMENT';
 export type PlaceKind = 'EDITORIAL' | 'VENUE';
 
 const STATUS_TONES = {
@@ -21,7 +21,7 @@ export const statusTone = (status: PlaceStatus): StatusTone => STATUS_TONES[stat
  */
 export function waitKey(
   status: PlaceStatus,
-  reason: InactiveReason | null,
+  reason: `${PlaceInactiveReason}` | null,
 ): `wait.${string}` | null {
   if (status === 'PROCESSING') return 'wait.PROCESSING';
   if (status === 'DRAFT') return 'wait.DRAFT';

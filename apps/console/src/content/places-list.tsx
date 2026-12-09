@@ -39,7 +39,7 @@ import { filtersFrom, queryOf } from './places-url';
 import type { PlaceFilters } from './places-url';
 import { useAreas, useCategories, useNames } from './reference';
 import { printedCode, statusTone, waitKey } from './words';
-import type { InactiveReason, PlaceKind, PlaceStatus } from './words';
+import type { PlaceKind, PlaceStatus } from './words';
 import { SponsoredChip } from '../components/sponsored-chip';
 
 const PAGE_SIZE = 20;
@@ -175,11 +175,11 @@ export function PlacesList() {
     );
 
   const waitText = (row: Row) => {
-    const wait = waitKey(row.status, row.inactiveReason as InactiveReason | null);
+    const wait = waitKey(row.status, row.inactiveReason);
     return wait === null ? null : tDynamic(wait);
   };
   const statusCell = (row: Row) => {
-    const wait = waitKey(row.status, row.inactiveReason as InactiveReason | null);
+    const wait = waitKey(row.status, row.inactiveReason);
     if (row.deletedAt !== null)
       return <StatusBadge tone="inactive">{t('places.deleted')}</StatusBadge>;
     const stuckSinceAt = stuckOnly ? since.get(row.id) : undefined;

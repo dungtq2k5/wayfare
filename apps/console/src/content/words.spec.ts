@@ -1,4 +1,6 @@
+import { PLACE_INACTIVE_REASONS } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
+import { CONSOLE_LOCALES, MESSAGES } from '../i18n/messages';
 import { hasUndo, printedCode, radiusComparison, touristsGet, waitKey } from './words';
 
 const loc = (lang: string, textReady: boolean) => ({
@@ -15,8 +17,16 @@ describe('why a row waits (K1)', () => {
     expect(waitKey('DRAFT', null)).toBe('wait.DRAFT');
     expect(waitKey('INACTIVE', 'ADMIN')).toBe('wait.ADMIN');
     expect(waitKey('INACTIVE', 'OWNER')).toBe('wait.OWNER');
-    expect(waitKey('INACTIVE', 'ENTITLEMENT')).toBe('wait.ENTITLEMENT');
+    expect(waitKey('INACTIVE', 'ENTITLEMENT_LIMIT')).toBe('wait.ENTITLEMENT_LIMIT');
     expect(waitKey('ACTIVE', null)).toBeNull();
+  });
+
+  it('has words in every language for every reason a Place is inactive', () => {
+    for (const reason of PLACE_INACTIVE_REASONS)
+      for (const locale of CONSOLE_LOCALES)
+        expect(MESSAGES[locale], `${locale} ${reason}`).toHaveProperty([
+          waitKey('INACTIVE', reason)!,
+        ]);
   });
 });
 
