@@ -416,7 +416,6 @@
   "consent.counted.language": "使用言語とサイトのバージョン",
   "consent.counted.square": "位置情報を共有した場合、いた区画（約150 m四方、それより詳しくはなりません）",
   "consent.never.person": "名前、アカウント、正確な位置は送信しません",
-  "consent.never.linked": "日をまたいで関連付けられる情報は送信しません — IDは30日ごとに変わります",
   "consent.noThanks": "許可しない",
   "consent.allow": "許可",
   "consent.footer": "設定からいつでも変更できます。",

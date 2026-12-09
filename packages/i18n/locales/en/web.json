@@ -416,7 +416,6 @@
   "consent.counted.language": "Your language, and the site's version",
   "consent.counted.square": "The square you were in, if you share your location — about 150 m, never closer",
   "consent.never.person": "Never your name, your account, or your exact position",
-  "consent.never.linked": "Never anything that links one day to the next — the id changes every 30 days",
   "consent.noThanks": "No thanks",
   "consent.allow": "Allow",
   "consent.footer": "Change it any time in Settings.",

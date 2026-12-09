@@ -416,7 +416,6 @@
   "consent.counted.language": "你的语言和网站版本",
   "consent.counted.square": "如果你分享位置，记录你所在的方格——约 150 米，绝不更精确",
   "consent.never.person": "绝不包括你的姓名、账号或精确位置",
-  "consent.never.linked": "绝不包括任何可将不同日期关联起来的信息——ID 每 30 天更换一次",
   "consent.noThanks": "不用了",
   "consent.allow": "允许",
   "consent.footer": "可随时在设置中更改。",

@@ -416,7 +416,6 @@
   "consent.counted.language": "사용 언어와 사이트 버전",
   "consent.counted.square": "위치를 공유한 경우 내가 있던 구역 — 약 150m 단위이며 더 정밀하지 않아요",
   "consent.never.person": "이름, 계정, 정확한 위치는 절대 포함되지 않음",
-  "consent.never.linked": "날짜 간 연결할 수 있는 정보는 절대 포함되지 않음 · ID는 30일마다 바뀜",
   "consent.noThanks": "괜찮아요",
   "consent.allow": "허용",
   "consent.footer": "설정에서 언제든지 변경할 수 있어요.",
