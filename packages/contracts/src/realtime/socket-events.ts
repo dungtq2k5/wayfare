@@ -14,6 +14,9 @@ import {
 } from '../narration/enums';
 import { NotificationType } from '../notifications/types';
 
+/** The one socket namespace the gateway serves (api-endpoints-plan §9, ADR 0020). */
+export const SOCKET_NAMESPACE = '/ws';
+
 /** The `/ws` event names (api-endpoints-plan §9). */
 export const SOCKET_EVENTS = {
   /** Server → client. Wait for it before emitting anything. */

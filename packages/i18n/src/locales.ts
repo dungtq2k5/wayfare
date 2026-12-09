@@ -2,11 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-/** The locales that have their own bundles; every other locale falls back to `en`. */
-export const BUNDLE_LOCALES = ['en', 'vi'] as const;
-
-/** A locale with its own bundle. */
-export type BundleLocale = (typeof BUNDLE_LOCALES)[number];
+import type { BundleLocale } from './client';
 
 /** The namespaces this package ships: the server's email templates and the two apps' UI strings. */
 export const NAMESPACES = ['email', 'tourist', 'console', 'web'] as const;

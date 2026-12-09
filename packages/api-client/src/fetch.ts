@@ -1,5 +1,5 @@
-import { APP_VERSION_HEADER, CLIENT_HEADER } from '@wayfare/contracts';
-import type { WayfareClient } from '@wayfare/contracts';
+import { APP_VERSION_HEADER, CLIENT_HEADER, errorDetailsSchema } from '@wayfare/contracts';
+import type { ErrorCode, ErrorDetails, WayfareClient } from '@wayfare/contracts';
 
 /** A failed call: the envelope's `code`, `details` and `requestId`, or a transport failure (status 0). */
 export class ApiError extends Error {
@@ -13,6 +13,31 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+/**
+ * True when `error` is an `ApiError` carrying `code`. `ApiError.code` stays a `string` (a newer
+ * gateway may send a code this build doesn't know); this is where a call site compares it with
+ * an `ErrorCode`.
+ */
+export function hasErrorCode<C extends ErrorCode>(
+  error: unknown,
+  code: C,
+): error is ApiError & { readonly code: C } {
+  return error instanceof ApiError && error.code === code;
+}
+
+/**
+ * The `details` of an `ApiError` carrying `code`, parsed with the code's own schema; `undefined`
+ * when the error is another one, or its details don't match (a peer on another version).
+ */
+export function detailsOf<C extends ErrorCode>(
+  error: unknown,
+  code: C,
+): ErrorDetails<C> | undefined {
+  if (!hasErrorCode(error, code)) return undefined;
+  const parsed = errorDetailsSchema(code)?.safeParse(error.details);
+  return parsed?.success ? (parsed.data as ErrorDetails<C>) : undefined;
 }
 
 /** The code of a call that never got an answer: no network, a timeout, a reset. */

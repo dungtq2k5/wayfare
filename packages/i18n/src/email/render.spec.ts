@@ -6,7 +6,7 @@ import {
 } from '@wayfare/contracts';
 import type { EmailLinkSlot } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
-import { BUNDLE_LOCALES } from '../locales';
+import { BUNDLE_LOCALES } from '../client';
 import { resolveLocale } from '../resolve-locale';
 import { EMAIL_BUNDLES, missingEmailKeys } from './messages';
 import { placeholdersOf, renderEmail } from './render';
