@@ -1,3 +1,5 @@
+import { formatPublicCode } from '@wayfare/contracts';
+
 /** A dish's price as the venue set it (ADR 0046): đồng in Vietnam's form, dollars in theirs. */
 export function price(priceMinor: number, currency: string, locale: string): string {
   if (currency === 'VND') return `${new Intl.NumberFormat('vi-VN').format(priceMinor)} ₫`;
@@ -18,8 +20,7 @@ export function distance(metres: number, locale: string): { unit: 'm' | 'km'; n:
 
 /** A code as printed on the sticker: two groups of four. */
 export function printedCode(code: string): string {
-  const plain = code.replaceAll('-', '').toUpperCase();
-  return `${plain.slice(0, 4)} ${plain.slice(4)}`;
+  return formatPublicCode(code.replaceAll('-', '').toUpperCase());
 }
 
 /** The code in its link form, `Z63T-CMMT`. */

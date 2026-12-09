@@ -1,6 +1,7 @@
 import 'server-only';
 import { ApiError, areasList, narrationStatus, placesByCode } from '@wayfare/api-client';
 import type { AreaResponseDto, PlaceDetailResponseDto } from '@wayfare/api-client';
+import type { Language } from '@wayfare/contracts';
 import { cache } from 'react';
 import '../server/api';
 import { visitorOptions } from '../server/api';
@@ -49,7 +50,7 @@ export type PlaceLookup =
  * A sticker's Place (K3, K4), read on the server with no device: the Place in the page's language,
  * its Vietnamese names, its area and its narration; a Place no longer listed says where it was.
  */
-export const loadPlace = cache(async (code: string, lang: string): Promise<PlaceLookup> => {
+export const loadPlace = cache(async (code: string, lang: Language): Promise<PlaceLookup> => {
   const options = await visitorOptions();
   try {
     const [{ data: place }, areas] = await Promise.all([

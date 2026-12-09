@@ -7,7 +7,12 @@ import {
   devicesExchange,
   devicesRegister,
 } from '@wayfare/api-client';
-import { LEGAL_DOCUMENT_VERSIONS, LegalDocument } from '@wayfare/contracts';
+import {
+  isSupportedLanguage,
+  LEGAL_DOCUMENT_VERSIONS,
+  LegalDocument,
+  Platform,
+} from '@wayfare/contracts';
 import type { Language } from '@wayfare/contracts';
 import { API_BASE_URL, APP_VERSION } from '../env';
 import { LANGUAGE_COOKIE } from '../i18n/language';
@@ -43,9 +48,9 @@ export const session = createWebSession({
       (
         await devicesRegister(
           {
-            platform: 'WEB',
+            platform: Platform.WEB,
             appVersion: APP_VERSION,
-            contentLocale: (readPageCookie(LANGUAGE_COOKIE) as Language | null) ?? navigatorLang(),
+            contentLocale: chosenLang() ?? navigatorLang(),
             // A visit is the privacy policy's acceptance for an install (rdm-spec I-12).
             privacyPolicyVersion: LEGAL_DOCUMENT_VERSIONS[LegalDocument.PRIVACY_POLICY],
           },
@@ -66,6 +71,12 @@ export const session = createWebSession({
       ),
   },
 });
+
+/** The language chosen on this browser (K7), when its cookie holds one Wayfare speaks. */
+function chosenLang(): Language | null {
+  const cookie = readPageCookie(LANGUAGE_COOKIE);
+  return isSupportedLanguage(cookie) ? cookie : null;
+}
 
 /** The browser's first language tag, for a device registered before any choice. */
 function navigatorLang(): string {

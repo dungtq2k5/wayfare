@@ -1,3 +1,4 @@
+import { ContentTier, fromWire, PlaceKind } from '@wayfare/contracts';
 import { openingState } from '@wayfare/core';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
@@ -80,13 +81,14 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
   const nameVi = vi !== null && vi.localization.name !== loc.name ? vi.localization.name : null;
   const pageLanguage = languageName(lang, lang);
   // WQ3: the text isn't in the page's language; one line says what it is in and why.
-  const englishFallback = loc.contentTier === 'ENGLISH' && lang !== 'en';
+  const tier = fromWire(ContentTier, loc.contentTier);
+  const englishFallback = tier === ContentTier.ENGLISH && lang !== 'en';
   const note =
-    loc.contentTier === 'REQUESTED' || loc.lang === lang
+    tier === ContentTier.REQUESTED || loc.lang === lang
       ? null
       : englishFallback
         ? t('place.preparingLanguage', { language: pageLanguage })
-        : place.kind === 'VENUE'
+        : fromWire(PlaceKind, place.kind) === PlaceKind.VENUE
           ? t('place.shownAs', { language: languageName(loc.lang, lang), page: pageLanguage })
           : t('place.shownAsSource', {
               language: languageName(loc.lang, lang),
@@ -111,9 +113,9 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
     priceMinor: item.priceMinor,
     isAvailable: item.isAvailable,
     fallback:
-      item.contentTier === 'REQUESTED' || lang === 'vi'
+      fromWire(ContentTier, item.contentTier) === ContentTier.REQUESTED || lang === 'vi'
         ? null
-        : item.contentTier === 'SOURCE'
+        : fromWire(ContentTier, item.contentTier) === ContentTier.SOURCE
           ? 'vi'
           : lang === 'en'
             ? null

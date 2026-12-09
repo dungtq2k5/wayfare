@@ -17,14 +17,14 @@ const SHARED_FAMILIES = /^(category|area)\.[^.]+(\.subtitle)?$/;
 export const sharedNames = (bundle: Messages): Messages =>
   Object.fromEntries(Object.entries(bundle).filter(([key]) => SHARED_FAMILIES.test(key)));
 
+/** English, which any other language's missing keys fall back to. */
+export const ENGLISH: Messages = { ...sharedNames(touristEn), ...en };
+
 /** The two languages shipped with the app (K1); every other one comes from `/i18n/bundles`. */
 export const BUNDLED: Readonly<Partial<Record<Language, Messages>>> = {
-  en: { ...sharedNames(touristEn), ...en },
+  en: ENGLISH,
   vi: { ...sharedNames(touristVi), ...vi },
 };
-
-/** English, which any other language's missing keys fall back to. */
-export const ENGLISH: Messages = BUNDLED.en!;
 
 type ArgumentKey = keyof WebArguments;
 export type PlainKey = Exclude<keyof typeof en, ArgumentKey>;

@@ -1,6 +1,7 @@
 import 'server-only';
 import { ApiError, codesResolve, toursByCode } from '@wayfare/api-client';
 import type { AreaResponseDto, TourDetailResponseDto } from '@wayfare/api-client';
+import type { Language } from '@wayfare/contracts';
 import { cache } from 'react';
 import { loadAreas } from '../places/load';
 import { visitorOptions } from '../server/api';
@@ -18,7 +19,7 @@ export type TourLookup =
  * A tour from its link or sticker (TW2), read on the server with no device; one no longer shown —
  * taken down, or too few of its places open — says which area it was in (TW3).
  */
-export const loadTour = cache(async (code: string, lang: string): Promise<TourLookup> => {
+export const loadTour = cache(async (code: string, lang: Language): Promise<TourLookup> => {
   const options = await visitorOptions();
   try {
     const [{ data: tour }, areas] = await Promise.all([

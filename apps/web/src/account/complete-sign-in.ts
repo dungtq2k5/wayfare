@@ -3,6 +3,7 @@
 import { favoritesList } from '@wayfare/api-client';
 import { setPageCookie } from '@wayfare/ui/cookies';
 import { safeNext } from '@wayfare/ui/next';
+import type { Language } from '@wayfare/contracts';
 import { writeKv } from '../client/db';
 import { ACCOUNT_HINT_COOKIE } from '../session/account-hint';
 
@@ -10,7 +11,7 @@ import { ACCOUNT_HINT_COOKIE } from '../session/account-hint';
 export const MERGE_NOTE_KEY = 'mergeNote';
 
 /** How many Places this browser saved before signing in (WA3c's "the {m} you saved here"). */
-export async function countSavedHere(locale: string): Promise<number> {
+export async function countSavedHere(locale: Language): Promise<number> {
   try {
     return (await favoritesList({ lang: locale, limit: 100 })).data.length;
   } catch {
@@ -26,7 +27,7 @@ export async function countSavedHere(locale: string): Promise<number> {
 export async function completeSignIn(
   next: string | null,
   savedHere: number,
-  locale: string,
+  locale: Language,
 ): Promise<void> {
   setPageCookie(ACCOUNT_HINT_COOKIE, '1');
   const total = await countSavedHere(locale);
