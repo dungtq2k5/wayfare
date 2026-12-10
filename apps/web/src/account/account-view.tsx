@@ -50,10 +50,29 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ label, value, action }: { label: string; value: ReactNode; action?: ReactNode }) {
+function Row({
+  label,
+  value,
+  action,
+  stacked = false,
+}: {
+  label: string;
+  value: ReactNode;
+  action?: ReactNode;
+  /** The action under the text rather than beside it, when the text needs the card's width. */
+  stacked?: boolean;
+}) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div
+      className={
+        stacked ? 'flex flex-col items-start gap-3 px-4 py-3' : 'flex items-center gap-3 px-4 py-3'
+      }
+    >
+      <div
+        className={
+          stacked ? 'flex w-full min-w-0 flex-col gap-0.5' : 'flex min-w-0 flex-1 flex-col gap-0.5'
+        }
+      >
         <p className="text-base font-medium text-foreground">{label}</p>
         {/* A long address wraps where the button begins, rather than running under it. */}
         <div className="text-sm wrap-anywhere text-muted-foreground">{value}</div>
@@ -311,6 +330,16 @@ export function AccountView() {
             ) : undefined
           }
         />
+        <Row
+          stacked
+          label={t('acc.sessions')}
+          value={t('acc.sessionsBody')}
+          action={
+            <Button variant="outline" size="lg" onClick={() => show('everywhere')}>
+              {t('acc.signOutEverywhere')}
+            </Button>
+          }
+        />
       </Group>
       <Button
         variant="outline"
@@ -319,10 +348,6 @@ export function AccountView() {
       >
         <LogOut aria-hidden />
         {t('acc.signOut')}
-      </Button>
-      <Button variant="outline" size="lg" onClick={() => show('everywhere')}>
-        <LogOut aria-hidden />
-        {t('acc.signOutEverywhere')}
       </Button>
       <section
         aria-labelledby="delete-heading"
