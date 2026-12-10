@@ -25,7 +25,8 @@ if printf '%s' "$ui" | grep -q 'android:id/switch_widget"[^>]*checked="false"'; 
   read -r x1 y1 x2 y2 <<< "$(printf '%s' "$ui" | grep -o 'settingslib_main_switch_bar"[^>]*bounds="[^"]*"' | grep -o '[0-9]\+' | tail -4 | tr '\n' ' ')"
   a shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
 fi
-a shell input keyevent KEYCODE_HOME
+# Back, not Home: the screen closes, so it is never under the app for a flow's Back to reach.
+a shell input keyevent KEYCODE_BACK
 # The app opens wayfare.app links, as the owner allowed by hand on the phone (the links can't be
 # verified until a real domain serves assetlinks.json).
 a shell pm set-app-links-user-selection --user 0 --package app.wayfare true all
@@ -33,9 +34,10 @@ a shell pm set-app-links-user-selection --user 0 --package app.wayfare true all
 a shell svc wifi enable
 a shell cmd wifi connect-network AndroidWifi open > /dev/null
 a shell svc data disable
-# The position at District 1 centre (near the post office), where the pilot's places are. The
+# The position inside District 1 centre, where the pilot's places are, but 270 m from the nearest
+# one's trigger: Explore lists them as near, and no real arrival adds to a simulated walk. The
 # emulator's default is in California, where Explore finds nothing near.
-a emu geo fix 106.6999 10.7798 > /dev/null
+a emu geo fix 106.7010 10.7830 > /dev/null
 # Animations off, as each system.sh also does while it runs (common/animations.sh says why).
 for key in window_animation_scale transition_animation_scale animator_duration_scale; do
   a shell settings put global "$key" 0
