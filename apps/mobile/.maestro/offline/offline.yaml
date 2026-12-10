@@ -65,6 +65,9 @@ appId: app.wayfare
 - scrollUntilVisible:
     element: 'Preferences'
     direction: UP
+# Below Preferences: how far depends on the screen's height and the text size.
+- scrollUntilVisible:
+    element: 'Offline downloads'
 - assertVisible: 'Offline downloads'
 - assertVisible: '1 area · .* on this phone'
 - tapOn: 'Offline downloads'
@@ -91,6 +94,9 @@ appId: app.wayfare
 - scrollUntilVisible:
     element: 'Preferences'
     direction: UP
+# Below Preferences: how far depends on the screen's height and the text size.
+- scrollUntilVisible:
+    element: 'Offline downloads'
 - tapOn: 'Offline downloads'
 - tapOn: 'District 1 centre'
 - scrollUntilVisible:
