@@ -67,6 +67,7 @@ export * from './jobs/work-queue';
 export * from './observability/logger';
 export * from './observability/metrics-server';
 export * from './observability/trace';
+export * from './outbox/event-spine.module';
 export * from './outbox/outbox.relay';
 export * from './outbox/outbox.service';
 export * from './prisma/helpers';
