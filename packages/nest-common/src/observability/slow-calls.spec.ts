@@ -131,7 +131,15 @@ describe('TimedPool', () => {
     const clock = { now: 0 };
     vi.spyOn(performance, 'now').mockImplementation(() => clock.now);
     const release = vi.fn();
-    const client = { release } as unknown as pg.PoolClient;
+    /** A transaction's statement: it waits until `unblock` is called, as one behind a lock does. */
+    let unblock: () => void = () => undefined;
+    const client = {
+      release,
+      query: () =>
+        new Promise((resolve) => {
+          unblock = () => resolve({ rows: [] });
+        }),
+    } as unknown as pg.PoolClient;
     const query = (...args: unknown[]): unknown => {
       if (typeof args.at(-1) === 'function') return undefined;
       return new Promise((resolve) =>
@@ -153,7 +161,7 @@ describe('TimedPool', () => {
       clock.now += 200;
       return Promise.resolve(client);
     }) as never);
-    return { clock, release, connect };
+    return { clock, release, connect, client, unblock: () => unblock() };
   }
 
   it('charges a slow call with its connection waits and its query time', async () => {
@@ -181,10 +189,67 @@ describe('TimedPool', () => {
         queryMs: 300,
         queries: 1,
         otherMs: SLOW_CALL_MS,
-        inFlight: { waiting: 0, querying: 0 },
+        txMs: 0,
+        inFlight: { waiting: 0, querying: 0, inTransaction: 0 },
       }),
       expect.any(String),
     );
+  });
+
+  it('says when the time went to a transaction statement still waiting, as one behind a lock does', () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const { clock, unblock } = fakePg();
+    const pool = new TimedPool({ max: 1 });
+    const handler: CallHandler = {
+      handle: () =>
+        from(
+          (async () => {
+            const client = await pool.connect(); // 200 ms
+            await client.query('UPDATE sessions SET rotated_at = now()'); // blocked
+            return 'answer';
+          })(),
+        ),
+    };
+    const subscription = new SlowCallInterceptor().intercept(rpc(), handler).subscribe();
+    return new Promise<void>((resolve) => {
+      setTimeout(() => {
+        clock.now += 1_800; // the caller gives up at its deadline, the statement still waiting
+        subscription.unsubscribe();
+        expect(warn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            outcome: 'cancelled',
+            totalMs: 2_000,
+            poolWaitMs: 200,
+            queryMs: 0,
+            txMs: 1_800,
+            otherMs: 0,
+            inFlight: { waiting: 0, querying: 0, inTransaction: 1 },
+          }),
+          expect.any(String),
+        );
+        unblock();
+        resolve();
+      }, 0);
+    });
+  });
+
+  it('hands a released client back without its timing', async () => {
+    const { client } = fakePg();
+    const original = client.query;
+    const pool = new TimedPool({ max: 1 });
+    const handler: CallHandler = {
+      handle: () =>
+        from(
+          (async () => {
+            const taken = await pool.connect();
+            expect(taken.query).not.toBe(original);
+            taken.release();
+            return 'answer';
+          })(),
+        ),
+    };
+    await firstValueFrom(new SlowCallInterceptor().intercept(rpc(), handler));
+    expect(client.query).toBe(original);
   });
 
   it('charges nothing outside a gRPC call, and hands a callback query back as pg answers it', async () => {
