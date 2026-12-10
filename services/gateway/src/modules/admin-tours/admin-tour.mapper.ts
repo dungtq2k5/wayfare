@@ -12,7 +12,7 @@ import type {
   TourActivationResultResponseDto,
 } from './dto/admin-tour-response.dto';
 import type { CreateTourDto, ListToursQueryDto, UpdateTourDto } from './dto/admin-tour.dto';
-import { instantOrNull, TOUR_GATE_MISSING } from '@wayfare/contracts';
+import { instantOrNull, servedLanguage, TOUR_GATE_MISSING } from '@wayfare/contracts';
 
 type GateMissing = TourActivationResultResponseDto['missing'][number];
 const GATE_MISSING: readonly string[] = TOUR_GATE_MISSING;
@@ -91,7 +91,7 @@ export function toAdminTourResponseDto(
       legM: stop.legM,
     })),
     localizations: tour.localizations.map((row) => ({
-      lang: row.lang,
+      lang: servedLanguage(row.lang, 'a tour localization'),
       textReady: row.textReady,
       stale: row.stale,
       translationSource: responseProtoEnum(

@@ -96,7 +96,7 @@ describe('the owner’s limits', () => {
   it('reads a scope this build knows, and refuses one it doesn’t', () => {
     expect(toOwnerLimitsResponseDto(limits).narrationLanguageScope).toBe('LAUNCH');
     expect(() => toOwnerLimitsResponseDto({ ...limits, narrationLanguageScope: 'ALL' })).toThrow(
-      'catalog sent an unknown scope: ALL',
+      'Unknown enum value "ALL"',
     );
   });
 });

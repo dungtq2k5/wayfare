@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { BillingOwner } from '@wayfare/contracts';
+import type { BillingOwner, PermissionCode } from '@wayfare/contracts';
 import type { AccountContext } from '@wayfare/nest-common';
 import { IdentityServiceGrpcClient } from '../identity/identity-service-grpc.client';
 
@@ -14,7 +14,7 @@ export interface NamedPerson {
  * holding `user.read`. Everyone else reads `null`, and the console says "You" or "A staff member".
  */
 export function seesNames(context: AccountContext): boolean {
-  return context.permissions.includes('user.read');
+  return context.permissions.includes('user.read' satisfies PermissionCode);
 }
 
 /** A name identity joined into its own read, passed on by the rule. */

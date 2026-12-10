@@ -1,25 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { NOTIFICATION_TYPES } from '@wayfare/contracts';
 import type { NotificationItem } from '@wayfare/contracts';
-import type { identityGrpc } from '@wayfare/contracts/grpc';
 import { Paged } from '@wayfare/nest-common';
 import type { AccountContext } from '@wayfare/nest-common';
 import { IdentityServiceGrpcClient } from '../identity/identity-service-grpc.client';
 import type { NotificationFeedQueryDto } from './dto/notification.dto';
 import { toNotificationItem } from './notification.mapper';
-
-const TYPES: readonly string[] = NOTIFICATION_TYPES;
-
-/** A row of a type this build knows, with object data; others are left out, as identity does. */
-function isKnownItem(item: identityGrpc.NotificationItem): boolean {
-  if (!TYPES.includes(item.type)) return false;
-  try {
-    const data: unknown = JSON.parse(item.dataJson);
-    return typeof data === 'object' && data !== null && !Array.isArray(data);
-  } catch {
-    return false;
-  }
-}
 
 /** `/notifications`, backed by `identity.NotificationService`. */
 @Injectable()
@@ -42,7 +27,7 @@ export class NotificationsService {
       context,
     );
     return Paged.cursor(
-      response.notifications.filter(isKnownItem).map(toNotificationItem),
+      response.notifications.flatMap((item) => toNotificationItem(item) ?? []),
       response.page?.nextCursor ?? null,
     );
   }

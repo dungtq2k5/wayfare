@@ -23,6 +23,7 @@ import type {
   TelemetryActivityDto,
 } from './dto/analytics.dto';
 import type { AnalyticsEventsResponseDto } from './dto/analytics-response.dto';
+import type { WayfareClient } from '@wayfare/contracts';
 
 /** How long the live Areas are trusted before catalog is asked again. */
 const AREAS_TTL_MS = 5 * 60_000;
@@ -67,7 +68,10 @@ export class AnalyticsService {
       {
         analyticsDeviceId: body.analyticsDeviceId,
         eventsJson: body.events.map((event) => JSON.stringify(event)),
-        platform: request.header(CLIENT_HEADER) === 'web' ? Platform.WEB : Platform.ANDROID,
+        platform:
+          request.header(CLIENT_HEADER) === ('web' satisfies WayfareClient)
+            ? Platform.WEB
+            : Platform.ANDROID,
         appVersion:
           version === undefined || version === ''
             ? UNKNOWN_VERSION

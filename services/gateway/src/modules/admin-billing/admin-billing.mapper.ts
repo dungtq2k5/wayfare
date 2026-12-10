@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type {
   BillingAccountDetail,
   BillingAccountSummary,
@@ -19,6 +20,9 @@ import {
 } from '@wayfare/nest-common';
 import { toAccountBoost, toEntitlements } from '../billing/billing.mapper';
 import type { OwnerOf } from '../people-names/people-names.service';
+
+/** A Stripe event's payload: an object, never a bare value. */
+const zJsonObject = z.record(z.string(), z.unknown());
 
 /** An account row, its owner named; an absent optional becomes `null` (conventions §6.3). */
 export function toBillingAccountSummary(
@@ -68,8 +72,7 @@ export function toBillingEvent(
     processedAt:
       fromOptionalProtoTimestamp(event.processedAt, 'processedAt')?.toISOString() ?? null,
     owner: event.ownerUserId === undefined ? null : ownerOf(event.ownerUserId),
-    payload:
-      event.payloadJson === '' ? null : (JSON.parse(event.payloadJson) as Record<string, unknown>),
+    payload: event.payloadJson === '' ? null : zJsonObject.parse(JSON.parse(event.payloadJson)),
   };
 }
 

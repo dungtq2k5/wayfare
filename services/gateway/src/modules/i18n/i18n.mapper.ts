@@ -1,5 +1,5 @@
 import { UiBundleStatus, zUiBundleResponse } from '@wayfare/contracts';
-import type { UiBundleNamespace, UiBundleResponse } from '@wayfare/contracts';
+import type { UiBundleResponse } from '@wayfare/contracts';
 import { uiBundleStatusProto } from '@wayfare/contracts/grpc';
 import type { narrationGrpc } from '@wayfare/contracts/grpc';
 import { responseProtoEnum } from '@wayfare/nest-common';
@@ -16,7 +16,7 @@ function statusOf(value: number): UiBundleResponse['status'] {
 /** One bundle as the apps read it. */
 export function toUiBundleResponse(response: narrationGrpc.GetBundleResponse): UiBundleResponse {
   return zUiBundleResponse.parse({
-    namespace: response.namespace as UiBundleNamespace,
+    namespace: response.namespace,
     locale: response.locale,
     status: statusOf(response.status),
     sourceHash: response.sourceHash,

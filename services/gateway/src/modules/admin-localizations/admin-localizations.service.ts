@@ -3,6 +3,7 @@ import type {
   Correction,
   CorrectionListItem,
   CorrectionsQuery,
+  Language,
   LocalizationOverview,
   LocalizationTargetType,
 } from '@wayfare/contracts';
@@ -65,7 +66,7 @@ export class AdminLocalizationsService {
 
   async put(
     context: AccountContext,
-    target: { targetType: LocalizationTargetType; targetId: string; lang: string },
+    target: { targetType: LocalizationTargetType; targetId: string; lang: Language },
     body: PutCorrectionDto,
   ): Promise<{ correction: Correction }> {
     const response = await this.narration.corrections.call(
@@ -85,7 +86,7 @@ export class AdminLocalizationsService {
 
   async revert(
     context: AccountContext,
-    target: { targetType: LocalizationTargetType; targetId: string; lang: string },
+    target: { targetType: LocalizationTargetType; targetId: string; lang: Language },
   ): Promise<void> {
     await this.narration.corrections.call(
       'revertCorrection',
