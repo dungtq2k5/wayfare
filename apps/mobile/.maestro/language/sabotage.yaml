@@ -70,7 +70,7 @@ appId: app.wayfare
 - assertVisible: 'Chinese \(Simplified\)'
 - tapOn: 'Try again'
 - extendedWaitUntil:
-    visible: '.*Switched to 简体中文'
+    visible: '.*已切换到简体中文'
     timeout: 20000
 - runFlow:
     file: ../common/language-pick.yaml
@@ -104,16 +104,16 @@ appId: app.wayfare
     env:
       NAME: '日本語'
 - extendedWaitUntil:
-    visible: '.*Switched to 日本語'
+    visible: '.*日本語に切り替えました'
     timeout: 10000
-- tapOn: '(\[ja\] )?Back'
+- tapOn: '戻る'
 - tapOn:
     point: '50%,89%'
 # Diagnostics offers the seed's first two Places: Chợ Bến Thành plays, Phố đi bộ Nguyễn Huệ waits.
 - assertVisible: '\[en\] Chợ Bến Thành'
-- assertVisible: '\[ja\] Up next · .*'
+- assertVisible: '次に再生 · .*'
 - assertVisible: '\[ja\] Phố đi bộ Nguyễn Huệ'
-- tapOn: '.*Close the player'
+- tapOn: '.*プレーヤーを閉じる'
 - runFlow:
     file: ../common/language-pick.yaml
     env:

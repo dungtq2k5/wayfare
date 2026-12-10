@@ -34,7 +34,7 @@ export function pageLanguage(
   return { lang: 'en', chosen: false, unsupported: true };
 }
 
-/** The header button's short name: `EN`, `VI`, `日本`… — the language's own tag, upper case. */
+/** The header button's short name: the language's own code in capitals — `EN`, `VI`, `JA`, `ZH`, `KO`. */
 export function shortName(lang: Language): string {
-  return (lang.startsWith('zh-') ? lang.replace('zh-', 'ZH ') : lang).toUpperCase();
+  return (lang.split('-')[0] ?? lang).toUpperCase();
 }

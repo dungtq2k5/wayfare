@@ -45,7 +45,10 @@ export function resultOf(error: unknown, code: string): CodeResult {
   if (hasErrorCode(error, 'PLACE_UNAVAILABLE')) {
     return { kind: 'no-longer', code };
   }
+  // Not found, or not a code at all (a malformed one the gateway refuses): either way no such code,
+  // never "offline".
   if (error instanceof ApiError && error.status === 404) return { kind: 'no-such-code', code };
+  if (hasErrorCode(error, 'VALIDATION_FAILED')) return { kind: 'no-such-code', code };
   return { kind: 'offline', code };
 }
 

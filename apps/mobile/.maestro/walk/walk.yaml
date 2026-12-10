@@ -83,7 +83,10 @@ appId: app.wayfare
 - assertVisible: 'Heard'
 # Settings' Walk section.
 - tapOn: 'Settings'
-- assertVisible: 'Walk'
+# Settings keeps its scroll from Diagnostics, earlier in this flow: back up to the Walk section.
+- scrollUntilVisible:
+    element: 'Walk and offline'
+    direction: UP
 - assertVisible: 'Location during a walk'
 - assertVisible: 'All the time'
 # Stop acts at once, with Undo; Undo brings back the same walk.

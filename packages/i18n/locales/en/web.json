@@ -283,6 +283,8 @@
   "acc.signOutEverywhere": "Sign out everywhere",
   "acc.signOutEverywhereTitle": "Sign out everywhere?",
   "acc.signOutEverywhereBody": "Every browser and phone signed in to this account, this one included, will be signed out.",
+  "acc.sessions": "Sessions",
+  "acc.sessionsBody": "Every browser and phone signed in to this account, this one included.",
   "acc.deleteTitle": "Delete your account",
   "acc.deleteBody": "Your account, name, email and saved places are deleted for good. Stories you heard and this browser's anonymous use stay, with no link to you.",
   "acc.delete": "Delete my account",

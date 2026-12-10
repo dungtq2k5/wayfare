@@ -18,7 +18,7 @@ appId: app.wayfare
     repeat: 2
     delay: 100
 - extendedWaitUntil:
-    visible: 'Save password to Google\?|Check your email'
+    visible: 'Save password to Google.*\?|Check your email'
     timeout: 15000
 - runFlow: ../../common/no-password-save.yaml
 - assertVisible: 'Check your email'

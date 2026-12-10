@@ -10,7 +10,7 @@ appId: app.wayfare
 - scrollUntilVisible:
     element: 'Forget this install'
 - tapOn: 'Forget this install'
-- assertVisible: '.*Your account stays — sign in again on any phone.'
+- assertVisible: '.*Your account stays — sign in again on any phone.*'
 - tapOn: 'FORGET|Forget'
 # The language stays with the phone: a new install starts at the privacy screen.
 - extendedWaitUntil:

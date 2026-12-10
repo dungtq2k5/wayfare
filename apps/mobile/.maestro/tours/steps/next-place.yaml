@@ -5,7 +5,15 @@ appId: app.wayfare
 - tapOn: 'Settings'
 - scrollUntilVisible:
     element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+# A tap at the end of a scroll can land before the list settles and open nothing: tried again
+# until the page's first line shows.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Diagnostics'
+      - extendedWaitUntil:
+          visible: 'Analytics: .*'
+          timeout: 5000
 - runFlow:
     when:
       visible: 'Simulate walk'
@@ -25,3 +33,10 @@ appId: app.wayfare
       - extendedWaitUntil:
           notVisible: 'Pause'
           timeout: 120000
+# A fresh install owes the analytics question after its first story (an earlier script may have
+# forgotten the install): answered as the phone has it, so it never covers the Tour bar.
+- extendedWaitUntil:
+    visible: "Help Wayfare learn what's heard?"
+    timeout: 3000
+    optional: true
+- runFlow: ../../common/no-analytics-question.yaml

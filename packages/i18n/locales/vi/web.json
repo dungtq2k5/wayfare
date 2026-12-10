@@ -283,6 +283,8 @@
   "acc.signOutEverywhere": "Đăng xuất mọi nơi",
   "acc.signOutEverywhereTitle": "Đăng xuất mọi nơi?",
   "acc.signOutEverywhereBody": "Mọi trình duyệt và điện thoại đang đăng nhập tài khoản này, kể cả nơi này, sẽ đăng xuất.",
+  "acc.sessions": "Phiên đăng nhập",
+  "acc.sessionsBody": "Mọi trình duyệt và điện thoại đang đăng nhập tài khoản này, kể cả nơi này.",
   "acc.deleteTitle": "Xóa tài khoản",
   "acc.deleteBody": "Tài khoản, tên, email và các nơi đã lưu bị xóa vĩnh viễn. Những câu chuyện bạn đã nghe và việc dùng ẩn danh của trình duyệt này vẫn còn, không gắn với bạn.",
   "acc.delete": "Xóa tài khoản của tôi",

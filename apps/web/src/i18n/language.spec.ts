@@ -28,6 +28,7 @@ describe('the first language (K7)', () => {
 
   it('shortens a language for the header', () => {
     expect(shortName('en')).toBe('EN');
-    expect(shortName('zh-Hans')).toBe('ZH HANS');
+    expect(shortName('zh-Hans')).toBe('ZH');
+    expect(shortName('ja')).toBe('JA');
   });
 });

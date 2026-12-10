@@ -283,6 +283,8 @@
   "acc.signOutEverywhere": "すべての端末でログアウト",
   "acc.signOutEverywhereTitle": "すべての端末でログアウトしますか？",
   "acc.signOutEverywhereBody": "このブラウザを含め、このアカウントでログインしているすべてのブラウザと端末がログアウトされます。",
+  "acc.sessions": "セッション",
+  "acc.sessionsBody": "このブラウザを含め、このアカウントでログインしているすべてのブラウザと端末。",
   "acc.deleteTitle": "アカウントの削除",
   "acc.deleteBody": "アカウント、名前、メールアドレス、保存したスポットは完全に削除されます。聞いたストーリーとこのブラウザの匿名の利用記録は、あなたと結び付かない形で残ります。",
   "acc.delete": "アカウントを削除",

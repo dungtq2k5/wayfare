@@ -11,6 +11,9 @@ appId: app.wayfare
 - scrollUntilVisible:
     element: 'Preferences'
     direction: UP
+# Below Preferences: how far depends on the screen's height and the text size.
+- scrollUntilVisible:
+    element: 'Offline downloads'
 - tapOn: 'Offline downloads'
 - assertVisible: 'Ready offline'
 - assertVisible:

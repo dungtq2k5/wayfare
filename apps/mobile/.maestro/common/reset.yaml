@@ -1,0 +1,36 @@
+# Between features, back to a known state without clearing the app: the tabs, no sheet open, no
+# player, no walk running, on the Map. A failed feature then leaves nothing for the next one to meet.
+# Nothing here changes a setting or a choice the phone has made, except the analytics question:
+# answered "No thanks" if a fresh run left it open, as the phone has it.
+appId: app.wayfare
+---
+- launchApp:
+    clearState: false
+# Google's sheet after a password form.
+- runFlow: no-password-save.yaml
+- runFlow: no-analytics-question.yaml
+- runFlow: tabs.yaml
+# The expanded player, then the mini player.
+- runFlow:
+    when:
+      visible: 'Close the player'
+    commands:
+      - tapOn: 'Close the player'
+- runFlow:
+    when:
+      visible: 'Open the player.*'
+    commands:
+      - tapOn: 'Close'
+# A run that stopped in another language: back to English, which every flow starts from.
+- runFlow:
+    when:
+      notVisible: 'Map'
+    commands:
+      - runFlow: language-english.yaml
+- tapOn: 'Map'
+- runFlow:
+    when:
+      visible: 'Stop the walk'
+    commands:
+      - tapOn: 'Stop the walk'
+- assertVisible: 'Scan a code'
