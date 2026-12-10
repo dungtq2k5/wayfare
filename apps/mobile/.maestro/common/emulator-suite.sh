@@ -57,7 +57,8 @@ flow analytics/no-thanks.yaml
 feature player; flow player/player.yaml; flow player/sabotage.yaml
 feature walk; flow walk/walk.yaml; flow walk/sabotage.yaml; script walk/system.sh
 feature qr; flow qr/qr.yaml; flow qr/sabotage.yaml; script qr/system.sh
-feature offline; flow offline/offline.yaml; flow offline/sabotage.yaml; script offline/system.sh 3000
+# Offline's in-use part is the phone's: after location was off the emulator gives the app no position.
+feature offline; flow offline/offline.yaml; flow offline/sabotage.yaml; SKIP_IN_USE=1 script offline/system.sh 3000
 feature account; flow account/account.yaml; flow account/sabotage.yaml; script account/system.sh
 if [ -n "${STOP_CATALOG:-}" ] && [ -n "${START_CATALOG:-}" ]; then
   feature tours; script tours/system.sh

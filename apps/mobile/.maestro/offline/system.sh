@@ -98,10 +98,14 @@ maestro test steps/other-language.yaml
 
 # The pack in use with no network (edge 9), from a cold start; location on, as a tourist's would
 # be: Explore's offline note belongs to its list by distance.
-adb shell settings put secure location_mode 3
-position_back
-offline
-adb shell am force-stop app.wayfare
-maestro test steps/in-use.yaml
-online
+# SKIP_IN_USE=1 (the emulator driver): the emulator gives the app no position once location was
+# off, and the note needs one; this part is checked on the phone.
+if [ "${SKIP_IN_USE:-}" != 1 ]; then
+  adb shell settings put secure location_mode 3
+  position_back
+  offline
+  adb shell am force-stop app.wayfare
+  maestro test steps/in-use.yaml
+  online
+fi
 echo "Large-text and in-use screenshots: ~/.maestro/tests/<run>/<flow>/"
