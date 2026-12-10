@@ -1,5 +1,5 @@
 import { createPrivateKey } from 'node:crypto';
-import { zEmail } from '@wayfare/contracts';
+import { normalizeEmail, zEmail } from '@wayfare/contracts';
 import { serviceEnvBase, zKeyId, zOptionalEnv, zPrivateKeyEnv } from '@wayfare/nest-common';
 import type { TypedConfigService } from '@wayfare/nest-common';
 import { z } from 'zod';
@@ -7,7 +7,7 @@ import { z } from 'zod';
 /** One restricted-delivery entry: an exact address, or `*@domain`. */
 const zAllowlistEntry = z
   .string()
-  .transform((value) => value.trim().toLowerCase())
+  .transform(normalizeEmail)
   .pipe(z.union([z.email(), z.string().regex(/^\*@[a-z0-9.-]+\.[a-z]{2,}$/)]));
 
 /** `EMAIL_HASH_KEY`: at least 32 random bytes, base64 — the `keyedHash` key for addresses. */
