@@ -1,5 +1,7 @@
 #!/bin/bash
-# Makes the Android emulator answer the flows as the owner's phone does. Written against the AVD
+# Makes the Android emulator answer the flows as the owner's phone does, and puts back what a
+# stopped run can leave behind. Server-side changes a script undoes (a removed Place, a trigger
+# radius, its accounts) are not the device's and are not reset here. Written against the AVD
 # Pixel_8_API36 (Android 16, Google APIs, 1080×2400 at 420 dpi). Safe to run again: each line sets a
 # value rather than toggling it. It names the emulator's serial and refuses any other device, so it
 # never changes the phone.
@@ -11,7 +13,8 @@ case "$SERIAL" in emulator-*) ;; *) echo "not an emulator serial: $SERIAL" >&2; 
 adb -s "$SERIAL" get-state > /dev/null
 a() { adb -s "$SERIAL" "$@"; }
 
-# Location on, as the walk and Explore's "Near you" need.
+# Location on, as the walk and Explore's "Near you" need (language, offline, account and walk's
+# system.sh turn it off for a part).
 a shell settings put secure location_mode 3
 # Google's Location Accuracy on: without it the first location request shows Google's own dialog
 # over the app, which the phone never shows.
@@ -38,7 +41,15 @@ a shell svc data disable
 # one's trigger: Explore lists them as near, and no real arrival adds to a simulated walk. The
 # emulator's default is in California, where Explore finds nothing near.
 a emu geo fix 106.7010 10.7830 > /dev/null
-# Animations off, as each system.sh also does while it runs (common/animations.sh says why).
+# Below, what each system.sh's trap restores on exit, set here too: a run stopped mid-way (a time
+# limit, a killed shell) never reaches its trap.
+# Text at the normal size (every system.sh's largest-text part sets 2.0).
+a shell settings put system font_scale 1.0
+# The gateway, the media store and Metro reachable (language, qr, account, tours and walk remove
+# 13000 for their offline parts; offline removes 13000 and 4443).
+for port in 13000 4443 8081; do a reverse "tcp:$port" "tcp:$port" > /dev/null; done
+# Animations off, as each system.sh also does while it runs (common/animations.sh says why); its
+# trap puts back the values it found, so this is the suite's normal, not the phone's.
 for key in window_animation_scale transition_animation_scale animator_duration_scale; do
   a shell settings put global "$key" 0
 done
