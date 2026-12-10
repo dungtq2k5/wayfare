@@ -70,6 +70,15 @@
      Each Google font's variable carries its family as a fallback, as in @theme above. */
   :lang(ja) {
     font-family: var(--font-be-vietnam-pro), var(--font-noto-jp, 'Noto Sans JP'), sans-serif;
+    /* Breaks between phrases, not between any two characters (handoff 37 §22). */
+    word-break: auto-phrase;
+  }
+  /* CJK running text never leaves one or two characters alone on its last line (handoff 37 §22).
+     Scoped to these languages: Latin text keeps its wrapping. */
+  :is(p, li):lang(ja),
+  :is(p, li):lang(zh),
+  :is(p, li):lang(ko) {
+    text-wrap: pretty;
   }
   :lang(ko) {
     font-family: var(--font-be-vietnam-pro), var(--font-noto-kr, 'Noto Sans KR'), sans-serif;
