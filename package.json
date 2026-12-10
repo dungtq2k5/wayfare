@@ -1,12 +1,13 @@
 {
   "name": "wayfare",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "packageManager": "pnpm@10.34.5",
   "engines": {
     "node": "^24.14.0"
   },
   "scripts": {
-    "dev": "docker compose up -d --wait && turbo run dev",
+    "dev": "docker compose up -d --wait && turbo run dev --filter=!@wayfare/mobile",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint && eslint eslint.config.mjs vitest.config.mts vitest.setup.ts",
@@ -18,6 +19,7 @@
     "test:integration:coverage": "vitest run --project 'integration:*' --coverage --reporter=default --reporter=blob --outputFile.blob=.vitest-reports/integration.json",
     "coverage:report": "vitest run --merge-reports --coverage",
     "test:integration": "turbo run db:generate && vitest run --project 'integration:*'",
+    "docs:erd": "node packages/config/scripts/erd.mjs",
     "system:prepare": "BOOTSTRAP_SUPER_ADMIN_EMAIL=${BOOTSTRAP_SUPER_ADMIN_EMAIL:-superadmin@wayfare.local} BOOTSTRAP_SUPER_ADMIN_PASSWORD=${BOOTSTRAP_SUPER_ADMIN_PASSWORD:-'super admin pass 1'} pnpm --filter @wayfare/identity bootstrap:super-admin",
     "test:system": "vitest run --project system",
     "db:generate": "turbo run db:generate",

@@ -2,6 +2,7 @@
   "name": "@wayfare/system-tests",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "The system tests: the built services, running together, driven only through the gateway's HTTP and socket, Mailpit and the NATS monitor (pnpm test:system).",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

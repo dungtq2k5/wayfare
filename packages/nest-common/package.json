@@ -2,6 +2,7 @@
   "name": "@wayfare/nest-common",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "The shared Nest spine: crypto, rpcError, the gRPC client base, the outbox, JetStream, HTTP plumbing, observability, health and the schema checks.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

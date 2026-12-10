@@ -2,6 +2,7 @@
   "name": "@wayfare/i18n",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "Message bundles and renderers: the server's email templates now, the apps' UI namespaces later (conventions §11.1).",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

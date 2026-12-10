@@ -2,6 +2,7 @@
   "name": "@wayfare/mobile",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "The Android tourist app (ADR 0059).",
   "main": "expo-router/entry",
   "scripts": {
