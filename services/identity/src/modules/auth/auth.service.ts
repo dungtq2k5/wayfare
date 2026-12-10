@@ -23,11 +23,9 @@ import {
 import { sessionClientProto } from '@wayfare/contracts/grpc';
 import type { identityGrpc } from '@wayfare/contracts/grpc';
 import {
-  boundLockWaits,
   deviceIdOf,
   hashToken,
   isAccountContext,
-  isLockTimeout,
   isUniqueConstraintViolation,
   OutboxService,
   parseRpcRequest,
@@ -341,22 +339,14 @@ export class AuthService {
         throw rpcError('UNAUTHENTICATED'); // after the commit: the revocation stands
       }
 
-      const outcome = await this.prisma
-        .$transaction(async (tx) => {
-          // A lock held elsewhere fails this before the gateway gives up: a rotation committed after
-          // its caller left would make the app's retry a replay, and revoke the family.
-          await boundLockWaits(tx);
-          const rotated = await tx.session.updateMany({
-            where: { id: row.id, rotatedAt: null, revokedAt: null },
-            data: { rotatedAt: now },
-          });
-          if (rotated.count === 0) return { kind: 'retry' } as const; // a concurrent refresh won
-          return this.openSuccessor(tx, row, rowClient, context, now);
-        })
-        .catch((error: unknown) => {
-          if (isLockTimeout(error)) throw rpcError('UPSTREAM_UNAVAILABLE');
-          throw error;
+      const outcome = await this.prisma.$transaction(async (tx) => {
+        const rotated = await tx.session.updateMany({
+          where: { id: row.id, rotatedAt: null, revokedAt: null },
+          data: { rotatedAt: now },
         });
+        if (rotated.count === 0) return { kind: 'retry' } as const; // a concurrent refresh won
+        return this.openSuccessor(tx, row, rowClient, context, now);
+      });
       // Never ACCOUNT_LOCKED here: that would confirm a lock to whoever holds a stolen token.
       if (outcome.kind === 'revoked') throw rpcError('UNAUTHENTICATED');
       if (outcome.kind === 'rotated') return { session: toSession(outcome.session) };
@@ -389,51 +379,41 @@ export class AuthService {
     ) {
       return null;
     }
-    const outcome = await this.prisma
-      .$transaction(async (tx) => {
-        await boundLockWaits(tx);
-        // The family's rows after this one, oldest first: ids are time-ordered (uuid v7).
-        const later = await tx.session.findMany({
-          where: { familyId: row.familyId, id: { gt: row.id } },
-          orderBy: { id: 'asc' },
-          select: { id: true, rotatedAt: true, revokedAt: true, revokedReason: true },
-        });
-        // Once per rotation: a successor already reissued means this is the second ask.
-        if (later.some((next) => next.revokedReason === SessionRevokedReason.REISSUED)) return null;
-        const successor = later[0];
-        if (
-          successor === undefined ||
-          successor.rotatedAt !== null ||
-          successor.revokedAt !== null
-        ) {
-          return null; // the phone did receive it, and used it
-        }
-        const revoked = await tx.session.updateMany({
-          where: { id: successor.id, rotatedAt: null, revokedAt: null },
-          data: { revokedAt: now, revokedReason: SessionRevokedReason.REISSUED },
-        });
-        if (revoked.count === 0) return null;
-        const opened = await this.openSuccessor(tx, row, rowClient, context, now);
-        if (opened.kind === 'rotated') {
-          await this.outbox.add(
-            tx,
-            AUDIT_RECORD,
-            auditRecord({
-              actor: { type: AuditActorType.DEVICE, deviceId },
-              action: AuditAction.REFRESH_TOKEN_REISSUED,
-              resource: { type: AuditResourceType.USER, id: row.userId },
-              metadata: { after: { client: rowClient, sinceRotationMs, deviceId } },
-              origin: context.origin,
-              now,
-            }),
-          );
-        }
-        return opened;
-      })
-      .catch((error: unknown) => {
-        if (isLockTimeout(error)) throw rpcError('UPSTREAM_UNAVAILABLE');
-        throw error;
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      // The family's rows after this one, oldest first: ids are time-ordered (uuid v7).
+      const later = await tx.session.findMany({
+        where: { familyId: row.familyId, id: { gt: row.id } },
+        orderBy: { id: 'asc' },
+        select: { id: true, rotatedAt: true, revokedAt: true, revokedReason: true },
       });
+      // Once per rotation: a successor already reissued means this is the second ask.
+      if (later.some((next) => next.revokedReason === SessionRevokedReason.REISSUED)) return null;
+      const successor = later[0];
+      if (successor === undefined || successor.rotatedAt !== null || successor.revokedAt !== null) {
+        return null; // the phone did receive it, and used it
+      }
+      const revoked = await tx.session.updateMany({
+        where: { id: successor.id, rotatedAt: null, revokedAt: null },
+        data: { revokedAt: now, revokedReason: SessionRevokedReason.REISSUED },
+      });
+      if (revoked.count === 0) return null;
+      const opened = await this.openSuccessor(tx, row, rowClient, context, now);
+      if (opened.kind === 'rotated') {
+        await this.outbox.add(
+          tx,
+          AUDIT_RECORD,
+          auditRecord({
+            actor: { type: AuditActorType.DEVICE, deviceId },
+            action: AuditAction.REFRESH_TOKEN_REISSUED,
+            resource: { type: AuditResourceType.USER, id: row.userId },
+            metadata: { after: { client: rowClient, sinceRotationMs, deviceId } },
+            origin: context.origin,
+            now,
+          }),
+        );
+      }
+      return opened;
+    });
     if (outcome === null) return null;
     if (outcome.kind === 'revoked') throw rpcError('UNAUTHENTICATED');
     return { session: toSession(outcome.session) };

@@ -65,14 +65,10 @@ export const PG_POOL_OPTIONS = { idleTimeoutMillis: 0, keepAlive: true } as cons
 /**
  * How long a statement in a request's transaction may wait on another transaction's lock: under
  * the gateway's 2 s deadline (`DEFAULT_GRPC_DEADLINE_MS`), so a call blocked by a lock fails and
- * rolls back while its caller still waits, instead of committing after the caller gave up.
+ * rolls back while its caller still waits, instead of committing after the caller gave up. Set on
+ * every transaction a gRPC call opens (`TimedPool`).
  */
 export const REQUEST_LOCK_TIMEOUT_MS = 1_500;
-
-/** Bounds the current transaction's lock waits by `REQUEST_LOCK_TIMEOUT_MS`; its first statement. */
-export async function boundLockWaits(tx: RawSqlTx): Promise<void> {
-  await tx.$queryRaw`SELECT set_config('lock_timeout', ${`${REQUEST_LOCK_TIMEOUT_MS}ms`}, true)`;
-}
 
 /** True for Postgres's `lock_not_available` (55P03): a statement gave up waiting on a lock. */
 export function isLockTimeout(error: unknown): boolean {

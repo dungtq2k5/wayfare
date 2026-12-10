@@ -4,7 +4,12 @@ import {
   REFRESH_TOKEN_TTL_MS,
   SessionClient,
 } from '@wayfare/contracts';
-import { hashToken } from '@wayfare/nest-common';
+import {
+  hashToken,
+  inGrpcCall,
+  isLockTimeout,
+  REQUEST_LOCK_TIMEOUT_MS,
+} from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import { buildAccountContext, buildAnonymousContext } from '@wayfare/nest-common/testing';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -295,10 +300,16 @@ describe('refresh', () => {
       { timeout: 10_000 },
     );
     const started = performance.now();
-    expect(await errorCodeOf(refresh(session.refreshToken, CLIENT.mobile))).toBe(
-      'UPSTREAM_UNAVAILABLE',
-    );
-    expect(performance.now() - started).toBeLessThan(2_000); // inside the gateway's deadline
+    // Served as a gRPC call: the request lock bound applies, and the interceptor answers it as
+    // UPSTREAM_UNAVAILABLE.
+    const error: unknown = await inGrpcCall(() =>
+      refresh(session.refreshToken, CLIENT.mobile),
+    ).catch((caught: unknown) => caught);
+    expect(isLockTimeout(error)).toBe(true);
+    // The bound took effect: the row is held until after this line, so waiting for its release
+    // cannot pass. Not the gateway's deadline: on a loaded host the call's other work can pass it,
+    // and a 503 then still commits nothing.
+    expect(performance.now() - started).toBeLessThan(REQUEST_LOCK_TIMEOUT_MS + 1_000);
     free();
     await holder;
     // Nothing committed: the token is unrotated and its retry is no replay.
