@@ -1909,7 +1909,7 @@ New questions are added here, numbered after the last one ever recorded, and rem
 | Unreferenced audio assets | 180 d since last referenced | `audio-assets-gc` job |
 | Translation cache | 365 d since last used | `translation-cache-prune` job |
 | Pending uploads | 15 min unconfirmed / 14 d unconsumed | `pending-uploads-reap` job |
-| Retired map pack objects | 30 d | `map-packs-gc` job |
+| Retired map pack objects | 30 d | `map-packs-prune` job |
 | Objects of removed photos | until deleted, retried every run | `photo-objects-cleanup` job (C-17) |
 | Upload originals (`uploads/<id>/original`) | until confirm, or the reap job | deleted at confirm once the variants exist; unconfirmed ones by `pending-uploads-reap` |
 | Stripe webhook events | 400 d | `billing-events-prune` job |

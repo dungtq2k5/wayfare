@@ -100,7 +100,7 @@ wayfare/
 - **API gateway / BFF:** a dedicated **NestJS `gateway` service**
   - *Why:* clients talk to exactly one host. The gateway verifies auth, applies rate limits, aggregates several gRPC calls into one mobile-friendly response (critical over a bad tourist data connection), and is the only service exposed to the internet.
 - **Rate limiting:** the gateway's own `RateLimitGuard` over an atomic **Redis** counter script (no throttler package — each route has exactly one class from `RATE_LIMITS`, and each key is its own bucket), so limits are shared across replicas. Applied hardest to the endpoints that cost real money: TTS, translation, AI, analytics ingest.
-- **Caching:** `@nestjs/cache-manager` backed by **Redis**. The hot path is the entitlement lookup that `catalog` performs on every place mutation, plus the voice catalogue and the dataset-version token.
+- **Caching:** hand-written reads in **Redis**, each in the service that owns the value; there is no cache library. What is cached, keyed how and evicted by what is [reference/caching.md](./reference/caching.md). Entitlements are not cached: `catalog` keeps a versioned copy fed by billing's event and asks billing at the moment of deciding. The dataset version is computed per request.
 - **Background jobs:** **BullMQ** (Redis-backed) 📌 [ADR 0019](./decisions/0019-bullmq-for-in-service-work.md) for TTS generation, translation warmup, media cleanup and analytics rollups.
   - *Why over a plain JetStream consumer:* we need retries with backoff, concurrency limits, progress reporting, pause/resume/cancel, and a dashboard — that is precisely the Admin Console's TTS job monitor, and BullMQ gives all of it for free.
   - The division of labour: **JetStream carries facts between services** ("this description changed"); **BullMQ runs work inside one service** ("synthesise these 5 audio files, report progress, let an admin cancel").
@@ -284,7 +284,7 @@ Each of these lives in a private method of `PlacesService` named for the query (
 One Redis instance, shared, doing four jobs — all of them explicitly chosen (§2):
 
 - **Throttler** — rate-limit counters shared across replicas.
-- **Cache** — entitlements, voice catalogue, dataset version token.
+- **Cache** — the offline manifest, the voice catalogue, an owner's invoice list, and the token-revocation keys ([reference/caching.md](./reference/caching.md)).
 - **BullMQ** — TTS, translation warmup, media cleanup, analytics rollup queues.
 - **WebSocket adapter** — cross-replica broadcast for job progress and notifications.
 
@@ -361,10 +361,9 @@ It also holds identity's **revocation state** — each user's token cutoff and t
 - **Maps:** **MapLibre GL JS** 📌 [ADR 0024](./decisions/0024-maplibre-on-both-platforms.md) — hardware-accelerated vector maps, no vendor lock-in, free.
 - **Legal pages:** the privacy policy is a page of the tourist web app, **`https://wayfare.app/privacy`**, showing the version in `LEGAL_DOCUMENT_VERSIONS`; the mobile app's first run links to it (`EXPO_PUBLIC_PRIVACY_POLICY_URL`).
 - **Offline:** **Workbox** through **Serwist** (`@serwist/next`, the maintained successor of `next-pwa`): we hand-write the service worker, Serwist injects the precache manifest. The offline entry point is a precached client-rendered shell; a server-rendered page is available offline only once cached.
-  - Strategies: app shell precache; `CacheFirst` for audio and images with per-language sharded cache names and LRU expiration; `NetworkFirst` for place data; `StaleWhileRevalidate` for map style and glyphs.
-  - ⚠️ Gotcha: `purgeOnQuotaError: true` on the runtime caches. When the disk fills during an offline-pack install, Workbox must sacrifice the small runtime caches to preserve the explicitly downloaded pack — not the other way round.
-  - The app and the service worker talk over `postMessage`: pin the active language shard, activate/deactivate an audio or map pack, and flush stale chunk caches after a deploy.
-- **Local database:** **idb** — a tiny promise wrapper over IndexedDB, holding the synced place corpus per language plus cached UI bundles.
+  - Strategies: app shell precache with an `/offline` fallback; audio in one cache, the whole file once and ranges cut from it; `CacheFirst` for photos (400 entries, 30 days); `NetworkFirst` for place reads and pages. The table is in [reference/caching.md](./reference/caching.md) §5.
+  - ⚠️ Gotcha: `purgeOnQuotaError: true` on the photo cache, so a full disk drops photos first. The web has no area packs and the worker takes no messages; the audio cache has no size limit yet.
+- **Local database:** **idb** — a tiny promise wrapper over IndexedDB, holding this browser's device, the Places opened and stories finished, the analytics queue, and the last *Nearby* answer. No synced corpus and no UI bundles.
 
 ### 4.3 Mobile-specific (`apps/mobile`) — 🎓 the core feature lives here
 
@@ -516,7 +515,7 @@ Four layers, per `product-overview.md` §F5. The technology differs per platform
 - **The mobile pack on the phone:** two tables, `packs` (one row per area and language, with its state) and `pack_files` (one row per file, which is what makes resume and repair cheap), and files under the document directory's `packs/<areaId>/`. **The map and the card photos are shared by every language of an area** and deleted with its last pack; map files keep their path relative to the map pack's prefix, so the swapped style finds its glyphs and sprites; **photos and audio are named by their SHA-256**, so no server path reaches the disk. A pack's photo or story is used only while its hash equals the Place's current record, so a story changed since never plays its old file. **The snapshot replaces the area's local rows only when it is newer than the phone's sync cursor**, and raises the cursor; an older one changes nothing. After an update, files no record names are deleted. At launch, files are checked for presence and size (not re-hashed); *Repair* re-fetches what fails.
 - **The network is checked before every file**, not only when a download starts: losing Wi-Fi raises no error, and a Wi-Fi-only download must stop at the next file rather than carry on over mobile data.
 - ⚠️ Gotcha: **free space on Android is a guide, not a promise.** `Paths.availableDiskSpace` counts space Android would free from other apps' caches on demand (on the test phone, about 225 MB above what an app can write at once, and MIUI cleared gigabytes as the phone filled), while the legacy `getFreeDiskStorageAsync` ignores it and would refuse downloads that succeed. The app uses the first, and a write failing for space stops the download in its *phone is full* state. A really full phone cannot be reproduced on MIUI; Diagnostics' *Report free space* is the test path.
-- **Cache-busting by content:** audio URLs carry `?v={updatedAt}&l={lang}`, so a regenerated file invalidates cleanly and the cache shards by language at the same time.
+- **Cache-busting by content:** an audio file's path is its cache key (`audio/<cacheKey>.mp3`), so a regenerated story is a new path and the old one is never rewritten. A media URL carries no query string.
 - ⚠️ Gotcha: **storage quota**. Browsers grant a fraction of free disk and can evict without warning; iOS evicts non-persisted web storage aggressively. Call `navigator.storage.persist()`, show the user a real storage manager, and handle `QuotaExceededError` as a normal code path rather than an exception you log and forget.
 
 ---
@@ -538,7 +537,7 @@ Four layers, per `product-overview.md` §F5. The technology differs per platform
 - ⚠️ **Gotcha, and read this twice.** The free Edge-TTS and Google-Translate-wrapper route talks to **undocumented internal endpoints**. They are not products, have no SLA, and can rate-limit or break with no notice. Two consequences, both structural:
   1. **Provider interfaces from commit one.** Never call a translation or TTS library directly from a service; call the interface. Swapping providers must be a DI change, not a refactor.
   2. **Pre-generate and store.** Audio lives in GCS with a content hash. A provider outage then affects *authoring* only — tourists keep hearing cached audio, and the tier-3 on-device fallback covers the rest.
-- **Cache key:** `sha256(text + ':' + lang + ':' + voice)`. A file that already exists is a cache hit and costs nothing — which is what makes an audio guide in five languages affordable.
+- **Cache key:** the SHA-256 of the final SSML (after the pronunciation dictionary, NFC), the language, the voice and the format, joined by newlines (rdm-spec N-3). A file that already exists is a cache hit and costs nothing — which is what makes an audio guide in five languages affordable.
 - **Voice registry:** one pinned voice per launch language, in config, not scattered in code (`vi-VN-HoaiMyNeural`, `en-US-JennyNeural`, `zh-CN-XiaoxiaoNeural`, `ja-JP-NanamiNeural`, `ko-KR-SunHiNeural`). Cache the provider's voice catalogue for hours, not per request.
 - **Pronunciation dictionary.** 🎓 A table of Vietnamese proper nouns — place names, dish names, streets — mapped to **SSML `<phoneme>` or `<sub>` overrides per target language**, applied to the text *before* synthesis. This is where perceived audio quality actually lives: "Bánh xèo" read by an American English neural voice is unrecognisable, and no amount of voice selection fixes it. Admin-editable (`product-overview.md` §F7), and part of the TTS cache key so editing an entry regenerates the affected audio.
 - **Concurrency:** a semaphore of 3 concurrent synthesis jobs, enforced by BullMQ, with heartbeats so a job orphaned by a restart can be recovered rather than lost.
