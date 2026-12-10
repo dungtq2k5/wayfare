@@ -1,4 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { pbkdf2 } from 'node:crypto';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { Injectable, Logger } from '@nestjs/common';
 import type { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common';
 import { trace } from '@opentelemetry/api';
@@ -120,19 +122,114 @@ export function timedPool(connectionString: string): TimedPool {
   return new TimedPool({ connectionString, ...PG_POOL_OPTIONS });
 }
 
+/** A slow call's window as the stall sampler saw it: `null` where sampling is off. */
+interface StallWindow {
+  readonly loopMaxMs: number | null;
+  readonly poolMaxMs: number | null;
+}
+
+/**
+ * Once a second, the event loop's worst delay over that second and how long a trivial task waited
+ * for libuv's thread pool (a one-iteration pbkdf2: the pool argon2, name lookups and zlib share),
+ * kept for a minute. A slow call then says whether, while it ran, the loop was blocked, the pool
+ * was busy, or neither. A probe still waiting counts as long as it has waited. The pool is probed
+ * once a second, so `poolMaxMs` is a lower bound on the queue a call met, not its whole wait.
+ */
+export class StallSampler {
+  private readonly seconds: { at: number; loopMaxMs: number }[] = [];
+  private readonly probes: { at: number; ms: number }[] = [];
+  private probeSince: number | null = null;
+
+  /** One second's worst loop delay, ending at `at`. */
+  noteSecond(at: number, loopMaxMs: number): void {
+    this.seconds.push({ at, loopMaxMs });
+    this.trim(this.seconds, at);
+  }
+
+  /** A pool probe sent at `at` that came back after `ms`. */
+  noteProbe(at: number, ms: number): void {
+    this.probes.push({ at, ms });
+    this.trim(this.probes, at);
+  }
+
+  /** Whether a probe is out: the next waits for it rather than queue behind it. */
+  get isProbing(): boolean {
+    return this.probeSince !== null;
+  }
+
+  /** A probe sent at `at` and not back yet (`null` once it is). */
+  probePending(at: number | null): void {
+    this.probeSince = at;
+  }
+
+  /** The worst of each over `[from, to]`; `currentLoopMs` is the loop's worst since the last second. */
+  over(from: number, to: number, currentLoopMs: number): StallWindow {
+    const loops = this.seconds
+      .filter((s) => s.at >= from && s.at - 1_000 <= to)
+      .map((s) => s.loopMaxMs);
+    const pools = this.probes.filter((p) => p.at + p.ms >= from && p.at <= to).map((p) => p.ms);
+    if (this.probeSince !== null && this.probeSince <= to) pools.push(to - this.probeSince);
+    return {
+      loopMaxMs: Math.round(Math.max(currentLoopMs, ...loops, 0)),
+      poolMaxMs: Math.round(Math.max(...pools, 0)),
+    };
+  }
+
+  private trim(list: { at: number }[], now: number): void {
+    while (list.length > 0 && list[0]!.at < now - 60_000) list.shift();
+  }
+}
+
+/** The process's sampler and the loop's worst delay since its last second. */
+interface Sampling {
+  readonly stalls: StallSampler;
+  currentLoopMs(): number;
+}
+
+/** Started by the first interceptor asked to sample; one per process. */
+let sampler: Sampling | null = null;
+
+function startSampling(): Sampling {
+  if (sampler !== null) return sampler;
+  const stalls = new StallSampler();
+  const loop = monitorEventLoopDelay({ resolution: 20 });
+  loop.enable();
+  const currentLoopMs = () => (loop.count > 0 ? loop.max / 1e6 : 0);
+  setInterval(() => {
+    const at = performance.now();
+    stalls.noteSecond(at, currentLoopMs());
+    loop.reset();
+    if (stalls.isProbing) return;
+    stalls.probePending(at);
+    pbkdf2('', '', 1, 1, 'sha256', () => {
+      stalls.probePending(null);
+      stalls.noteProbe(at, performance.now() - at);
+    });
+  }, 1_000).unref();
+  sampler = { stalls, currentLoopMs };
+  return sampler;
+}
+
 type Outcome = 'answered' | 'failed' | 'cancelled';
 
 /**
  * Every gRPC call slower than `SLOW_CALL_MS` logs one warning: its method, its trace, how it ended
  * (answered, failed, or cancelled by the caller — the gateway at its deadline), and where the time
  * went — waiting for a database connection, in queries, the rest — with what was still in flight
- * and each pool's waiting, total and idle counts at that moment. For a stall to name its cause.
+ * and each pool's waiting, total and idle counts at that moment; and, where sampling is on, the event
+ * loop's worst delay and libuv's pool's worst wait while it ran. For a stall to name its cause.
  * Set on the app before the gRPC microservice connects, with `inheritAppConfig`: a microservice
  * registers its handlers as it connects, and ignores a global interceptor set on it later.
  */
 @Injectable()
 export class SlowCallInterceptor implements NestInterceptor {
   private readonly logger = new Logger('SlowCall');
+  private readonly sampling: Sampling | null;
+
+  /** `sampleStalls`: also report the loop's and the pool's worst while the call ran (main.ts only). */
+  constructor(options: { readonly sampleStalls?: boolean } = {}) {
+    this.sampling = options.sampleStalls === true ? startSampling() : null;
+  }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== 'rpc') return next.handle();
@@ -147,6 +244,10 @@ export class SlowCallInterceptor implements NestInterceptor {
       const now = performance.now();
       const totalMs = now - started;
       if (totalMs < SLOW_CALL_MS) return;
+      const stall: StallWindow =
+        this.sampling === null
+          ? { loopMaxMs: null, poolMaxMs: null }
+          : this.sampling.stalls.over(started, now, this.sampling.currentLoopMs());
       const waitMs = times.waitMs + sinceEach(times.waiting, now);
       const queryMs = times.queryMs + sinceEach(times.querying, now);
       this.logger.warn(
@@ -160,6 +261,8 @@ export class SlowCallInterceptor implements NestInterceptor {
           queries: times.queries,
           inFlight: { waiting: times.waiting.size, querying: times.querying.size },
           otherMs: Math.round(Math.max(0, totalMs - waitMs - queryMs)),
+          loopMaxMs: stall.loopMaxMs,
+          poolMaxMs: stall.poolMaxMs,
           pools: [...pools].map((pool) => ({
             waiting: pool.waitingCount,
             total: pool.totalCount,

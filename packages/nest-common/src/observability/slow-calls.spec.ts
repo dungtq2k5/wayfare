@@ -3,7 +3,14 @@ import type { CallHandler, ExecutionContext } from '@nestjs/common';
 import pg from 'pg';
 import { firstValueFrom, from, Observable, of } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fillPools, SLOW_CALL_MS, SlowCallInterceptor, TimedPool, timedPool } from './slow-calls';
+import {
+  fillPools,
+  SLOW_CALL_MS,
+  SlowCallInterceptor,
+  StallSampler,
+  TimedPool,
+  timedPool,
+} from './slow-calls';
 
 class PlaceQueries {
   getPlaceByCode(): void {}
@@ -45,6 +52,9 @@ describe('SlowCallInterceptor', () => {
         queryMs: 0,
         otherMs: 1_500,
         outcome: 'answered',
+        // Off unless main.ts asks: no timers in a test or a script.
+        loopMaxMs: null,
+        poolMaxMs: null,
       }),
       'slow call: PlaceQueries.getPlaceByCode answered after 1500 ms',
     );
@@ -70,6 +80,48 @@ describe('SlowCallInterceptor', () => {
     await firstValueFrom(new SlowCallInterceptor().intercept(rpc(), taking(SLOW_CALL_MS - 1)));
     await firstValueFrom(new SlowCallInterceptor().intercept(rpc('http'), taking(5_000)));
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('StallSampler', () => {
+  it('reports the worst loop delay and pool wait inside the call’s window, a waiting probe included', () => {
+    const stalls = new StallSampler();
+    stalls.noteSecond(1_000, 30);
+    stalls.noteSecond(2_000, 1_900); // the second 1 000–2 000, inside a call from 1 500
+    stalls.noteSecond(9_000, 4_000); // long after it
+    stalls.noteProbe(1_000, 2);
+    stalls.noteProbe(2_000, 600);
+    expect(stalls.over(1_500, 3_500, 10)).toEqual({ loopMaxMs: 1_900, poolMaxMs: 600 });
+    expect(stalls.over(3_100, 3_500, 10)).toEqual({ loopMaxMs: 10, poolMaxMs: 0 });
+    stalls.probePending(3_000);
+    expect(stalls.isProbing).toBe(true);
+    expect(stalls.over(3_100, 3_500, 0).poolMaxMs).toBe(500);
+  });
+});
+
+describe('SlowCallInterceptor with sampling', () => {
+  it('names a blocked event loop as the stall’s cause', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const blocking: CallHandler = {
+      handle: () =>
+        new Observable((subscriber) => {
+          const until = Date.now() + SLOW_CALL_MS + 200;
+          while (Date.now() < until) {
+            // a synchronous stall
+          }
+          setTimeout(() => {
+            subscriber.next('answer');
+            subscriber.complete();
+          }, 50);
+        }),
+    };
+    // Sampling starts at boot in a service; here it gets a moment to run before the stall.
+    const interceptor = new SlowCallInterceptor({ sampleStalls: true });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await firstValueFrom(interceptor.intercept(rpc(), blocking));
+    const [fields] = warn.mock.calls[0] as [{ loopMaxMs: number; poolMaxMs: number }];
+    expect(fields.loopMaxMs).toBeGreaterThanOrEqual(1_000);
+    expect(fields.poolMaxMs).toBeGreaterThanOrEqual(0);
   });
 });
 

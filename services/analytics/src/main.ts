@@ -33,7 +33,7 @@ async function bootstrap(): Promise<void> {
   const grpcUrl = config.get('GRPC_URL', { infer: true });
   // Every gRPC call slower than a second says where its time went. Set on the app and inherited:
   // a microservice registers its handlers as it connects, so one set on it afterwards is ignored.
-  app.useGlobalInterceptors(new SlowCallInterceptor());
+  app.useGlobalInterceptors(new SlowCallInterceptor({ sampleStalls: true }));
   app.connectMicroservice<MicroserviceOptions>(
     {
       transport: Transport.GRPC,
