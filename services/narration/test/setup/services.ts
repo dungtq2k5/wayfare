@@ -506,6 +506,7 @@ export function narrationServices(
     billing as unknown as BillingServiceGrpcClient,
     jobs,
     tasks,
+    synthesis,
   );
   const bundleQueue = new FakeBundleQueue();
   const bundleJobs = new UiBundleJobsService(bundleQueue, prisma, synthesis);

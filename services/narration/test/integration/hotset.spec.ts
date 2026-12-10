@@ -107,6 +107,28 @@ describe('hotset', () => {
     expect(await prisma.synthesisJob.count()).toBe(0);
   });
 
+  it('counts a Place ready by its text in a language no provider can voice, and queues no job for it', async () => {
+    // Malay is a long-tail language: no configured provider has a voice for it.
+    expect(services.synthesis.speakersFor('ms')).toEqual([]);
+    const textOnly = candidate(false);
+    const noText = candidate(false, false);
+    services.catalog.candidates = [textOnly, noText];
+
+    expect(await hotset('ms')).toEqual({
+      ready: [textOnly.placeId],
+      pending: [noText.placeId],
+      requiredReadyCount: HOTSET_REQUIRED_READY,
+    });
+    expect(await jobsOf(prisma, textOnly.placeId)).toEqual([]);
+    expect(await jobsOf(prisma, noText.placeId)).toHaveLength(1);
+  });
+
+  it('keeps a voiced language’s Place pending while only its text is ready', async () => {
+    const silent = candidate(false);
+    services.catalog.candidates = [silent];
+    expect((await hotset('ja')).pending).toEqual([silent.placeId]);
+  });
+
   it('everything ready leaves nothing pending', async () => {
     services.catalog.candidates = [candidate(true), candidate(true), candidate(true)];
     const answer = await hotset();
