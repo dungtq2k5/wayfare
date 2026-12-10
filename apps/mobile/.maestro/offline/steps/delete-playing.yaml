@@ -43,5 +43,7 @@ appId: app.wayfare
 - assertNotVisible: 'Open the player.*'
 - assertNotVisible: 'Close'
 - tapOn: 'Map'
+# The run started from a fresh install, so the first story heard owes the analytics question.
+- runFlow: ../../common/no-analytics-question.yaml
 - assertVisible: 'District 1 centre'
 - assertNotVisible: ".*this area's streets need its download.*"
