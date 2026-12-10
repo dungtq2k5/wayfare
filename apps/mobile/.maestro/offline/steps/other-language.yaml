@@ -23,7 +23,8 @@ appId: app.wayfare
 - scrollUntilVisible:
     element: 'オフライン用ダウンロード'
 - tapOn: 'オフライン用ダウンロード'
-- tapOn: '.*District 1 centre'
+# The area's name is the app's own in a launch language (1区中心部).
+- tapOn: '1区中心部|.*District 1 centre'
 - scrollUntilVisible:
     element: '.*日本語でダウンロード'
 - assertVisible: 'マップと写真はすでにこの端末にあります。.*'

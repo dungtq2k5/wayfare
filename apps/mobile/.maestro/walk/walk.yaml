@@ -85,7 +85,7 @@ appId: app.wayfare
 - tapOn: 'Settings'
 # Settings keeps its scroll from Diagnostics, earlier in this flow: back up to the Walk section.
 - scrollUntilVisible:
-    element: 'Walk'
+    element: 'Walk and offline'
     direction: UP
 - assertVisible: 'Location during a walk'
 - assertVisible: 'All the time'
