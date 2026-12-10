@@ -1,6 +1,6 @@
 # Scheduled jobs
 
-The nineteen jobs, what each runs, where it runs, and how you know one stopped. An **axis**, not a flow: several flows depend on these and none of them owns the schedule.
+The thirty-one jobs, what each runs, where it runs, and how you know one stopped. An **axis**, not a flow: several flows depend on these and none of them owns the schedule.
 
 The decision behind the mechanism is [ADR 0019](../decisions/0019-bullmq-for-in-service-work.md): repeats on BullMQ, never `@Cron`. How a job is written and tested is development-conventions §7.3 and §17.2; this page says what exists.
 
@@ -14,7 +14,7 @@ The decision behind the mechanism is [ADR 0019](../decisions/0019-bullmq-for-in-
 - **Every run is recorded** in the service's own `job_runs` table (rdm-spec §2.12) by `JobRunRecorder`: started, then succeeded or failed. A failure adds one to `consecutive_failures`, stores the error's message (500 characters at most), logs `scheduled job failed`, and never touches `last_succeeded_at`.
 - **Readiness checks only that Redis answers** for the queue. A failing job does not make its service unready.
 
-## The nineteen
+## The thirty-one
 
 "24 h" and the like are intervals; a time of day is a cron, in `Asia/Ho_Chi_Minh`.
 
@@ -25,6 +25,12 @@ The decision behind the mechanism is [ADR 0019](../decisions/0019-bullmq-for-in-
 | `notifications-prune` | 24 h | Deletes notifications past their `expires_at` (90 days after they were written), 1,000 at a time |
 | `owner-pii-redact` | 24 h | Clears the national ID and its last four digits of a decided owner registration 180 days after its review (180 days after `updated_at` for a withdrawn one), 200 at a time, with one audit record per registration. Never a pending one |
 | `account-recoveries-advance` | 15 min | Sends the recovery link of a case whose hold has ended, then expires any live case past its `expires_at`, with an audit record and an email. Each phase takes at most 100 cases a run; the rest wait for the next run |
+| `devices-prune` | 24 h | Deletes an unclaimed install unseen for 400 days, 1,000 a transaction, and emits `identity.device.forgotten` for each one not already forgotten, so catalog drops its saved Places. Its sessions lose the device and its legal acceptances go with it. Never a claimed install |
+| `sessions-prune` | 24 h | Deletes sessions 30 days after they expire, revoked or not, 1,000 at a time |
+| `action-tokens-prune` | 24 h | Deletes emailed-link tokens 7 days after they expire, 1,000 at a time |
+| `audit-prune` | 24 h | Deletes audit records older than 730 days, 1,000 at a time |
+| `email-deliveries-prune` | 24 h | Deletes records of emails sent more than 400 days ago, 1,000 at a time |
+| `outbox-prune` | 24 h | Deletes outbox rows published more than 7 days ago, 1,000 at a time. An unpublished row is never deleted |
 
 ### catalog
 
@@ -34,6 +40,8 @@ The decision behind the mechanism is [ADR 0019](../decisions/0019-bullmq-for-in-
 | `photo-objects-cleanup` | 15 min | Deletes each object listed in `orphaned_objects`, then its row |
 | `map-packs-prune` | 24 h | Deletes the objects of a map pack retired 30 days ago, except any a kept pack still names |
 | `offline-snapshots-prune` | 24 h | Deletes offline snapshots older than 30 days, always keeping the newest in each folder. Storage only |
+| `outbox-prune` | 24 h | Deletes outbox rows published more than 7 days ago, 1,000 at a time. An unpublished row is never deleted |
+| `processed-events-prune` | 24 h | Deletes a consumer's record of an event once the stream can no longer redeliver it (its `max_age` plus a day), 1,000 at a time |
 
 ### narration
 
@@ -44,6 +52,8 @@ The decision behind the mechanism is [ADR 0019](../decisions/0019-bullmq-for-in-
 | `audio-assets-gc` | 24 h | Deletes audio whose `last_referenced_at` is more than 180 days old, 500 a run: the object, then the row. That column is set when the audio is made and moved only when a synthesis task publishes it; the tier-2 stream's publish doesn't move it, so audio still served can age out |
 | `translation-cache-prune` | 24 h | Deletes translation cache rows unused for 365 days |
 | `localization-overrides-prune` | 24 h | Deletes reverted staff corrections 400 days on. An active correction is never pruned |
+| `outbox-prune` | 24 h | Deletes outbox rows published more than 7 days ago, 1,000 at a time. An unpublished row is never deleted |
+| `processed-events-prune` | 24 h | Deletes a consumer's record of an event once the stream can no longer redeliver it (its `max_age` plus a day), 1,000 at a time |
 
 ### billing
 
@@ -52,6 +62,8 @@ The decision behind the mechanism is [ADR 0019](../decisions/0019-bullmq-for-in-
 | `billing-webhooks-recover` | 5 min, and at start | Re-queues a Stripe event still `RECEIVED` more than a minute after it arrived whose queue item is gone, 500 a run |
 | `billing-events-prune` | 24 h | Deletes Stripe events received more than 400 days ago, 1,000 at a time |
 | `billing-accounts-reconcile` | 24 h, and at start | Opens a Free billing account for any verified owner without one |
+| `outbox-prune` | 24 h | Deletes outbox rows published more than 7 days ago, 1,000 at a time. An unpublished row is never deleted |
+| `processed-events-prune` | 24 h | Deletes a consumer's record of an event once the stream can no longer redeliver it (its `max_age` plus a day), 1,000 at a time |
 
 ### analytics
 
