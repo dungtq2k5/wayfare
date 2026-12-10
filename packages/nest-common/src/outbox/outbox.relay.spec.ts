@@ -6,7 +6,7 @@ import {
   OUTBOX_TX_TIMEOUT_MS,
   OutboxRelay,
 } from './outbox.relay';
-import type { EventPublisher } from './outbox.relay';
+import type { OutboxPublisher } from './outbox.relay';
 
 interface Row {
   id: string;
@@ -36,7 +36,7 @@ class FakeDb implements RelayDb {
   }
 }
 
-class FakePublisher implements EventPublisher {
+class FakePublisher implements OutboxPublisher {
   readonly published: { subject: string; msgId: string; body: unknown }[] = [];
 
   constructor(private readonly failOn: Set<string> = new Set()) {}

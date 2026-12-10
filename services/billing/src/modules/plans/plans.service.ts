@@ -378,7 +378,7 @@ export class PlansService {
       if (plan.code === FREE_PLAN_CODE) throw rpcError('INVALID_STATE', { status: 'SYSTEM' });
       // Deactivated owners' accounts count too (api-endpoints-plan §6.1).
       const subscribers = await tx.billingAccount.count({ where: { planId: plan.id } });
-      if (subscribers > 0) throw rpcError('PLAN_HAS_SUBSCRIBERS');
+      if (subscribers > 0) throw rpcError('PLAN_HAS_SUBSCRIBERS', { count: subscribers });
       await tx.plan.update({
         where: { id: plan.id },
         data: { deletedAt: now, deletedById: actor.userId, isActive: false },

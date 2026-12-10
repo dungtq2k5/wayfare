@@ -1,6 +1,11 @@
 import { z } from 'zod';
+import { MAX_EMAIL_LENGTH } from '../identity/limits';
 import { BoostEndedReason, EntitlementsChangeCause, RefundReason } from '../billing/enums';
-import { MAX_OFFER_TITLE_LENGTH, MAX_VOUCHERS_PER_ORDER } from '../billing/limits';
+import {
+  MAX_OFFER_TITLE_LENGTH,
+  MAX_PLAN_NAME_LENGTH,
+  MAX_VOUCHERS_PER_ORDER,
+} from '../billing/limits';
 import { PlaceInactiveReason } from '../catalog/enums';
 import { DISCOVERY_BOOST_MAX, DISCOVERY_BOOST_MIN } from '../catalog/limits';
 import { zUuidV7 } from '../common/ids';
@@ -60,7 +65,7 @@ export const BILLING_BOOST_ENDED = defineEvent({
     placeInactiveReason: z.enum(PlaceInactiveReason).nullable(),
     deleted: z.boolean(),
     /** The account's plan after the change, for `ENTITLEMENT_LIMIT`. */
-    planName: z.string().min(1).max(64).nullable(),
+    planName: z.string().min(1).max(MAX_PLAN_NAME_LENGTH).nullable(),
     /** The account's boost slots after the change. */
     slots: z.number().int().min(0),
     endedAt: zInstant,
@@ -162,7 +167,7 @@ export const BILLING_STAFF_INVITED = defineEvent({
   schema: eventSchema({
     membershipId: zUuidV7,
     billingAccountId: zUuidV7,
-    invitedEmail: z.email().max(254),
+    invitedEmail: z.email().max(MAX_EMAIL_LENGTH),
     sellerName: z.string().min(1).max(MAX_SELLER_NAME_LENGTH),
     inviteToken: z.string().min(1).max(256),
     expiresAt: zInstant,

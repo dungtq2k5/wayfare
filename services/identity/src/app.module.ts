@@ -10,6 +10,7 @@ import {
   JobsModule as SchedulerModule,
   NatsClient,
   OpsModule,
+  outboxPruneJob,
   packageRoot,
   RedisLifecycle,
   RedisModule,
@@ -38,8 +39,13 @@ import { BoostEndedModule } from './modules/boost-ended/boost-ended.module';
 import { PlaceStatusConsumer } from './modules/place-status/place-status.consumer';
 import { PlaceStatusModule } from './modules/place-status/place-status.module';
 import { AccountRecoveriesAdvanceJob } from './modules/scheduled/account-recoveries-advance.job';
+import { ActionTokensPruneJob } from './modules/scheduled/action-tokens-prune.job';
+import { AuditPruneJob } from './modules/scheduled/audit-prune.job';
+import { DevicesPruneJob } from './modules/scheduled/devices-prune.job';
+import { EmailDeliveriesPruneJob } from './modules/scheduled/email-deliveries-prune.job';
 import { NotificationsPruneJob } from './modules/scheduled/notifications-prune.job';
 import { OwnerPiiRedactJob } from './modules/scheduled/owner-pii-redact.job';
+import { SessionsPruneJob } from './modules/scheduled/sessions-prune.job';
 import { SCHEDULED_JOBS, ScheduledModule } from './modules/scheduled/scheduled.module';
 import { LegalModule } from './modules/legal/legal.module';
 import { OwnerRegistrationsModule } from './modules/owner-registrations/owner-registrations.module';
@@ -122,6 +128,11 @@ export class AppModule {
             NotificationsPruneJob,
             OwnerPiiRedactJob,
             AccountRecoveriesAdvanceJob,
+            DevicesPruneJob,
+            SessionsPruneJob,
+            ActionTokensPruneJob,
+            AuditPruneJob,
+            EmailDeliveriesPruneJob,
           ],
           useFactory: (
             config: IdentityConfig,
@@ -129,11 +140,26 @@ export class AppModule {
             prune: NotificationsPruneJob,
             redact: OwnerPiiRedactJob,
             recoveries: AccountRecoveriesAdvanceJob,
+            devices: DevicesPruneJob,
+            sessions: SessionsPruneJob,
+            tokens: ActionTokensPruneJob,
+            audit: AuditPruneJob,
+            deliveries: EmailDeliveriesPruneJob,
           ) => ({
             service: 'identity',
             redisUrl: config.get('REDIS_URL', { infer: true }),
             db: prisma,
-            jobs: [prune, redact, recoveries],
+            jobs: [
+              prune,
+              redact,
+              recoveries,
+              devices,
+              sessions,
+              tokens,
+              audit,
+              deliveries,
+              outboxPruneJob(prisma),
+            ],
             expected: SCHEDULED_JOBS,
             enabled: options.jobs ?? true,
           }),

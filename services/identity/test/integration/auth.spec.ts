@@ -276,6 +276,33 @@ describe('refresh', () => {
     );
   });
 
+  it('gives up on a held session row before the caller does, rotating nothing, so a retry works', async () => {
+    const { session } = await registerAccount(services, { client: CLIENT.mobile });
+    const row = await prisma.session.findFirstOrThrow({ select: { id: true } });
+    // Another transaction holds the row, as a refresh blocked behind a lock would.
+    let free: () => void = () => undefined;
+    const freed = new Promise<void>((resolve) => (free = resolve));
+    const holder = prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM sessions WHERE id = ${row.id}::uuid FOR UPDATE`;
+        await freed;
+      },
+      { timeout: 10_000 },
+    );
+    const started = performance.now();
+    expect(await errorCodeOf(refresh(session.refreshToken, CLIENT.mobile))).toBe(
+      'UPSTREAM_UNAVAILABLE',
+    );
+    expect(performance.now() - started).toBeLessThan(2_000); // inside the gateway's deadline
+    free();
+    await holder;
+    // Nothing committed: the token is unrotated and its retry is no replay.
+    expect(await prisma.session.count({ where: { rotatedAt: { not: null } } })).toBe(0);
+    const { session: rotated } = await refresh(session.refreshToken, CLIENT.mobile);
+    expect(rotated!.refreshToken).not.toBe(session.refreshToken);
+    expect(await prisma.session.count({ where: { revokedAt: { not: null } } })).toBe(0);
+  });
+
   it('answers a lost console race with INVALID_STATE and revokes nothing', async () => {
     const { session } = await registerAccount(services);
     const results = await Promise.allSettled([

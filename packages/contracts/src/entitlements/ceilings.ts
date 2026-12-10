@@ -1,10 +1,14 @@
 /** The numeric grants a platform ceiling bounds (conventions §4.4). */
-export type LimitDimension =
-  | 'maxPlaces'
-  | 'maxPhotosPerPlace'
-  | 'maxMenuItemsPerPlace'
-  | 'discoveryBoostSlots'
-  | 'aiCreditsPerDay';
+export const LIMIT_DIMENSIONS = [
+  'maxPlaces',
+  'maxPhotosPerPlace',
+  'maxMenuItemsPerPlace',
+  'discoveryBoostSlots',
+  'aiCreditsPerDay',
+] as const;
+
+/** One of `LIMIT_DIMENSIONS`. */
+export type LimitDimension = (typeof LIMIT_DIMENSIONS)[number];
 
 /** Places per owner, whatever the plan — twice Pro's 50, room for a negotiated plan. */
 export const MAX_PLACES_PER_OWNER = 100;

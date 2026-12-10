@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { compareStrings } from '@wayfare/contracts';
+import type { UiBundleNamespace } from '@wayfare/contracts';
 import type { BundleNamespace, TouristLocale } from './client';
 
 /** The namespaces this package ships: the server's email templates and the two apps' UI strings. */
@@ -17,7 +18,11 @@ export const NAMESPACES = [
 export type Namespace = (typeof NAMESPACES)[number];
 
 /** The app namespaces a UI bundle serves (rdm-spec N-6) — `email` is rendered here, never served. */
-export const UI_NAMESPACES = ['tourist', 'console', 'web'] as const;
+export const UI_NAMESPACES = [
+  'tourist',
+  'console',
+  'web',
+] as const satisfies readonly `${UiBundleNamespace}`[];
 
 /**
  * `locales/`, beside `dist/` and `src/` in the package — read by path, never imported, so the JSON

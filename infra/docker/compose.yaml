@@ -14,6 +14,12 @@ x-postgres-health: &postgres-health
   timeout: 3s
   retries: 20
 
+# A statement that waits on a lock for longer than a second is logged, with what holds the lock:
+# a request blocked behind another transaction names its blocker (deadlock_timeout is the wait
+# before the log line, and before a deadlock check).
+x-postgres-command:
+  &postgres-command ['postgres', '-c', 'log_lock_waits=on', '-c', 'deadlock_timeout=1s']
+
 services:
   identity-db:
     container_name: wayfare-identity-db
@@ -25,6 +31,7 @@ services:
     volumes:
       - identity-db:/var/lib/postgresql/data
       - ./postgres-init/identity.sh:/docker-entrypoint-initdb.d/20-identity.sh:ro
+    command: *postgres-command
     healthcheck: *postgres-health
 
   # PostGIS — the one database with a different image.
@@ -38,6 +45,7 @@ services:
     volumes:
       - catalog-db:/var/lib/postgresql/data
       - ./postgres-init/catalog.sh:/docker-entrypoint-initdb.d/20-catalog.sh:ro
+    command: *postgres-command
     healthcheck: *postgres-health
 
   narration-db:
@@ -50,6 +58,7 @@ services:
     volumes:
       - narration-db:/var/lib/postgresql/data
       - ./postgres-init/narration.sh:/docker-entrypoint-initdb.d/20-narration.sh:ro
+    command: *postgres-command
     healthcheck: *postgres-health
 
   billing-db:
@@ -62,6 +71,7 @@ services:
     volumes:
       - billing-db:/var/lib/postgresql/data
       - ./postgres-init/billing.sh:/docker-entrypoint-initdb.d/20-billing.sh:ro
+    command: *postgres-command
     healthcheck: *postgres-health
 
   analytics-db:
@@ -74,6 +84,7 @@ services:
     volumes:
       - analytics-db:/var/lib/postgresql/data
       - ./postgres-init/analytics.sh:/docker-entrypoint-initdb.d/20-analytics.sh:ro
+    command: *postgres-command
     healthcheck: *postgres-health
 
   # noeviction: a queue must never be silently evicted (ADR 0021).

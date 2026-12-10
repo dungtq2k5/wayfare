@@ -10,7 +10,9 @@ import {
   JobsModule as SchedulerModule,
   NatsClient,
   OpsModule,
+  outboxPruneJob,
   packageRoot,
+  processedEventsPruneJob,
 } from '@wayfare/nest-common';
 import { envSchema } from './config/env.schema';
 import type { CatalogConfig } from './config/env.schema';
@@ -126,7 +128,14 @@ export class AppModule {
             service: SERVICE_NAME,
             redisUrl: config.get('REDIS_URL', { infer: true }),
             db: prisma,
-            jobs: [reap, cleanup, packs, snapshots],
+            jobs: [
+              reap,
+              cleanup,
+              packs,
+              snapshots,
+              outboxPruneJob(prisma),
+              processedEventsPruneJob(prisma),
+            ],
             expected: SCHEDULED_JOBS,
             enabled: options.jobs ?? true,
           }),

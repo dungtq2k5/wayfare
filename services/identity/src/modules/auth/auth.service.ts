@@ -22,9 +22,11 @@ import {
 import { sessionClientProto } from '@wayfare/contracts/grpc';
 import type { identityGrpc } from '@wayfare/contracts/grpc';
 import {
+  boundLockWaits,
   deviceIdOf,
   hashToken,
   isAccountContext,
+  isLockTimeout,
   isUniqueConstraintViolation,
   OutboxService,
   parseRpcRequest,
@@ -319,44 +321,52 @@ export class AuthService {
         throw rpcError('UNAUTHENTICATED'); // after the commit: the revocation stands
       }
 
-      const outcome = await this.prisma.$transaction(async (tx) => {
-        const rotated = await tx.session.updateMany({
-          where: { id: row.id, rotatedAt: null, revokedAt: null },
-          data: { rotatedAt: now },
-        });
-        if (rotated.count === 0) return { kind: 'retry' } as const; // a concurrent refresh won
-        const user = await tx.user.findUniqueOrThrow({
-          where: { id: row.userId },
-          select: LOGIN_USER_SELECT_WITH_ERASURE,
-        });
-        const reason =
-          user.erasedAt !== null
-            ? SessionRevokedReason.ERASED
-            : user.deletedAt !== null
-              ? SessionRevokedReason.ADMIN
-              : isLockActive(user, now)
-                ? SessionRevokedReason.LOCKED
-                : null;
-        if (reason !== null) {
-          await this.sessions.revokeFamilies(tx, row.userId, [row.familyId], reason, now);
-          return { kind: 'revoked' } as const;
-        }
-        const session = await this.sessions.open(tx, {
-          user,
-          client: rowClient,
-          deviceId: row.deviceId,
-          tokenDeviceId: row.deviceId,
-          origin: context.origin,
-          now,
-          lineage: {
-            familyId: row.familyId,
+      const outcome = await this.prisma
+        .$transaction(async (tx) => {
+          // A lock held elsewhere fails this before the gateway gives up: a rotation committed after
+          // its caller left would make the app's retry a replay, and revoke the family.
+          await boundLockWaits(tx);
+          const rotated = await tx.session.updateMany({
+            where: { id: row.id, rotatedAt: null, revokedAt: null },
+            data: { rotatedAt: now },
+          });
+          if (rotated.count === 0) return { kind: 'retry' } as const; // a concurrent refresh won
+          const user = await tx.user.findUniqueOrThrow({
+            where: { id: row.userId },
+            select: LOGIN_USER_SELECT_WITH_ERASURE,
+          });
+          const reason =
+            user.erasedAt !== null
+              ? SessionRevokedReason.ERASED
+              : user.deletedAt !== null
+                ? SessionRevokedReason.ADMIN
+                : isLockActive(user, now)
+                  ? SessionRevokedReason.LOCKED
+                  : null;
+          if (reason !== null) {
+            await this.sessions.revokeFamilies(tx, row.userId, [row.familyId], reason, now);
+            return { kind: 'revoked' } as const;
+          }
+          const session = await this.sessions.open(tx, {
+            user,
             client: rowClient,
             deviceId: row.deviceId,
-            expiresAt: row.expiresAt,
-          },
+            tokenDeviceId: row.deviceId,
+            origin: context.origin,
+            now,
+            lineage: {
+              familyId: row.familyId,
+              client: rowClient,
+              deviceId: row.deviceId,
+              expiresAt: row.expiresAt,
+            },
+          });
+          return { kind: 'rotated', session } as const;
+        })
+        .catch((error: unknown) => {
+          if (isLockTimeout(error)) throw rpcError('UPSTREAM_UNAVAILABLE');
+          throw error;
         });
-        return { kind: 'rotated', session } as const;
-      });
       // Never ACCOUNT_LOCKED here: that would confirm a lock to whoever holds a stolen token.
       if (outcome.kind === 'revoked') throw rpcError('UNAUTHENTICATED');
       if (outcome.kind === 'rotated') return { session: toSession(outcome.session) };

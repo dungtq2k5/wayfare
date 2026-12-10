@@ -23,6 +23,7 @@ import { z } from 'zod';
 import { BillingServiceGrpcClient } from '../billing/billing-service-grpc.client';
 import { CatalogServiceGrpcClient } from '../catalog/catalog-service-grpc.client';
 import { JobsService } from '../jobs/jobs.service';
+import { SynthesisService } from '../synthesis/synthesis.service';
 import { TasksService } from '../tasks/tasks.service';
 
 /** Any well-formed tag: a language narration does not serve is an empty answer, not an error. */
@@ -53,6 +54,7 @@ export class HotsetService {
     private readonly billing: BillingServiceGrpcClient,
     private readonly jobs: JobsService,
     private readonly tasks: TasksService,
+    private readonly synthesis: SynthesisService,
   ) {}
 
   /**
@@ -90,8 +92,13 @@ export class HotsetService {
       return { ready: [], pending: [], requiredReadyCount: HOTSET_REQUIRED_READY };
     }
     const entitled = await this.entitledOnly(candidates, lang);
-    const ready = entitled.filter((candidate) => candidate.audioReady);
-    const pending = entitled.filter((candidate) => !candidate.audioReady);
+    // A language no configured provider can voice is served as text (a long-tail language): its
+    // Place is ready once its text is current, and a job for it could only end `NO_VOICE`.
+    const voiced = this.synthesis.speakersFor(lang).length > 0;
+    const isReady = (candidate: (typeof entitled)[number]) =>
+      candidate.audioReady || (!voiced && candidate.textReady);
+    const ready = entitled.filter(isReady);
+    const pending = entitled.filter((candidate) => !isReady(candidate));
     for (const candidate of pending) {
       await this.warm(candidate.placeId, candidate.contentHash, lang, SynthesisTrigger.HOTSET, {
         deviceId,
