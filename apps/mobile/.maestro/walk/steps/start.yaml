@@ -1,0 +1,36 @@
+# What walk/system.sh's parts start from (walk/walk.yaml's first steps): a walk on, a simulated
+# arrival, and its story playing. A walk left on by an earlier run is stopped first.
+appId: app.wayfare
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: 'Explore'
+    timeout: 30000
+- tapOn: 'Map'
+- runFlow:
+    when:
+      visible: 'Stop the walk'
+    commands:
+      - tapOn:
+          text: 'Stop the walk'
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: 'Start walk'
+          timeout: 40000
+- tapOn:
+    text: 'Start walk'
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'Walking · 0 min'
+    timeout: 20000
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Diagnostics'
+- tapOn: 'Diagnostics'
+- scrollUntilVisible:
+    element: 'Simulate walk'
+- tapOn: 'Simulate walk'
+- tapOn: 'Next place'
+- tapOn: 'Back'
+- assertVisible: 'Open the player.*'
