@@ -9,6 +9,7 @@ import { contentRows } from '@wayfare/core';
 import { rpcError } from '@wayfare/nest-common';
 import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Language } from '@wayfare/contracts';
 
 /** A catalog transaction. */
 export type CatalogTx = Prisma.TransactionClient;
@@ -153,7 +154,7 @@ function languageVersion(cap: bigint): Prisma.Sql {
 }
 
 /** The joins `languageVersion` reads: `o`, the language's own row, and `f`, its fallback's. */
-function languageJoins(source: VersionedSource, lang: string | null): Prisma.Sql {
+function languageJoins(source: VersionedSource, lang: Language | null): Prisma.Sql {
   const { own, fallback } = contentRows(lang);
   const localizations = Prisma.raw(source.localizations);
   const parent = Prisma.raw(source.parent);
@@ -213,7 +214,7 @@ export class SyncService {
     readonly areaId: string;
     readonly since: bigint;
     /** The served language; null for one Wayfare doesn't serve (it reads English). */
-    readonly lang: string | null;
+    readonly lang: Language | null;
     readonly pageSize?: number;
   }): Promise<SyncChanges> {
     return this.languageChanges(PLACES, input);
@@ -223,7 +224,7 @@ export class SyncService {
   tourChanges(input: {
     readonly areaId: string;
     readonly since: bigint;
-    readonly lang: string | null;
+    readonly lang: Language | null;
     readonly pageSize?: number;
   }): Promise<SyncChanges> {
     return this.languageChanges(TOURS, input);
@@ -236,7 +237,7 @@ export class SyncService {
    */
   async areaSnapshot(input: {
     readonly areaId: string;
-    readonly lang: string | null;
+    readonly lang: Language | null;
     readonly cap: bigint;
   }): Promise<{ readonly live: readonly string[]; readonly version: bigint }> {
     const rows = await this.prisma.$queryRaw<{ id: string; live: boolean; version: bigint }[]>`
@@ -268,7 +269,7 @@ export class SyncService {
     input: {
       readonly areaId: string;
       readonly since: bigint;
-      readonly lang: string | null;
+      readonly lang: Language | null;
       readonly pageSize?: number;
     },
   ): Promise<SyncChanges> {

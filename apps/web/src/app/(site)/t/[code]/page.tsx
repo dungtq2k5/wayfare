@@ -1,4 +1,4 @@
-import { ContentTier, fromWire } from '@wayfare/contracts';
+import { CodeTargetType, ContentTier, fromWire } from '@wayfare/contracts';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { QrArrivalNote } from '../../../../analytics/qr-arrival-note';
@@ -65,7 +65,7 @@ export default async function TourPage({ params }: Params) {
   return (
     <>
       <Suspense>
-        <QrArrivalNote target="TOUR" />
+        <QrArrivalNote target={CodeTargetType.TOUR} />
       </Suspense>
       <TourStops
         tour={tour}

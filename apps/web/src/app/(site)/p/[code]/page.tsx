@@ -1,5 +1,5 @@
 import { storyNoticeKey } from '@wayfare/i18n/client';
-import { ContentTier, fromWire, MenuCurrency, PlaceKind } from '@wayfare/contracts';
+import { CodeTargetType, ContentTier, fromWire, MenuCurrency, PlaceKind } from '@wayfare/contracts';
 import { openingState } from '@wayfare/core';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
@@ -182,7 +182,7 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
   return (
     <>
       <Suspense>
-        <QrArrivalNote target="PLACE" />
+        <QrArrivalNote target={CodeTargetType.PLACE} />
       </Suspense>
       <OpenedPlaceRecorder
         place={{

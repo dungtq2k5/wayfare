@@ -6,7 +6,7 @@ import {
   PlaceKind,
   zPhotoVariants,
 } from '@wayfare/contracts';
-import type { GeoPoint } from '@wayfare/contracts';
+import type { GeoPoint, Language } from '@wayfare/contracts';
 import {
   categoryAppliesToProto,
   contentTierProto,
@@ -162,7 +162,7 @@ export interface AreaRow {
  */
 export function toPlaceLocalization(
   row: Pick<SyncPlaceRow, 'nameVi' | 'descriptionVi' | 'contentHash' | 'localizations'>,
-  requested: string | null,
+  requested: Language | null,
   mediaBase: string,
 ): catalogGrpc.PlaceLocalization {
   const resolved = resolveContentTier({
@@ -201,7 +201,7 @@ const cardOf = (photos: readonly { variants: Prisma.JsonValue }[], mediaBase: st
 export function toPlaceSyncRecord(
   row: SyncPlaceRow,
   location: GeoPoint,
-  requested: string | null,
+  requested: Language | null,
   mediaBase: string,
 ): catalogGrpc.PlaceSyncRecord {
   return {
@@ -226,7 +226,7 @@ export function toPlaceSyncRecord(
 export function toPlaceSummary(
   row: SummaryPlaceRow,
   ranked: { location: GeoPoint; distanceM: number; walkingEtaMinutes: number; sponsored: boolean },
-  requested: string | null,
+  requested: Language | null,
   mediaBase: string,
 ): catalogGrpc.PlaceSummary {
   const localization = toPlaceLocalization(row, requested, mediaBase);
@@ -253,7 +253,7 @@ export function toPlaceSummary(
  * the page is served from in the asked language — its text's and, for a Venue, each menu line's,
  * by the content chain. Another language's translation leaves it unchanged.
  */
-function etagVersion(row: DetailPlaceRow, requested: string | null): bigint {
+function etagVersion(row: DetailPlaceRow, requested: Language | null): bigint {
   const served = (
     localizations: readonly {
       lang: string;
@@ -288,7 +288,7 @@ function etagVersion(row: DetailPlaceRow, requested: string | null): bigint {
 export function toPlaceDetail(
   row: DetailPlaceRow,
   location: GeoPoint,
-  requested: string | null,
+  requested: Language | null,
   mediaBase: string,
   isFavorite: boolean,
 ): catalogGrpc.PlaceDetail {

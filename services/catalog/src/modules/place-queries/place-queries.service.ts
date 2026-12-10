@@ -18,7 +18,7 @@ import {
   zRequestedLanguage,
   zUuidV7,
 } from '@wayfare/contracts';
-import type { ErrorDetails, GeoPoint } from '@wayfare/contracts';
+import type { ErrorDetails, GeoPoint, Language } from '@wayfare/contracts';
 import { codeTargetTypeProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { rankNearby, walkingEtaMinutes } from '@wayfare/core';
@@ -85,7 +85,7 @@ const byCodeFields = z.object({ publicCode: zPublicCode, lang: zRequestedLanguag
 const resolveFields = z.object({ publicCode: z.string().max(64), countScan: z.boolean() });
 
 /** The rows the fallback chain can reach for `requested` (conventions §11.2). */
-function reachableLanguages(requested: string | null): string[] {
+function reachableLanguages(requested: Language | null): string[] {
   return [...new Set([...(requested === null ? [] : [requested]), ACTIVATION_LANGUAGE])];
 }
 
@@ -335,7 +335,7 @@ export class PlaceQueriesService {
    */
   async summaries(
     ids: readonly string[],
-    requested: string | null,
+    requested: Language | null,
   ): Promise<Map<string, catalogGrpc.PlaceSummary>> {
     if (ids.length === 0) return new Map();
     const [rows, locations] = await Promise.all([
@@ -366,7 +366,7 @@ export class PlaceQueriesService {
   /** The `/sync/places` records of these Places in `requested`; the offline snapshot reuses them. */
   async syncRecords(
     ids: readonly string[],
-    requested: string | null,
+    requested: Language | null,
   ): Promise<Map<string, catalogGrpc.PlaceSyncRecord>> {
     if (ids.length === 0) return new Map();
     const [rows, locations] = await Promise.all([
@@ -386,7 +386,7 @@ export class PlaceQueriesService {
 
   private async detail(
     where: Prisma.PlaceWhereUniqueInput,
-    requested: string | null,
+    requested: Language | null,
     deviceId: string | null,
     userId: string | null,
   ): Promise<

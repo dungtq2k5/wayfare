@@ -257,3 +257,11 @@ export const TOP_METRICS = ['completed', 'started', 'listenMs'] as const;
 
 /** One of `TOP_METRICS`. */
 export type TopMetric = (typeof TOP_METRICS)[number];
+
+/** The gateway's answer to an analytics send, as much as a client's sender needs of it. */
+export type AnalyticsSendResult =
+  | { readonly status: 202 | 204 }
+  | { readonly status: 400 | 403 }
+  | { readonly status: 409; readonly currentVersion: string | null }
+  | { readonly status: 429; readonly retryAfterMs: number }
+  | { readonly status: 'failed' };
