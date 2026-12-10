@@ -65,6 +65,26 @@ const PROCESS_ENV_SELECTOR = {
     'Read configuration through the injected ConfigService; process.env only in instrumentation.ts, prisma.config.ts, scripts/ and test/setup/ (conventions §13).',
 };
 
+/** A day in milliseconds written out: `DAY_MS` from contracts says it once (conventions §3.1). */
+const DAY_MS_SELECTORS = [
+  {
+    selector: 'Literal[value=86400000]',
+    message: 'Use DAY_MS from @wayfare/contracts.',
+  },
+  {
+    selector:
+      "BinaryExpression[operator='*'][right.value=1000][left.right.value=60][left.left.right.value=60][left.left.left.value=24]",
+    message: 'Use DAY_MS from @wayfare/contracts.',
+  },
+];
+
+/** Server code orders strings by code unit, the same on every host (conventions §3.3). */
+const LOCALE_COMPARE_SELECTOR = {
+  selector: "CallExpression[callee.property.name='localeCompare']",
+  message:
+    'Order strings with compareStrings from @wayfare/contracts: localeCompare depends on the host.',
+};
+
 /** Hermes has no ES2023 array-by-copy methods; the shared packages and the app run on it. */
 const HERMES_SELECTOR = {
   selector: 'CallExpression[callee.property.name=/^(toSorted|toReversed|toSpliced)$/]',
@@ -243,6 +263,20 @@ export function wayfareConfig({ tsconfigRootDir }) {
           },
         ],
         'no-restricted-syntax': ['error', RPC_EXCEPTION_SELECTOR, PROCESS_ENV_SELECTOR],
+      },
+    },
+    {
+      // A service's own code: the base selectors, and no hand-written day or host-dependent order.
+      files: ['services/*/src/**/*.ts'],
+      ignores: ['**/*.spec.ts'],
+      rules: {
+        'no-restricted-syntax': [
+          'error',
+          RPC_EXCEPTION_SELECTOR,
+          PROCESS_ENV_SELECTOR,
+          ...DAY_MS_SELECTORS,
+          LOCALE_COMPARE_SELECTOR,
+        ],
       },
     },
     {
