@@ -10,6 +10,7 @@ import {
 } from '@wayfare/contracts';
 import type { AdminPlanResponseDtoGrants } from '@wayfare/api-client';
 import { formatPrice } from '@wayfare/core';
+import { LIMIT_DIMENSIONS } from '@wayfare/contracts';
 import type { LimitDimension } from '@wayfare/contracts';
 import { languageName } from '../i18n/language-names';
 import type { Translator } from '../i18n/messages';
@@ -28,15 +29,6 @@ export const GRANT_KEYS = [
 ] as const;
 export type GrantKey = (typeof GRANT_KEYS)[number];
 
-/** The numeric grants, each bounded by its platform ceiling. */
-export const LIMITS: readonly LimitDimension[] = [
-  'maxPlaces',
-  'maxPhotosPerPlace',
-  'maxMenuItemsPerPlace',
-  'aiCreditsPerDay',
-  'discoveryBoostSlots',
-];
-
 /** The lowest each limit may be: an owner on any plan has at least one Place. */
 export const LIMIT_MIN: Readonly<Record<LimitDimension, number>> = {
   maxPlaces: 1,
@@ -52,7 +44,8 @@ export const MAX_COMMISSION_PERCENT = MAX_VOUCHER_COMMISSION_BPS / 100;
 /** A grant set as the API carries it. */
 export type Entitlements = AdminPlanResponseDtoGrants;
 
-const isLimit = (key: GrantKey): key is LimitDimension => (LIMITS as string[]).includes(key);
+const isLimit = (key: GrantKey): key is LimitDimension =>
+  (LIMIT_DIMENSIONS as readonly string[]).includes(key);
 
 /** A grant's name, as its row and its field say it. */
 export const grantLabel = (key: GrantKey, { tDynamic }: Translator): string =>
@@ -182,7 +175,7 @@ export function checkGrants(
   const { t, tDynamic } = translator;
   const errors: Record<string, string> = {};
   const numbers: Partial<Record<LimitDimension, number>> = {};
-  for (const key of LIMITS) {
+  for (const key of LIMIT_DIMENSIONS) {
     const text = draft[key].trim();
     const value = Number(text);
     if (text === '') errors[key] = t('issue.required');

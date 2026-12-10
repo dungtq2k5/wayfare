@@ -4,7 +4,7 @@ import { MAX_ADMIN_REASON_LENGTH } from '@wayfare/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminBillingOverride, detailsOf, hasErrorCode } from '@wayfare/api-client';
 import type { BillingAccountDetailResponseDto } from '@wayfare/api-client';
-import { PLATFORM_CEILINGS } from '@wayfare/contracts';
+import { LIMIT_DIMENSIONS, PLATFORM_CEILINGS } from '@wayfare/contracts';
 import type { LimitDimension } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { LeaveDialog } from '@wayfare/ui/dialogs';
@@ -252,14 +252,8 @@ export function GrantForm({ account }: { account: Account }) {
                   })),
                   (value) => set('narrationLanguageScope', value),
                 )}
-                {(
-                  [
-                    'maxPhotosPerPlace',
-                    'maxMenuItemsPerPlace',
-                    'discoveryBoostSlots',
-                    'aiCreditsPerDay',
-                  ] as const
-                ).map((key) => number(key))}
+                {/* The other limits, in the contracts' order; Places stands first, above. */}
+                {LIMIT_DIMENSIONS.filter((key) => key !== 'maxPlaces').map((key) => number(key))}
                 {choice(
                   'analyticsLevel',
                   draft.analyticsLevel,
