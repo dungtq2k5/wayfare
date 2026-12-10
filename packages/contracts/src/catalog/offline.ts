@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_OBJECT_PATH_LENGTH } from '../limits/objects';
 import { zUuidV7 } from '../common/ids';
 import { zServedLanguage } from '../common/languages';
 import { zSha256Hex } from '../events/event-definition';
@@ -36,7 +37,7 @@ export const mapPackBuildId = (pmtilesSha256: string) => pmtilesSha256.slice(0, 
 const zObjectPath = z
   .string()
   .min(1)
-  .max(512)
+  .max(MAX_OBJECT_PATH_LENGTH)
   .regex(/^[A-Za-z0-9._\-/ @]+$/)
   .refine((path) => path.split('/').every((part) => part !== '' && part !== '.' && part !== '..'), {
     message: 'Expected a relative path',

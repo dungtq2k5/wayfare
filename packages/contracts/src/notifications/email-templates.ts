@@ -3,7 +3,8 @@ import { RefundReason } from '../billing/enums';
 import { MAX_OFFER_TITLE_LENGTH, MAX_VOUCHERS_PER_ORDER } from '../billing/limits';
 import { MAX_IP_LENGTH } from '../audit/vocabulary';
 import { zUuidV7 } from '../common/ids';
-import { MAX_ROLE_NAME_LENGTH } from '../identity/limits';
+import type { AccountRecoveryStatus } from '../identity/enums';
+import { MAX_EMAIL_LENGTH, MAX_ROLE_NAME_LENGTH } from '../identity/limits';
 import { entitlementsReducedData, zDecisionNote } from './data';
 import { EmailTemplate } from './types';
 import { zInstant } from '../common/time';
@@ -23,7 +24,7 @@ export const ACCOUNT_RECOVERY_OUTCOME_STAGES = [
   'CANCELLED',
   'REJECTED',
   'EXPIRED',
-] as const;
+] as const satisfies readonly `${AccountRecoveryStatus}`[];
 
 /** Upper bound of a seller's display name — the registered business name (rdm-spec I-8 `business_name`). */
 export const MAX_SELLER_NAME_LENGTH = 160;
@@ -47,7 +48,7 @@ export const EMAIL_TEMPLATE_DATA = {
   // `newEmailMasked` is `maskEmail()` output, never the address; the IP helps a victim recognise an attack.
   [EmailTemplate.EMAIL_CHANGED_NOTICE]: z
     .object({
-      newEmailMasked: z.string().min(1).max(254),
+      newEmailMasked: z.string().min(1).max(MAX_EMAIL_LENGTH),
       requestIp: z.string().max(MAX_IP_LENGTH).optional(),
     })
     .strict(),

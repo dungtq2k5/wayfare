@@ -20,7 +20,7 @@ export const OUTBOX_TX_TIMEOUT_MS = OUTBOX_BATCH_SIZE * OUTBOX_PUBLISH_TIMEOUT_M
 export const OUTBOX_MAX_BACKOFF_MS = 30_000;
 
 /** Publishes one message to JetStream; resolves once the broker acknowledged it. */
-export interface EventPublisher {
+export interface OutboxPublisher {
   publish(
     subject: string,
     data: Uint8Array,
@@ -64,7 +64,7 @@ export class OutboxRelay {
 
   constructor(
     private readonly db: RelayDb,
-    private readonly publisher: EventPublisher,
+    private readonly publisher: OutboxPublisher,
     private readonly sensitiveSubjects: ReadonlySet<string> = SENSITIVE_SUBJECTS,
   ) {}
 

@@ -1,6 +1,7 @@
 // What the apps import from this package (`@wayfare/i18n/client`): no Node module, so Metro and
 // the browser bundles can load it. The package root adds the server's file reads on top.
 
+import type { UiBundleNamespace } from '@wayfare/contracts';
 import { IntlMessageFormat } from 'intl-messageformat';
 
 /**
@@ -24,7 +25,7 @@ export const TOURIST_LOCALES = ['en', 'vi', 'zh-Hans', 'ja', 'ko'] as const;
 export type TouristLocale = (typeof TOURIST_LOCALES)[number];
 
 /** The namespaces whose locales are committed: the email templates and the three apps' strings. */
-export type BundleNamespace = 'email' | 'tourist' | 'console' | 'web';
+export type BundleNamespace = 'email' | `${UiBundleNamespace}`;
 
 /** The locales committed for `namespace`, in contracts' spelling (`zh-Hans`, never `zh`). */
 export function committedLocales(namespace: BundleNamespace): readonly TouristLocale[] {

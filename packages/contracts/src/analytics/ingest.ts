@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { CodeTargetType } from '../catalog/enums';
+import { MAX_LANGUAGE_CODE_LENGTH } from '../common/languages';
 import { AnalyticsEventType, AnalyticsTrigger, AudioTier, ConsentState } from './enums';
 import { HOUR_MS, zInstant } from '../common/time';
 
@@ -99,7 +101,7 @@ export const ANALYTICS_EVENT_PROPS = {
   [AnalyticsEventType.NARRATION_COMPLETED]: empty,
   [AnalyticsEventType.NARRATION_ABANDONED]: empty,
   [AnalyticsEventType.PLACE_OPENED]: empty,
-  [AnalyticsEventType.QR_SCANNED]: z.strictObject({ target: z.enum(['PLACE', 'TOUR']).optional() }),
+  [AnalyticsEventType.QR_SCANNED]: z.strictObject({ target: z.enum(CodeTargetType).optional() }),
   [AnalyticsEventType.LANGUAGE_SELECTED]: empty,
   [AnalyticsEventType.PACK_INSTALLED]: z.strictObject({ areaId: z.uuid() }),
   [AnalyticsEventType.SEARCH_PERFORMED]: z.strictObject({
@@ -128,7 +130,7 @@ export const zAnalyticsEvent = z
     type: z.enum(AnalyticsEventType),
     occurredAt: zInstant,
     placeId: z.uuid().optional(),
-    lang: z.string().min(2).max(16).optional(),
+    lang: z.string().min(2).max(MAX_LANGUAGE_CODE_LENGTH).optional(),
     trigger: z.enum(AnalyticsTrigger).optional(),
     audioTier: z.enum(AudioTier).optional(),
     listenMs: z

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_OBJECT_PATH_LENGTH } from '../limits/objects';
 import { zUuidV7 } from '../common/ids';
 import { zSha256Hex } from '../events/event-definition';
 import { normalizeText } from '../common/text';
@@ -135,7 +136,7 @@ export const zOpeningHours = z.array(zOpeningHoursRow).max(MAX_OPENING_HOURS_ROW
 /** One stored WebP variant (rdm-spec C-5). */
 export const zPhotoVariant = z
   .object({
-    objectPath: z.string().min(1).max(512),
+    objectPath: z.string().min(1).max(MAX_OBJECT_PATH_LENGTH),
     sha256: zSha256Hex,
     bytes: z.number().int().min(1),
     width: z.number().int().min(1),
