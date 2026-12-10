@@ -11,7 +11,14 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'sonar-project.properties': 'it has to spell the path in order to exclude it from analysis',
 };
 
-const SKIPPED = [/(^|\/)generated\//, /(^|\/)dist\//, /^pnpm-lock\.yaml$/];
+const SKIPPED = [
+  /(^|\/)generated\//,
+  /(^|\/)dist\//,
+  /^pnpm-lock\.yaml$/,
+  // Binaries hold no path to find, and reading them all (the screenshot baselines above all) was
+  // most of this scan's time.
+  /\.(png|jpe?g|webp|gif|ico|ttf|otf|woff2?|mp3|m4a|wav|ogg|pdf|zip|gz|jar|keystore)$/i,
+];
 
 const PATTERNS: readonly (readonly [string, RegExp])[] = [
   ['working-doc citation', /\b[Dd]ocs?\s+\d+/],
