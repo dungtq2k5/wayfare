@@ -37,7 +37,7 @@ import {
 } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import { z } from 'zod';
-import { PrismaService } from '../prisma/prisma.service';
+import { geographyPoint, PrismaService } from '../prisma/prisma.service';
 import {
   SOURCE_MENU_ITEM_SELECT,
   SOURCE_PLACE_SELECT,
@@ -250,7 +250,7 @@ export class LocalizationSourcesService {
     // longitude first
     const rows = await this.prisma.$queryRaw<NarrationCandidateRow[]>`
       WITH origin AS (
-        SELECT ST_SetSRID(ST_MakePoint(${fields.lng}, ${fields.lat}), 4326)::geography AS point
+        SELECT ${geographyPoint(fields)} AS point
       )
       SELECT p.id AS "placeId", p.content_hash AS "contentHash", p.kind,
              p.owner_user_id AS "ownerUserId",

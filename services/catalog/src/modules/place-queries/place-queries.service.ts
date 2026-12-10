@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ACTIVATION_LANGUAGE,
   businessDay,
   canonicalPublicCode,
   CodeTargetType,
@@ -27,7 +28,7 @@ import { z } from 'zod';
 import { Prisma } from '../../../generated/prisma/client';
 import type { Env } from '../../config/env.schema';
 import { objectsOf, packBytes, partsOf } from '../map-packs/domain/map-pack-objects';
-import { PrismaService } from '../prisma/prisma.service';
+import { geographyPoint, PrismaService } from '../prisma/prisma.service';
 import { SyncService } from '../sync/sync.service';
 import {
   CATEGORY_SELECT,
@@ -85,7 +86,7 @@ const resolveFields = z.object({ publicCode: z.string().max(64), countScan: z.bo
 
 /** The rows the fallback chain can reach for `requested` (conventions §11.2). */
 function reachableLanguages(requested: string | null): string[] {
-  return [...new Set([...(requested === null ? [] : [requested]), 'en'])];
+  return [...new Set([...(requested === null ? [] : [requested]), ACTIVATION_LANGUAGE])];
 }
 
 /** Narrows a select's localizations — Place and menu — to the reachable languages. */
@@ -156,7 +157,7 @@ export class PlaceQueriesService {
       { id: string; discoveryBoost: number; distanceM: number; lat: number; lng: number }[]
     >`
       WITH origin AS (
-        SELECT ST_SetSRID(ST_MakePoint(${fields.lng}, ${fields.lat}), 4326)::geography AS point
+        SELECT ${geographyPoint(fields)} AS point
       )
       SELECT p.id, p.discovery_boost AS "discoveryBoost",
              ST_Distance(p.location, origin.point) AS "distanceM",

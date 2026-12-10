@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ACTIVATION_LANGUAGE,
   canonicalPublicCode,
   PlaceStatus,
   TourStatus,
@@ -53,7 +54,7 @@ const syncFields = z.object({
 
 /** The rows the fallback chain can reach for `requested`. */
 const reachable = (requested: string | null): string[] => [
-  ...new Set([...(requested === null ? [] : [requested]), 'en']),
+  ...new Set([...(requested === null ? [] : [requested]), ACTIVATION_LANGUAGE]),
 ];
 
 /** A tour as the tourist reads load it. */

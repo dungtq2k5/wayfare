@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { timedPool } from '@wayfare/nest-common';
 import type { ReadinessCheck } from '@wayfare/nest-common';
-import { PrismaClient } from '../../../generated/prisma/client';
+import { Prisma, PrismaClient } from '../../../generated/prisma/client';
 import type { Env } from '../../config/env.schema';
 
 /**
@@ -39,4 +39,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       },
     };
   }
+}
+
+/** A WGS 84 point as PostGIS geography, longitude first (conventions §8.6). */
+export function geographyPoint(point: { readonly lat: number; readonly lng: number }): Prisma.Sql {
+  return Prisma.sql`ST_SetSRID(ST_MakePoint(${point.lng}, ${point.lat}), 4326)::geography`;
 }

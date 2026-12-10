@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ACTIVATION_LANGUAGE,
   AUDIT_RECORD,
   AuditAction,
   AuditActorType,
@@ -80,7 +81,7 @@ import type { Env } from '../../config/env.schema';
 import { BillingPortService } from '../billing-port/billing-port.service';
 import { SOCKET_EMITTER } from '../frames/frames.module';
 import { OwnerEntitlementsService } from '../owner-entitlements/owner-entitlements.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { geographyPoint, PrismaService } from '../prisma/prisma.service';
 import { bumpSyncVersion, withSyncWrite } from '../sync/sync.service';
 import type { CatalogTx } from '../sync/sync.service';
 import { AREAS_LOCK_KEY } from '../areas/domain/area-rules';
@@ -610,7 +611,7 @@ export class PlacesService {
       // longitude first
       await tx.$executeRaw`
           UPDATE places
-          SET location = ST_SetSRID(ST_MakePoint(${location.lng}, ${location.lat}), 4326)::geography
+          SET location = ${geographyPoint(location)}
           WHERE id = ${current.id}::uuid`;
     }
     await this.audit(tx, actor, AuditAction.PLACE_EDITED, current.id, now, {
@@ -1779,7 +1780,7 @@ export class PlacesService {
     place: { contentHash: string; activationRequestedAt: Date | null; publishedAt: Date | null },
   ): Promise<{ open: boolean; missing: GateMissing[] }> {
     const en = await tx.placeLocalization.findUnique({
-      where: { placeId_lang: { placeId, lang: 'en' } },
+      where: { placeId_lang: { placeId, lang: ACTIVATION_LANGUAGE } },
       select: { sourceContentHash: true, audioStatus: true, audioSourceContentHash: true },
     });
     const gate = ActivationGate.evaluate({ place, enLocalization: en });
@@ -1893,7 +1894,7 @@ export class PlacesService {
     const [area] = await tx.$queryRaw<{ id: string; code: string }[]>`
       SELECT id, code FROM areas
       WHERE is_active
-        AND ST_Covers(boundary, ST_SetSRID(ST_MakePoint(${location.lng}, ${location.lat}), 4326)::geography)
+        AND ST_Covers(boundary, ${geographyPoint(location)})
       ORDER BY sort_order, code
       LIMIT 1`;
     if (area === undefined) throw rpcError('LOCATION_OUTSIDE_AREAS');
@@ -1942,7 +1943,7 @@ export class PlacesService {
           ${place.id}::uuid, ${place.kind}, ${place.ownerUserId ?? null}::uuid, ${code},
           ${place.categoryId}::uuid, ${place.areaId}::uuid,
           ${text.nameVi}, ${text.descriptionVi}, ${place.contentHash},
-          ST_SetSRID(ST_MakePoint(${text.location.lng}, ${text.location.lat}), 4326)::geography,
+          ${geographyPoint(text.location)},
           ${text.addressVi ?? null}, ${place.triggerRadiusM}, ${place.narrationPriority},
           ${place.autoNarrationEnabled ?? true},
           0, ${text.priceBand ?? null}::smallint, ${text.phone ?? null}, ${text.websiteUrl ?? null},

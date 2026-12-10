@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ACTIVATION_LANGUAGE,
   AUDIT_RECORD,
   AuditAction,
   AuditActorType,
@@ -10,6 +11,8 @@ import {
   CONTENT_LANGUAGES,
   MIN_TOUR_STOPS_TO_ACTIVATE,
   newId,
+  parseEnum,
+  PlaceInactiveReason,
   PlaceStatus,
   TOUR_STATUSES,
   TourStatus,
@@ -429,7 +432,7 @@ export class ToursService {
       const status = this.next(current.status, PlaceLifecycleEvent.DEACTIVATED);
       await tx.tour.update({
         where: { id: current.id },
-        data: { status, inactiveReason: 'ADMIN' },
+        data: { status, inactiveReason: PlaceInactiveReason.ADMIN },
         select: { id: true },
       });
       await this.audit(tx, actor, AuditAction.TOUR_DEACTIVATED, current.id, now, {
@@ -586,7 +589,8 @@ export class ToursService {
 
   /** The Place machine's transition, which a tour runs too (rdm-spec C-8). */
   private next(from: TourStatus, event: PlaceLifecycleEvent): TourStatus {
-    return transition(from as string as PlaceStatus, event) as string as TourStatus;
+    // The two enums share the machine's values; parsed, so a value one lacks fails here.
+    return parseEnum(TourStatus, transition(parseEnum(PlaceStatus, from), event));
   }
 
   /**
@@ -684,7 +688,7 @@ export class ToursService {
 
   private async enHash(db: CatalogTx, tourId: string): Promise<string | null> {
     const en = await db.tourLocalization.findUnique({
-      where: { tourId_lang: { tourId, lang: 'en' } },
+      where: { tourId_lang: { tourId, lang: ACTIVATION_LANGUAGE } },
       select: { sourceContentHash: true },
     });
     return en?.sourceContentHash ?? null;
@@ -762,7 +766,7 @@ export class ToursService {
     });
     if (tour === null) throw rpcError('RESOURCE_NOT_FOUND', { resource: 'TOUR' });
     const stops = await readTourStops(db, tourId);
-    const en = tour.localizations.find((row) => row.lang === 'en');
+    const en = tour.localizations.find((row) => row.lang === ACTIVATION_LANGUAGE);
     const gate = tourGate({
       contentHash: tour.contentHash,
       activationRequestedAt: tour.activationRequestedAt,

@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { LocalizationTargetType, SYNC_PAGE_SIZE, SYNC_SAFETY_LAG_MS } from '@wayfare/contracts';
+import {
+  LocalizationTargetType,
+  PlaceStatus,
+  SYNC_PAGE_SIZE,
+  SYNC_SAFETY_LAG_MS,
+} from '@wayfare/contracts';
 import { contentRows } from '@wayfare/core';
 import { rpcError } from '@wayfare/nest-common';
 import { Prisma } from '../../../generated/prisma/client';
@@ -236,7 +241,7 @@ export class SyncService {
   }): Promise<{ readonly live: readonly string[]; readonly version: bigint }> {
     const rows = await this.prisma.$queryRaw<{ id: string; live: boolean; version: bigint }[]>`
       SELECT t.id,
-             (t.status = 'ACTIVE' AND t.deleted_at IS NULL) AS live,
+             (t.status = ${PlaceStatus.ACTIVE} AND t.deleted_at IS NULL) AS live,
              ${languageVersion(input.cap)} AS version
       FROM places t
       ${languageJoins(PLACES, input.lang)}
@@ -285,7 +290,7 @@ export class SyncService {
       ),
       versions AS (
         SELECT t.id,
-               (t.status = 'ACTIVE' AND t.deleted_at IS NULL
+               (t.status = ${PlaceStatus.ACTIVE} AND t.deleted_at IS NULL
                 AND t.area_id = ${input.areaId}::uuid) AS live,
                ${languageVersion(cap)} AS version
         FROM candidates c

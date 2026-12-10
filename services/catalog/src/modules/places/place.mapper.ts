@@ -1,4 +1,5 @@
 import {
+  ACTIVATION_LANGUAGE,
   AudioStatus,
   dayOf,
   mediaUrl,
@@ -176,7 +177,8 @@ export function toAdminPlace(
   location: GeoPoint,
   mediaBase: string,
 ): catalogGrpc.AdminPlace {
-  const en = row.localizations.find((localization) => localization.lang === 'en') ?? null;
+  const en =
+    row.localizations.find((localization) => localization.lang === ACTIVATION_LANGUAGE) ?? null;
   const gate = ActivationGate.evaluate({ place: row, enLocalization: en });
   return {
     id: row.id,

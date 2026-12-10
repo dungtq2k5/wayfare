@@ -11,7 +11,7 @@ import type { AdminArea, AreaPlaceCounts, AreaPolygon, GeoPoint } from '@wayfare
 import { OutboxService, requireAccountContext, rpcError } from '@wayfare/nest-common';
 import type { AccountContext, RequestContext } from '@wayfare/nest-common';
 import { taxonomyAuditRecord } from '../places/domain/place-audit';
-import { PrismaService } from '../prisma/prisma.service';
+import { geographyPoint, PrismaService } from '../prisma/prisma.service';
 import type { CatalogTx } from '../sync/sync.service';
 import { AREAS_LOCK_KEY, EXCLUDED_PLACE_IDS_SHOWN, LIVE_PLACE_STATUSES } from './domain/area-rules';
 
@@ -178,7 +178,7 @@ export class AreasService {
       INSERT INTO areas (id, code, name_vi, boundary, center, default_zoom, sort_order, is_active)
       VALUES (${input.id}::uuid, ${input.code}, ${input.nameVi},
               ST_GeomFromGeoJSON(${boundary})::geography,
-              ST_SetSRID(ST_MakePoint(${input.center.lng}, ${input.center.lat}), 4326)::geography,
+              ${geographyPoint(input.center)},
               ${input.defaultZoom}, ${input.sortOrder}, ${input.isActive})`;
     await this.audit(tx, actor, AuditAction.AREA_CREATED, input.id, {
       after: {
@@ -271,7 +271,7 @@ export class AreasService {
       UPDATE areas
       SET name_vi = ${next.nameVi},
           boundary = COALESCE(ST_GeomFromGeoJSON(${boundaryChanged ? sent : null}::text)::geography, boundary),
-          center = ST_SetSRID(ST_MakePoint(${center.lng}, ${center.lat}), 4326)::geography,
+          center = ${geographyPoint(center)},
           default_zoom = ${next.defaultZoom}, sort_order = ${next.sortOrder},
           is_active = ${next.isActive}, updated_at = now()
       WHERE id = ${stored.id}::uuid`;
@@ -297,7 +297,7 @@ export class AreasService {
       SELECT ST_IsValid(ST_GeomFromGeoJSON(${boundary})) AS valid,
              CASE WHEN ST_IsValid(ST_GeomFromGeoJSON(${boundary}))
                THEN ST_Covers(ST_GeomFromGeoJSON(${boundary})::geography,
-                              ST_SetSRID(ST_MakePoint(${center.lng}, ${center.lat}), 4326)::geography)
+                              ${geographyPoint(center)})
              END AS covers`;
     if (!shape!.valid) return { outcome: 'invalid', path: '/boundary', code: 'invalid_polygon' };
     if (shape!.covers !== true) {
