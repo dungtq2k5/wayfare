@@ -21,6 +21,12 @@ appId: app.wayfare
       visible: 'Open the player.*'
     commands:
       - tapOn: 'Close'
+# A run that stopped in another language: back to English, which every flow starts from.
+- runFlow:
+    when:
+      notVisible: 'Map'
+    commands:
+      - runFlow: language-english.yaml
 - tapOn: 'Map'
 - runFlow:
     when:
