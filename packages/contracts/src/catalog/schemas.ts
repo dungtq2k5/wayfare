@@ -14,6 +14,7 @@ import {
   MAX_OPENING_HOURS_ROWS,
   MAX_PHONE_LENGTH,
   MAX_PLACE_NAME_LENGTH,
+  MAX_PUBLIC_CODE_INPUT_LENGTH,
   MAX_WEBSITE_URL_LENGTH,
   PRICE_BAND_MAX,
   PRICE_BAND_MIN,
@@ -82,7 +83,7 @@ export function formatPublicCode(code: string): string {
 /** A Place's printed code (rdm-spec C-1), canonicalized: eight Crockford base32 characters. */
 export const zPublicCode = z
   .string()
-  .max(16)
+  .max(MAX_PUBLIC_CODE_INPUT_LENGTH)
   .transform((value, ctx) => {
     const code = canonicalPublicCode(value);
     if (code === null) {

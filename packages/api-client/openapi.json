@@ -47199,8 +47199,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "minLength": 1,
-              "maxLength": 64,
+              "maxLength": 16,
               "type": "string"
             }
           },
