@@ -2,6 +2,7 @@ import { v3 } from '@google-cloud/translate';
 import type { Language } from '@wayfare/contracts';
 import { googleTranslateCode } from './language-codes';
 import { TranslationProvider } from './translation-provider';
+import type { SOURCE_LANGUAGE } from '@wayfare/contracts';
 
 /** The part of the Google client the adapter uses, so a test can stand in for it. */
 export interface GoogleTranslateClient {
@@ -34,7 +35,11 @@ export class GoogleTranslationProvider extends TranslationProvider {
     return googleTranslateCode(lang) !== null;
   }
 
-  async translate(input: { text: string; from: 'vi'; to: Language }): Promise<string> {
+  async translate(input: {
+    text: string;
+    from: typeof SOURCE_LANGUAGE;
+    to: Language;
+  }): Promise<string> {
     const [response] = await this.client.translateText({
       parent: `projects/${this.projectId}/locations/global`,
       contents: [input.text],

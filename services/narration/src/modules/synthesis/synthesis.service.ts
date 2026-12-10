@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  clampText,
   IMMUTABLE_CACHE_CONTROL,
   MAX_LOCALIZED_TEXT_LENGTH,
   MAX_MENU_ITEM_DESCRIPTION_LENGTH,
@@ -76,12 +77,6 @@ export interface FoundAudio extends Audio {
 export type Speaker = { readonly provider: SpeechProvider; readonly voice: VoiceSpec };
 
 /** Cuts text to `max` without splitting a surrogate pair. */
-function clamp(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
-}
-
 /**
  * The steps that turn a target's source text into audio: the translation and its corrections, the
  * dictionary, the audio cache and the store (rdm-spec N-3, N-4, N-5, N-7). The pipeline runs them
@@ -116,9 +111,9 @@ export class SynthesisService {
       origin: TranslationSource,
       provider: string | null,
     ): LocalizedText => ({
-      name: clamp(name, nameMax),
+      name: clampText(name, nameMax),
       description:
-        description === null || description === '' ? null : clamp(description, descriptionMax),
+        description === null || description === '' ? null : clampText(description, descriptionMax),
       source: origin,
       provider,
     });

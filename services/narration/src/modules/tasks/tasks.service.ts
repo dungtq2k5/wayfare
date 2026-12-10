@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import {
+  clampText,
   compareStrings,
   JOB_HEARTBEAT_MS,
   LocalizationTargetType,
@@ -9,8 +10,8 @@ import {
   NARRATION_LOCALIZATION_READY,
   SynthesisJobStatus,
   SynthesisStage,
-  SynthesisTrigger,
   SynthesisTaskStatus,
+  SynthesisTrigger,
   TranslationSource,
 } from '@wayfare/contracts';
 import type { EventInput } from '@wayfare/contracts';
@@ -100,15 +101,9 @@ const CHANGE_TRIGGERS = new Set<string>([
 ]);
 
 /** `text` cut to `max` UTF-16 units, never inside a surrogate pair. */
-function clamp(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
-}
-
 /** A failure's reason as it may be stored and published: short, and never a response body. */
 function reasonOf(error: unknown): string {
-  return clamp(redact(error), MAX_FAILURE_REASON_LENGTH) || 'unknown';
+  return clampText(redact(error), MAX_FAILURE_REASON_LENGTH) || 'unknown';
 }
 
 /**
@@ -542,9 +537,9 @@ export class TasksService implements OnApplicationBootstrap {
       }
       const claimed = await tx.$queryRaw<{ id: string }[]>`
         UPDATE synthesis_tasks
-        SET status = 'RUNNING', started_at = COALESCE(started_at, now()), next_attempt_at = NULL,
+        SET status = ${SynthesisTaskStatus.RUNNING}, started_at = COALESCE(started_at, now()), next_attempt_at = NULL,
           updated_at = now()
-        WHERE id = ${taskId}::uuid AND status = 'QUEUED'
+        WHERE id = ${taskId}::uuid AND status = ${SynthesisTaskStatus.QUEUED}
         RETURNING id`;
       if (claimed.length === 0) return null;
       await tx.synthesisJob.update({

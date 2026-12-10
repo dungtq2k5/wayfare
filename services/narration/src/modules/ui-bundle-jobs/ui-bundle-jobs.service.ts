@@ -1,6 +1,11 @@
 import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 import type { OnApplicationBootstrap } from '@nestjs/common';
-import { UiBundleStatus } from '@wayfare/contracts';
+import {
+  JOB_RETRY_BACKOFF_MS,
+  parseEnum,
+  UiBundleNamespace,
+  UiBundleStatus,
+} from '@wayfare/contracts';
 import { readUiBundle } from '@wayfare/i18n';
 import { PrismaService } from '../prisma/prisma.service';
 import { SynthesisService } from '../synthesis/synthesis.service';
@@ -10,7 +15,7 @@ import { BundleQueue } from './ui-bundle-jobs.module';
 import type { BundleItem, BundleQueuePort } from './domain/bundle-queue';
 
 /** How often a bundle that failed is tried again, by attempt; the last entry repeats. */
-const BUNDLE_RETRY_BACKOFF_MS = [5_000, 30_000, 120_000] as const;
+const BUNDLE_RETRY_BACKOFF_MS = JOB_RETRY_BACKOFF_MS;
 
 /** Attempts one bundle gets before it is reported and left for the next request to re-queue. */
 const BUNDLE_ATTEMPTS = 4;
@@ -52,7 +57,7 @@ export class UiBundleJobsService implements OnApplicationBootstrap {
    * bundle is still served, because one bad key must not cost the locale its whole UI.
    */
   async run(item: BundleItem): Promise<void> {
-    const source = readUiBundle('en', item.namespace as 'tourist' | 'console');
+    const source = readUiBundle('en', parseEnum(UiBundleNamespace, item.namespace));
     try {
       const checked: CheckedKey[] = [];
       for (const [key, message] of Object.entries(source)) {

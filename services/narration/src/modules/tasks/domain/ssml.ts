@@ -1,4 +1,4 @@
-import { escapeXml } from '@wayfare/contracts';
+import { escapeXml, SOURCE_LANGUAGE } from '@wayfare/contracts';
 
 /** A pronunciation entry (rdm-spec N-5), as the pipeline applies it. */
 export interface PronunciationRule {
@@ -23,7 +23,7 @@ const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, String
  * winning for the same term. `vi` takes none — the source is never re-pronounced.
  */
 export function rulesFor(rules: readonly PronunciationRule[], lang: string): PronunciationRule[] {
-  if (lang === 'vi') return [];
+  if (lang === SOURCE_LANGUAGE) return [];
   const byTerm = new Map<string, PronunciationRule>();
   for (const rule of rules) {
     if (rule.targetLang !== null && rule.targetLang !== lang) continue;

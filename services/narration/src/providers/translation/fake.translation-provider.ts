@@ -2,6 +2,7 @@ import type { Language } from '@wayfare/contracts';
 import { TranslationProvider } from './translation-provider';
 import { fakeFailureError } from '../fake-failure';
 import type { FakeFailure } from '../fake-failure';
+import type { SOURCE_LANGUAGE } from '@wayfare/contracts';
 
 /**
  * The local and test default: `[<lang>] text`, and `vi` → `vi` unchanged. Deterministic and
@@ -18,7 +19,7 @@ export class FakeTranslationProvider extends TranslationProvider {
     return true;
   }
 
-  translate(input: { text: string; from: 'vi'; to: Language }): Promise<string> {
+  translate(input: { text: string; from: typeof SOURCE_LANGUAGE; to: Language }): Promise<string> {
     const failure = fakeFailureError('translation', this.failing);
     if (failure !== null) return Promise.reject(failure);
     return Promise.resolve(input.to === 'vi' ? input.text : `[${input.to}] ${input.text}`);
