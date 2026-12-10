@@ -23,7 +23,7 @@ import { DailyRollupJob } from './modules/scheduled/daily-rollup.job';
 import { HeatmapFlushJob } from './modules/scheduled/heatmap-flush.job';
 import { RawPruneJob } from './modules/scheduled/raw-prune.job';
 import { RuntimeFlushJob } from './modules/scheduled/runtime-flush.job';
-import { ScheduledModule } from './modules/scheduled/scheduled.module';
+import { SCHEDULED_JOBS, ScheduledModule } from './modules/scheduled/scheduled.module';
 
 const ROOT = packageRoot(__dirname);
 
@@ -80,6 +80,7 @@ export class AppModule {
             redisUrl: config.get('REDIS_URL', { infer: true }),
             db: prisma,
             jobs: [heatmap, runtime, rollup, prune],
+            expected: SCHEDULED_JOBS,
             enabled: jobs && config.get('JOBS_ENABLED', { infer: true }),
           }),
         }),

@@ -40,7 +40,7 @@ import { PlaceStatusModule } from './modules/place-status/place-status.module';
 import { AccountRecoveriesAdvanceJob } from './modules/scheduled/account-recoveries-advance.job';
 import { NotificationsPruneJob } from './modules/scheduled/notifications-prune.job';
 import { OwnerPiiRedactJob } from './modules/scheduled/owner-pii-redact.job';
-import { ScheduledModule } from './modules/scheduled/scheduled.module';
+import { SCHEDULED_JOBS, ScheduledModule } from './modules/scheduled/scheduled.module';
 import { LegalModule } from './modules/legal/legal.module';
 import { OwnerRegistrationsModule } from './modules/owner-registrations/owner-registrations.module';
 import { AccountSecurityModule } from './modules/account-security/account-security.module';
@@ -134,6 +134,7 @@ export class AppModule {
             redisUrl: config.get('REDIS_URL', { infer: true }),
             db: prisma,
             jobs: [prune, redact, recoveries],
+            expected: SCHEDULED_JOBS,
             enabled: options.jobs ?? true,
           }),
         }),

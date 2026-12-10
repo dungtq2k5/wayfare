@@ -41,7 +41,7 @@ import { PrismaModule } from './modules/prisma/prisma.module';
 import { PrismaService } from './modules/prisma/prisma.service';
 import { ProgressModule } from './modules/progress/progress.module';
 import { AudioAssetsGcJob } from './modules/scheduled/audio-assets-gc.job';
-import { ScheduledModule } from './modules/scheduled/scheduled.module';
+import { SCHEDULED_JOBS, ScheduledModule } from './modules/scheduled/scheduled.module';
 import { SynthesisJobsPruneJob } from './modules/scheduled/synthesis-jobs-prune.job';
 import { SynthesisRecoverJob } from './modules/scheduled/synthesis-recover.job';
 import { LocalizationOverridesPruneJob } from './modules/scheduled/localization-overrides-prune.job';
@@ -117,6 +117,7 @@ export class AppModule {
             redisUrl: config.get('REDIS_URL', { infer: true }),
             db: prisma,
             jobs: [recover, prune, gc, cachePrune, overridesPrune],
+            expected: SCHEDULED_JOBS,
             enabled: jobs,
           }),
         }),

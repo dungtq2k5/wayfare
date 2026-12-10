@@ -37,7 +37,7 @@ import { PrismaService } from './modules/prisma/prisma.service';
 import { BillingAccountsReconcileJob } from './modules/scheduled/billing-accounts-reconcile.job';
 import { BillingEventsPruneJob } from './modules/scheduled/billing-events-prune.job';
 import { BillingWebhooksRecoverJob } from './modules/scheduled/billing-webhooks-recover.job';
-import { ScheduledModule } from './modules/scheduled/scheduled.module';
+import { SCHEDULED_JOBS, ScheduledModule } from './modules/scheduled/scheduled.module';
 import { SellerModule } from './modules/seller/seller.module';
 import { UserErasedConsumer } from './modules/user-erased/user-erased.consumer';
 import { UserErasedModule } from './modules/user-erased/user-erased.module';
@@ -110,6 +110,7 @@ export class AppModule {
             redisUrl: config.get('REDIS_URL', { infer: true }),
             db: prisma,
             jobs: [recover, prune, reconcile],
+            expected: SCHEDULED_JOBS,
             enabled: jobs,
           }),
         }),
