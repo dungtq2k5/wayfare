@@ -115,7 +115,7 @@ appId: app.wayfare
 # Google's save sheet covers G6's toast (its count is the specs' and a manual check): the
 # favourites are read from the list instead, now the account's.
 - extendedWaitUntil:
-    visible: 'Save password to Google\?|Mai Nguyen'
+    visible: 'Save password to Google.*\?|Mai Nguyen'
     timeout: 15000
 - runFlow: ../common/no-password-save.yaml
 - assertVisible: 'Mai Nguyen'
