@@ -11,6 +11,8 @@ export const SCHEDULED_JOBS = [
   'photo-objects-cleanup',
   'map-packs-prune',
   'offline-snapshots-prune',
+  'outbox-prune',
+  'processed-events-prune',
 ] as const;
 
 /** The job classes; nest-common's `JobsModule` schedules and runs them. */

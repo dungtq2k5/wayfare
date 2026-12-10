@@ -8,6 +8,8 @@ export const SCHEDULED_JOBS = [
   'billing-webhooks-recover',
   'billing-events-prune',
   'billing-accounts-reconcile',
+  'outbox-prune',
+  'processed-events-prune',
 ] as const;
 
 /** The job classes; nest-common's `JobsModule` schedules and runs them. */

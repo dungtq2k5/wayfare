@@ -1,4 +1,5 @@
-import { compareStrings, newId } from '@wayfare/contracts';
+import { compareStrings, newId, PROCESSED_EVENT_RETENTION_MS } from '@wayfare/contracts';
+import { processedEventsPruneJob } from '@wayfare/nest-common';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import type { StorageProvider } from '@wayfare/nest-common/storage';
 import { testPrisma, truncateAll } from '../setup/database';
@@ -127,5 +128,24 @@ describe('PhotoObjectsCleanupJob', () => {
     const broken = catalogServices(prisma, { storage: failing }).cleanup;
     await expect(broken.run(new Date())).rejects.toThrow('1 of 1 objects could not be deleted');
     expect(await prisma.orphanedObject.count()).toBe(1);
+  });
+});
+
+describe('processed-events-prune', () => {
+  it('forgets an event once the stream can no longer redeliver it, and not before', async () => {
+    const now = new Date('2026-12-10T03:00:00Z');
+    const at = (offsetMs: number) =>
+      new Date(now.getTime() - PROCESSED_EVENT_RETENTION_MS + offsetMs);
+    const kept = newId();
+    await prisma.processedEvent.createMany({
+      data: [
+        { consumer: 'catalog-test', eventId: newId(), processedAt: at(-60_000) },
+        { consumer: 'catalog-test', eventId: kept, processedAt: at(60_000) },
+      ],
+    });
+    expect(await processedEventsPruneJob(prisma).run(now)).toEqual({ deleted: 1 });
+    expect(await prisma.processedEvent.findMany({ select: { eventId: true } })).toEqual([
+      { eventId: kept },
+    ]);
   });
 });

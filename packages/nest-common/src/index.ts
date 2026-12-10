@@ -62,6 +62,7 @@ export * from './jetstream/nats.client';
 export * from './jetstream/streams';
 export * from './jobs/job-run.recorder';
 export * from './jobs/jobs.module';
+export * from './jobs/prune';
 export * from './jobs/work-queue';
 export * from './observability/logger';
 export * from './observability/metrics-server';
