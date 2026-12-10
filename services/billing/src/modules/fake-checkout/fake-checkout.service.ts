@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { BillingEventStatus, BillingInterval, newId, StripeEndpoint } from '@wayfare/contracts';
+import {
+  BillingEventStatus,
+  BillingInterval,
+  MAX_STRIPE_ID_LENGTH,
+  newId,
+  StripeEndpoint,
+} from '@wayfare/contracts';
 import type { billingGrpc } from '@wayfare/contracts/grpc';
 import { parseRpcRequest, rpcError } from '@wayfare/nest-common';
 import { z } from 'zod';
@@ -11,7 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { stripeInstant } from '../webhooks/domain/subscription-event';
 import { WebhooksService } from '../webhooks/webhooks.service';
 
-const sessionField = z.object({ sessionId: z.string().min(1).max(255) });
+const sessionField = z.object({ sessionId: z.string().min(1).max(MAX_STRIPE_ID_LENGTH) });
 const MONTH_SECONDS = 30 * 86_400;
 const YEAR_SECONDS = 365 * 86_400;
 

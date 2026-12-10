@@ -7,6 +7,7 @@ import {
   BillingInterval,
   EntitlementsChangeCause,
   FREE_PLAN_CODE,
+  parseEnum,
   sameGrants,
   SubscriptionStatus,
   zPlanInput,
@@ -496,7 +497,7 @@ export class PlansService {
     for (const group of groups) {
       const n = group._count._all;
       const now = counts.get(group.planId) ?? NO_SUBSCRIBERS;
-      const status = group.subscriptionStatus as SubscriptionStatus;
+      const status = parseEnum(SubscriptionStatus, group.subscriptionStatus);
       counts.set(group.planId, {
         total: now.total + n,
         active: now.active + (ACTIVE_STATUSES.has(status) ? n : 0),

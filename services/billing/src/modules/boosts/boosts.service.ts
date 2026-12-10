@@ -7,6 +7,7 @@ import {
   BoostEndedReason,
   BOOSTS_ENDED_WINDOW_DAYS,
   daysBefore,
+  parseEnum,
   PlaceKind,
   PlaceStatus,
   zOwnerBoostsInput,
@@ -53,7 +54,7 @@ export function toAccountBoost(row: BoostRow): billingGrpc.AccountBoost {
     endedReason:
       row.endedReason === null
         ? boostEndedReasonProto.toProto(undefined)
-        : boostEndedReasonProto.toProto(row.endedReason as BoostEndedReason),
+        : boostEndedReasonProto.toProto(parseEnum(BoostEndedReason, row.endedReason)),
   };
 }
 
