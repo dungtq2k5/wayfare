@@ -19,6 +19,8 @@ export interface LegalSpan {
   readonly text: string;
   readonly strong?: true;
   readonly em?: true;
+  /** An autolinked address (`<name@host>`), drawn as a `mailto:` link. */
+  readonly email?: true;
 }
 
 /** A list item, and the items nested under it. */
@@ -58,15 +60,22 @@ function unknownForm(line: string): never {
   throw new Error(`Legal text: no form for "${line}"`);
 }
 
-/** `**bold**` and `*italic*` in a line, the rest as plain runs; a stray `*` is refused. */
+/**
+ * `**bold**`, `*italic*` and an autolinked email address (`<name@host>`) in a line, the rest as
+ * plain runs; a stray `*`, and any other `<…>`, is refused.
+ */
 export function parseSpans(line: string): LegalSpan[] {
   const spans: LegalSpan[] = [];
-  const marked = /\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+  const marked = /\*\*([^*]+)\*\*|\*([^*]+)\*|<([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/g;
   let at = 0;
   for (const match of line.matchAll(marked)) {
     if (match.index > at) spans.push({ text: line.slice(at, match.index) });
     spans.push(
-      match[1] === undefined ? { text: match[2]!, em: true } : { text: match[1], strong: true },
+      match[1] !== undefined
+        ? { text: match[1], strong: true }
+        : match[2] !== undefined
+          ? { text: match[2], em: true }
+          : { text: match[3]!, email: true },
     );
     at = match.index + match[0].length;
   }

@@ -31,6 +31,14 @@ function Spans({ spans }: { spans: readonly LegalSpan[] }) {
       </strong>
     ) : span.em === true ? (
       <em key={index}>{span.text}</em>
+    ) : span.email === true ? (
+      <a
+        key={index}
+        href={`mailto:${span.text}`}
+        className="rounded-sm text-primary underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {span.text}
+      </a>
     ) : (
       span.text
     ),

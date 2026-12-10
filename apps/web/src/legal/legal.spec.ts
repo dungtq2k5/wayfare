@@ -45,6 +45,14 @@ describe('the legal text (K12)', () => {
     ]);
   });
 
+  it('parses an autolinked email address as its own run', () => {
+    expect(parseSpans('Write to us at <support@wayfare.app>. We answer.')).toEqual([
+      { text: 'Write to us at ' },
+      { text: 'support@wayfare.app', email: true },
+      { text: '. We answer.' },
+    ]);
+  });
+
   it('parses a list, an item two spaces in belonging to the one above', () => {
     expect(parseLegal('- **One** a\n  - under\n- Two')).toEqual([
       {
@@ -81,6 +89,9 @@ describe('the legal text (K12)', () => {
     ['an item nested twice', '- a\n  - b\n    - c'],
     ['a nested item with no parent', '  - b'],
     ['a link', 'See [this](https://wayfare.app).'],
+    ['a web autolink', 'See <https://wayfare.app>.'],
+    ['an angle-bracketed word', 'Press <Enter> now'],
+    ['a bare address in brackets with no host', 'Write to <support@local>'],
     ['a stray asterisk', 'Five * stars'],
     ['a row narrower than its header', '| a | b |\n| - | - |\n| only |'],
     ['a table with no alignment row', '| a | b |\n| c | d |'],
