@@ -11,6 +11,7 @@ set -e
 cd "$(dirname "$0")"
 . ../common/stack-ready.sh
 . ../common/animations.sh
+. ../common/emulator-position.sh
 FONT=$(adb shell settings get system font_scale)
 LOCATION=$(adb shell settings get secure location_mode)
 restore() {
@@ -71,6 +72,7 @@ maestro test -e NAME='日本語' -e CODE=ja -e LANGUAGE='言語' -e EXPLORE='探
   -e PLAY='ナレーションを再生' steps/large-text.yaml
 adb shell settings put system font_scale "$FONT"
 adb shell settings put secure location_mode "$LOCATION"
+position_back
 maestro test ../common/language-english.yaml
 
 # The first run in a long-tail language (edge 9), then Japanese's, whose words are in the app.

@@ -37,10 +37,10 @@ a shell pm set-app-links-user-selection --user 0 --package app.wayfare true all
 a shell svc wifi enable
 a shell cmd wifi connect-network AndroidWifi open > /dev/null
 a shell svc data disable
-# The position inside District 1 centre, where the pilot's places are, but 270 m from the nearest
-# one's trigger: Explore lists them as near, and no real arrival adds to a simulated walk. The
-# emulator's default is in California, where Explore finds nothing near.
-a emu geo fix 106.7010 10.7830 > /dev/null
+# The position inside District 1 centre, where the pilot's places are (common/emulator-position.sh
+# says where). The emulator's default is in California, where Explore finds nothing near.
+. "$(dirname "$0")/emulator-position.sh"
+ANDROID_SERIAL=$SERIAL position_back
 # Below, what each system.sh's trap restores on exit, set here too: a run stopped mid-way (a time
 # limit, a killed shell) never reaches its trap.
 # Text at the normal size (every system.sh's largest-text part sets 2.0).

@@ -10,6 +10,7 @@ set -e
 cd "$(dirname "$0")"
 . ../common/stack-ready.sh
 . ../common/animations.sh
+. ../common/emulator-position.sh
 API=http://localhost:13000/api/v1
 JAR=$(mktemp)
 FONT=$(adb shell settings get system font_scale)
@@ -98,6 +99,7 @@ maestro test steps/other-language.yaml
 # The pack in use with no network (edge 9), from a cold start; location on, as a tourist's would
 # be: Explore's offline note belongs to its list by distance.
 adb shell settings put secure location_mode 3
+position_back
 offline
 adb shell am force-stop app.wayfare
 maestro test steps/in-use.yaml
