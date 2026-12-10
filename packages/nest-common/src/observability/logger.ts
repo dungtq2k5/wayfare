@@ -8,6 +8,7 @@ import type { Params } from 'nestjs-pino';
 export { Logger as PinoLogger } from 'nestjs-pino';
 import type { Request } from 'express';
 import type { LogLevel } from '../config/env-fields';
+import { POSITION_PARAMS, stripPosition } from './position';
 import { requestIdOfActiveTrace } from './trace';
 
 /**
@@ -64,20 +65,11 @@ export function createLoggerModuleAsync(): DynamicModule {
   });
 }
 
-/** Query parameters that carry a person's position: never written to a log (privacy §2). */
-const POSITION_PARAMS = ['lat', 'lng'];
-
 /** A serialized request without its position: `lat` and `lng` dropped from the URL and the query. */
 export function withoutPosition<T extends { url?: string; query?: Record<string, unknown> }>(
   req: T,
 ): T {
-  if (req.url?.includes('?')) {
-    const [path, search] = req.url.split('?', 2) as [string, string];
-    const params = new URLSearchParams(search);
-    for (const name of POSITION_PARAMS) params.delete(name);
-    const rest = params.toString();
-    req.url = rest === '' ? path : `${path}?${rest}`;
-  }
+  if (req.url !== undefined) req.url = stripPosition(req.url);
   if (req.query !== undefined) {
     req.query = Object.fromEntries(
       Object.entries(req.query).filter(([name]) => !POSITION_PARAMS.includes(name)),
