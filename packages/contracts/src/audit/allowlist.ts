@@ -20,6 +20,7 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<AuditAction, AuditMetadat
   [AuditAction.USER_LOGOUT]: { after: ['byRefreshToken'] },
   [AuditAction.USER_LOGOUT_ALL]: { after: ['revokedFamilies'] },
   [AuditAction.REFRESH_TOKEN_REPLAY_DETECTED]: { after: ['client', 'revokedFamilies'] },
+  [AuditAction.REFRESH_TOKEN_REISSUED]: { after: ['client', 'sinceRotationMs', 'deviceId'] },
   [AuditAction.PASSWORD_RESET_REQUESTED]: { after: ['found'] },
   [AuditAction.PASSWORD_RESET_COMPLETED]: { after: ['purpose', 'hadPassword', 'revokedFamilies'] },
   [AuditAction.PASSWORD_CHANGED]: { after: ['revokedFamilies'] },

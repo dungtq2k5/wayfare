@@ -93,6 +93,7 @@ Every ADR carries the **cost** of its decision, not only the upside. An ADR with
 | [0064](./decisions/0064-google-links-by-itself-only-where-google-owns-the-mailbox.md) | A Google sign-in links to an existing account by itself only where Google owns the mailbox — partly supersedes 0062 |
 | [0065](./decisions/0065-the-pilots-staging-is-one-vm-with-docker-compose.md) | The pilot's staging is one VM running Docker Compose — partly supersedes 0036 |
 | [0066](./decisions/0066-the-voucher-chain-waits-for-a-way-to-pay-vietnamese-venues.md) | The voucher chain waits for a way to pay Vietnamese venues |
+| [0067](./decisions/0067-a-phone-may-ask-again-for-a-refresh-it-never-received.md) | A phone may ask again, once, for a refresh whose answer it never received |
 
 ### Payments and providers
 

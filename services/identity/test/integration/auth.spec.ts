@@ -1,4 +1,9 @@
-import { compareStrings, REFRESH_TOKEN_TTL_MS, SessionClient } from '@wayfare/contracts';
+import {
+  compareStrings,
+  REFRESH_RACE_GRACE_MS,
+  REFRESH_TOKEN_TTL_MS,
+  SessionClient,
+} from '@wayfare/contracts';
 import { hashToken } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import { buildAccountContext, buildAnonymousContext } from '@wayfare/nest-common/testing';
@@ -427,5 +432,99 @@ describe('token cutoff and device claim', () => {
     expect(await errorCodeOf(auth.claimDevice(buildAccountContext({ userId })))).toBe(
       'UNAUTHENTICATED',
     );
+  });
+});
+
+describe('a phone asking again for a refresh it never received (ADR 0067)', () => {
+  /** A mobile account on its device, and its first rotation, whose answer the phone never got. */
+  async function lostRotation() {
+    const device = await registerDevice(services);
+    const { session } = await registerAccount(services, {
+      client: CLIENT.mobile,
+      context: device.context,
+    });
+    const old = session.refreshToken;
+    const { session: lost } = await auth.refresh(
+      { refreshToken: old, client: CLIENT.mobile },
+      device.context,
+    );
+    return { device, old, lost: lost!.refreshToken };
+  }
+  const again = (refreshToken: string, context: RequestContext) =>
+    auth.refresh({ refreshToken, client: CLIENT.mobile }, context);
+  const revokedReasons = async () =>
+    (await prisma.session.findMany({ orderBy: { id: 'asc' } })).map((row) => row.revokedReason);
+  const replayed = async () =>
+    (await prisma.session.findMany()).every((row) => row.revokedAt !== null);
+
+  it('answers the old token again, once, from the bound device: the lost successor is reissued', async () => {
+    const { device, old, lost } = await lostRotation();
+    const before = await prisma.session.findFirstOrThrow({ orderBy: { id: 'asc' } });
+    const { session } = await again(old, device.context);
+    expect(session!.refreshToken).not.toBe(lost);
+    const rows = await prisma.session.findMany({ orderBy: { id: 'asc' } });
+    // The register session, rotated; the lost successor, reissued; the new one, live.
+    expect(rows.map((row) => row.revokedReason)).toEqual([null, 'REISSUED', null]);
+    expect(new Set(rows.map((row) => row.familyId)).size).toBe(1);
+    expect(rows[2]!.expiresAt).toEqual(before.expiresAt); // never extended
+    const audit = (await prisma.outboxEvent.findMany({ where: { subject: 'audit.record' } })).map(
+      (event) => event.payload as { action: string; metadata: { after?: Record<string, unknown> } },
+    );
+    const reissued = audit.find((entry) => entry.action === 'REFRESH_TOKEN_REISSUED');
+    expect(reissued?.metadata.after).toMatchObject({ client: 'MOBILE', deviceId: device.deviceId });
+    expect(audit.map((entry) => entry.action)).not.toContain('REFRESH_TOKEN_REPLAY_DETECTED');
+    // The new token works as any other.
+    await expect(again(session!.refreshToken, device.context)).resolves.toBeDefined();
+  });
+
+  it('is a replay without the bound device’s token, or with another device’s', async () => {
+    for (const context of [origin, (await registerDevice(services)).context]) {
+      await truncateAll(prisma);
+      const { old } = await lostRotation();
+      expect(await errorCodeOf(again(old, context))).toBe('UNAUTHENTICATED');
+      expect(await replayed()).toBe(true);
+      expect(await revokedReasons()).toEqual(['REPLAY_DETECTED', 'REPLAY_DETECTED']);
+    }
+  });
+
+  it('is a replay outside the window', async () => {
+    const { device, old } = await lostRotation();
+    await prisma.session.updateMany({
+      where: { rotatedAt: { not: null } },
+      data: { rotatedAt: new Date(Date.now() - REFRESH_RACE_GRACE_MS - 1_000) },
+    });
+    expect(await errorCodeOf(again(old, device.context))).toBe('UNAUTHENTICATED');
+    expect(await replayed()).toBe(true);
+  });
+
+  it('is a replay the second time, and when the successor was used', async () => {
+    const first = await lostRotation();
+    await again(first.old, first.device.context);
+    expect(await errorCodeOf(again(first.old, first.device.context))).toBe('UNAUTHENTICATED');
+    expect(await replayed()).toBe(true);
+
+    await truncateAll(prisma);
+    const second = await lostRotation();
+    await again(second.lost, second.device.context); // the phone did get it, and used it
+    expect(await errorCodeOf(again(second.old, second.device.context))).toBe('UNAUTHENTICATED');
+    expect(await replayed()).toBe(true);
+  });
+
+  it('takes the reissued successor coming back as theft, and revokes the family', async () => {
+    const { device, old, lost } = await lostRotation();
+    await again(old, device.context);
+    expect(await errorCodeOf(again(lost, device.context))).toBe('UNAUTHENTICATED');
+    expect(await replayed()).toBe(true);
+    const actions = (await prisma.outboxEvent.findMany({ where: { subject: 'audit.record' } })).map(
+      (event) => (event.payload as { action: string }).action,
+    );
+    expect(actions).toContain('REFRESH_TOKEN_REPLAY_DETECTED');
+  });
+
+  it('leaves the cookie clients’ answer as it was: a lost race is INVALID_STATE', async () => {
+    const { session } = await registerAccount(services, { client: CLIENT.web });
+    await refresh(session.refreshToken, CLIENT.web);
+    expect(await errorCodeOf(refresh(session.refreshToken, CLIENT.web))).toBe('INVALID_STATE');
+    expect(await prisma.session.count({ where: { revokedAt: { not: null } } })).toBe(0);
   });
 });

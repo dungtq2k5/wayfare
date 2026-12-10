@@ -17,6 +17,8 @@ export enum SessionRevokedReason {
   LOCKED = 'LOCKED',
   ADMIN = 'ADMIN',
   ERASED = 'ERASED',
+  /** A phone asked again for a rotation whose answer it never received (ADR 0067). */
+  REISSUED = 'REISSUED',
 }
 
 /** Every `SessionRevokedReason` value. */
