@@ -1,3 +1,4 @@
+import type { LatLng } from '@wayfare/core';
 import { create } from 'zustand';
 import type { CodeSource } from './parse';
 
@@ -30,7 +31,7 @@ export interface OpenedPlace {
   readonly seq: number;
   readonly placeId: string;
   readonly areaId: string | null;
-  readonly location: { readonly lat: number; readonly lng: number };
+  readonly location: LatLng;
 }
 
 interface CodeState {

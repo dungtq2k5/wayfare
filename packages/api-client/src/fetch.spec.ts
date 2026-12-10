@@ -272,4 +272,20 @@ describe('hasErrorCode and detailsOf', () => {
       detailsOf(new ApiError(409, 'PLACE_LIMIT_REACHED', 'limit'), 'PLACE_LIMIT_REACHED'),
     ).toBeUndefined();
   });
+
+  it('drop a field a newer peer added, and still refuse a missing or mistyped one', () => {
+    const newer = new ApiError(426, 'APP_VERSION_UNSUPPORTED', 'update', {
+      minimumVersion: '2.4.0',
+      storeUrl: 'https://play.example/wayfare',
+    });
+    expect(detailsOf(newer, 'APP_VERSION_UNSUPPORTED')).toEqual({ minimumVersion: '2.4.0' });
+    expect(newer.details).toHaveProperty('storeUrl');
+    const missing = new ApiError(426, 'APP_VERSION_UNSUPPORTED', 'update', { storeUrl: 'x' });
+    expect(detailsOf(missing, 'APP_VERSION_UNSUPPORTED')).toBeUndefined();
+    const mistyped = new ApiError(429, 'RATE_LIMITED', 'wait', {
+      retryAfterSeconds: '30',
+      extra: 1,
+    });
+    expect(detailsOf(mistyped, 'RATE_LIMITED')).toBeUndefined();
+  });
 });

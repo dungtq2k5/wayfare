@@ -1,9 +1,7 @@
+import type { PlaceAudio as RecordAudio } from '@wayfare/contracts';
+
 /** The narration a Place's record carries, when the server has already made it. */
-export interface PlaceAudio {
-  readonly url: string;
-  readonly sha256: string;
-  readonly durationMs: number;
-}
+export type PlaceAudio = Readonly<Pick<RecordAudio, 'url' | 'sha256' | 'durationMs'>>;
 
 /** What the player needs to know about a Place — from a synced record or the online detail. */
 export interface PlayerPlace {

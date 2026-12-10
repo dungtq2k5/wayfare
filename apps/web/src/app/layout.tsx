@@ -7,7 +7,8 @@ import { ACCOUNT_HINT_COOKIE } from '../session/account-hint';
 import { SiteHeader } from '../shell/header';
 import { LanguageBar } from '../shell/language-bar';
 import { OfflineBar } from '../offline/offline-bar';
-import { SYSTEM_THEME_SCRIPT, THEME_COOKIE, themeOf } from '../theme';
+import { SYSTEM_THEME_SCRIPT, themeOf } from '@wayfare/ui/theme';
+import { THEME_COOKIE } from '../theme';
 import './globals.css';
 import { Providers } from './providers';
 

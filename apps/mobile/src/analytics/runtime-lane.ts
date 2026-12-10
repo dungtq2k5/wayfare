@@ -1,3 +1,4 @@
+import type { LatLng } from '@wayfare/core';
 import { analyticsActivity } from '@wayfare/api-client';
 import { runtimeArea, runtimeLaneDue, RUNTIME_LANE_RADIUS_M } from '@wayfare/core';
 import { AppState } from 'react-native';
@@ -18,7 +19,7 @@ let lastAccepted: number | null = null;
 let started = false;
 
 /** The phone's latest fresh position — the walk's fix or the Map's. */
-function freshPosition(now: number): { lat: number; lng: number } | null {
+function freshPosition(now: number): LatLng | null {
   const fix = useWalkStore.getState().fix;
   if (fix !== null && now - fix.t <= FRESH_MS) return { lat: fix.lat, lng: fix.lng };
   const shown = useLocationStore.getState().position;

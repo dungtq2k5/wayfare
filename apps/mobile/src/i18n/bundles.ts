@@ -1,12 +1,12 @@
 import { ApiError, NETWORK_ERROR_CODE } from '@wayfare/api-client';
+import type { UiBundleResponseDto } from '@wayfare/api-client';
+import { fromWire, UiBundleStatus } from '@wayfare/contracts';
 
 /** A UI bundle as `GET /i18n/bundles/:namespace/:locale` answers it. */
-export interface UiBundle {
-  readonly status: 'READY' | 'PENDING';
-  readonly sourceHash: string;
-  readonly messages: Readonly<Record<string, string>>;
-  readonly retryAfterMs: number | null;
-}
+export type UiBundle = Pick<
+  UiBundleResponseDto,
+  'status' | 'sourceHash' | 'messages' | 'retryAfterMs'
+>;
 
 /** A READY bundle kept on the phone. */
 export interface CachedBundle {
@@ -53,7 +53,7 @@ export async function loadBundle(locale: string, deps: BundleLoaderDeps): Promis
     } catch (error) {
       return error instanceof ApiError && error.code !== NETWORK_ERROR_CODE ? 'failed' : 'offline';
     }
-    if (bundle.status === 'READY') {
+    if (fromWire(UiBundleStatus, bundle.status) === UiBundleStatus.READY) {
       deps.apply(locale, bundle.messages);
       await deps.writeCache(locale, { sourceHash: bundle.sourceHash, messages: bundle.messages });
       return 'ready';

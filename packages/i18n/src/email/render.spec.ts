@@ -6,7 +6,7 @@ import {
 } from '@wayfare/contracts';
 import type { EmailLinkSlot } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
-import { BUNDLE_LOCALES } from '../client';
+import { committedLocales } from '../client';
 import { resolveLocale } from '../resolve-locale';
 import { EMAIL_BUNDLES, missingEmailKeys } from './messages';
 import { placeholdersOf, renderEmail } from './render';
@@ -55,7 +55,7 @@ describe('email bundles', () => {
   });
 
   it('every placeholder names a data key, and none names a token', () => {
-    for (const locale of BUNDLE_LOCALES) {
+    for (const locale of committedLocales('email')) {
       for (const template of EMAIL_TEMPLATES) {
         const message = EMAIL_BUNDLES[locale][template]!;
         const strings = [message.subject, message.preheader, ...message.body];
@@ -68,7 +68,7 @@ describe('email bundles', () => {
   });
 
   it('labels exactly the link slots each template declares', () => {
-    for (const locale of BUNDLE_LOCALES) {
+    for (const locale of committedLocales('email')) {
       for (const template of EMAIL_TEMPLATES) {
         const message = EMAIL_BUNDLES[locale][template]!;
         const slots: readonly string[] = EMAIL_TEMPLATE_LINKS[template];
@@ -84,18 +84,17 @@ describe('email bundles', () => {
 });
 
 describe('renderEmail', () => {
-  it.each(BUNDLE_LOCALES.flatMap((locale) => renderable.map((t) => [locale, t] as const)))(
-    '%s %s renders with no image and no URL but its links',
-    (locale, template) => {
-      const links = linksFor(template);
-      const email = renderEmail(template, locale, SAMPLE_DATA[template] as never, links);
-      expect(email.subject.length).toBeGreaterThan(0);
-      expect(email.html).not.toContain('<img');
-      const urls = email.html.match(/https?:\/\/[^"<\s]+/g) ?? [];
-      for (const url of urls) expect(Object.values(links)).toContain(url.replaceAll('&amp;', '&'));
-      for (const url of Object.values(links)) expect(email.text).toContain(url);
-    },
-  );
+  it.each(
+    committedLocales('email').flatMap((locale) => renderable.map((t) => [locale, t] as const)),
+  )('%s %s renders with no image and no URL but its links', (locale, template) => {
+    const links = linksFor(template);
+    const email = renderEmail(template, locale, SAMPLE_DATA[template] as never, links);
+    expect(email.subject.length).toBeGreaterThan(0);
+    expect(email.html).not.toContain('<img');
+    const urls = email.html.match(/https?:\/\/[^"<\s]+/g) ?? [];
+    for (const url of urls) expect(Object.values(links)).toContain(url.replaceAll('&amp;', '&'));
+    for (const url of Object.values(links)) expect(email.text).toContain(url);
+  });
 
   it('renders every template', () => {
     expect(renderable).toHaveLength(EMAIL_TEMPLATES.length);
@@ -150,7 +149,11 @@ describe('resolveLocale', () => {
     ['vi', 'vi'],
     ['vi-VN', 'vi'],
     ['en', 'en'],
-    ['ja', 'en'],
+    ['ja', 'ja'],
+    ['zh-CN', 'zh-Hans'],
+    ['ko-KR', 'ko'],
+    ['zh-TW', 'en'],
+    ['fr', 'en'],
     [null, 'en'],
   ])('%s → %s', (preferred, locale) => {
     expect(resolveLocale(preferred)).toBe(locale);

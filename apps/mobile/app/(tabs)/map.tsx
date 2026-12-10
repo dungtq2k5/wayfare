@@ -1,3 +1,4 @@
+import type { LatLng } from '@wayfare/core';
 import { space } from '@wayfare/design-tokens/tokens';
 import { useAreasList, usePlacesNearby } from '@wayfare/api-client';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -91,7 +92,7 @@ export default function MapScreen() {
   const [bottomHeight, setBottomHeight] = useState(0);
   const [explainer, setExplainer] = useState(false);
   const [view, setView] = useState<MapView | null>(null);
-  const [settledCenter, setSettledCenter] = useState<{ lat: number; lng: number } | null>(null);
+  const [settledCenter, setSettledCenter] = useState<LatLng | null>(null);
 
   const areaList = useMemo(() => areas.data?.data ?? [], [areas.data]);
   // Explore's "Choose an area" lands here with the switcher open.

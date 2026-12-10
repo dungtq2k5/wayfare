@@ -4,6 +4,8 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { adminUsersList, auditLogsActions, auditLogsList } from '@wayfare/api-client';
 import type { AuditLogResponseDto, AuditLogsListParams } from '@wayfare/api-client';
 import { AUDIT_RESOURCE_TYPES } from '@wayfare/contracts';
+import type { AuditResourceType } from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 import { Button } from '@wayfare/ui/button';
 import { FilterButton, LoadMore, PageHeader, SearchField } from '@wayfare/ui/list';
 import { Popover, PopoverContent, PopoverTrigger } from '@wayfare/ui/menu';
@@ -38,7 +40,7 @@ type Row = AuditLogResponseDto;
 const PAGE_SIZE = 25;
 
 /** Where a resource's own page is, by its type; `null` for one the console has no page for. */
-export function resourceHref(type: string, id: string | null): string | null {
+export function resourceHref(type: `${AuditResourceType}`, id: string | null): string | null {
   if (id === null) return null;
   switch (type) {
     case 'USER':
@@ -123,7 +125,7 @@ export function AuditLog() {
   const [days, setDays] = useState(defaultDays);
   const [who, setWho] = useState<{ id: string; name: string } | null>(null);
   const [action, setAction] = useState<string | null>(null);
-  const [resource, setResource] = useState<string | null>(record.type);
+  const [resource, setResource] = useState(oneOf(AUDIT_RESOURCE_TYPES, record.type));
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const error = rangeError(days.from, days.to);
   const actions = useQuery({
@@ -136,7 +138,7 @@ export function AuditLog() {
     limit: PAGE_SIZE,
     ...(who === null ? {} : { actorUserId: who.id }),
     ...(action === null ? {} : { action }),
-    ...(resource === null ? {} : { resourceType: resource as AuditLogsListParams['resourceType'] }),
+    ...(resource === null ? {} : { resourceType: resource }),
     ...(record.id === null ? {} : { resourceId: record.id }),
   };
   const list = useInfiniteQuery({

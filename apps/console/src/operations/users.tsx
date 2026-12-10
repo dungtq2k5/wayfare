@@ -1,5 +1,8 @@
 'use client';
 
+import { isRole } from './role-codes';
+import { OWNER_STATUSES, SystemRole } from '@wayfare/contracts';
+import type { OwnerStatus } from '@wayfare/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { adminUsersList, rolesList } from '@wayfare/api-client';
 import type { AdminUserListItemResponseDto, AdminUsersListParams } from '@wayfare/api-client';
@@ -28,9 +31,8 @@ import { StaffAccountDialog } from './user-dialogs';
 
 const PAGE_SIZE = 20;
 const STATES = ['ACTIVE', 'LOCKED'] as const;
-const OWNER_STATUSES = ['VERIFIED', 'PENDING', 'NONE'] as const;
 /** The role every account holds (rdm-spec I-4). */
-export const TOURIST_ROLE = 'USER';
+export const TOURIST_ROLE = SystemRole.USER;
 
 type Row = AdminUserListItemResponseDto;
 type Account = Extract<Row, { erased: false }>;
@@ -116,8 +118,8 @@ export function Users() {
   const roleName = useRoleName();
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<string | null>(null);
-  const [state, setState] = useState<string | null>(null);
-  const [owner, setOwner] = useState<string | null>(null);
+  const [state, setState] = useState<(typeof STATES)[number] | null>(null);
+  const [owner, setOwner] = useState<OwnerStatus | null>(null);
   const [includeDeleted, setIncludeDeleted] = useState(false);
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
@@ -127,7 +129,7 @@ export function Users() {
     ...(search.trim() === '' ? {} : { q: search.trim() }),
     ...(role === null ? {} : { roleId: role }),
     ...(state === null ? {} : { isLocked: state === 'LOCKED' ? 'true' : 'false' }),
-    ...(owner === null ? {} : { ownerStatus: owner as AdminUsersListParams['ownerStatus'] }),
+    ...(owner === null ? {} : { ownerStatus: owner }),
     ...(includeDeleted ? { includeDeleted: 'true' } : {}),
   };
   const list = useQuery({
@@ -136,10 +138,12 @@ export function Users() {
     placeholderData: keepPreviousData,
   });
   const filtered = search !== '' || role !== null || state !== null || owner !== null;
-  const filter = (set: (value: string | null) => void) => (value: string | null) => {
-    set(value);
-    setPage(1);
-  };
+  const filter =
+    <V extends string>(set: (value: V | null) => void) =>
+    (value: V | null) => {
+      set(value);
+      setPage(1);
+    };
   const clear = () => {
     setSearch('');
     setRole(null);
@@ -174,7 +178,7 @@ export function Users() {
   const roleCell = (row: Row) => {
     if (row.erased) return null;
     // Every account holds the tourist role; only what it adds is worth a word (U1).
-    const roles = row.roles.filter((role) => role.code !== TOURIST_ROLE);
+    const roles = row.roles.filter((role) => !isRole(role.code, TOURIST_ROLE));
     if (roles.length > 0) return roles.map(roleName).join(' · ');
     return row.ownerRegistrationStatus === 'PENDING' ? t('users.registrationPending') : '—';
   };
@@ -236,7 +240,7 @@ export function Users() {
             value,
             label: value === 'LOCKED' ? t('users.locked') : t('users.active'),
           }))}
-          onChange={filter(setState)}
+          onChange={filter<(typeof STATES)[number]>(setState)}
         />
         <Filter
           name={t('users.owner')}
@@ -246,7 +250,7 @@ export function Users() {
             value,
             label: tDynamic(`users.ownerStatus.${value}`),
           }))}
-          onChange={filter(setOwner)}
+          onChange={filter<OwnerStatus>(setOwner)}
         />
         <label className="inline-flex h-9 items-center gap-2 rounded-md px-2 text-sm">
           <input

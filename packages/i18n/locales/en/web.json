@@ -111,7 +111,7 @@
   "place.photoCount": "{n} / {total}",
   "place.previousPhoto": "Previous photo",
   "place.nextPhoto": "Next photo",
-  "place.priceRange": "{band, plural, one {₫ · under 50.000 ₫} =2 {₫₫ · 50.000–150.000 ₫} =3 {₫₫₫ · 150.000–500.000 ₫} other {₫₫₫₫ · over 500.000 ₫}}",
+  "place.priceRange": "{band, plural, =1 {₫ · under 50.000 ₫} =2 {₫₫ · 50.000–150.000 ₫} =3 {₫₫₫ · 150.000–500.000 ₫} other {₫₫₫₫ · over 500.000 ₫}}",
   "place.shownAs": "Shown in {language}, as the venue wrote it — the {page} version is being written.",
   "place.shownAsSource": "Shown in {language}, as it was written — the {page} version is being written.",
   "place.voiceOffer": "Or let your browser read it aloud in {language} — its own voice, less natural.",
@@ -280,6 +280,9 @@
   "acc.unlinked": "Google is unlinked",
   "acc.needPassword": "Set a password first, so you can still sign in without Google.",
   "acc.signOut": "Sign out",
+  "acc.signOutEverywhere": "Sign out everywhere",
+  "acc.signOutEverywhereTitle": "Sign out everywhere?",
+  "acc.signOutEverywhereBody": "Every browser and phone signed in to this account, this one included, will be signed out.",
   "acc.deleteTitle": "Delete your account",
   "acc.deleteBody": "Your account, name, email and saved places are deleted for good. Stories you heard and this browser's anonymous use stay, with no link to you.",
   "acc.delete": "Delete my account",
@@ -416,7 +419,6 @@
   "consent.counted.language": "Your language, and the site's version",
   "consent.counted.square": "The square you were in, if you share your location — about 150 m, never closer",
   "consent.never.person": "Never your name, your account, or your exact position",
-  "consent.never.linked": "Never anything that links one day to the next — the id changes every 30 days",
   "consent.noThanks": "No thanks",
   "consent.allow": "Allow",
   "consent.footer": "Change it any time in Settings.",
@@ -437,5 +439,7 @@
   "state.requestId": "Request ID",
   "action.copy": "Copy",
   "action.copied": "Copied",
-  "map.loadFailed": "Couldn't load the places. Try again."
+  "map.loadFailed": "Couldn't load the places. Try again.",
+  "story.notice.voice": "Read by a computer voice.",
+  "story.notice.translated": "Read by a computer voice from an automatic translation."
 }

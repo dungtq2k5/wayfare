@@ -42,6 +42,8 @@ E2E_STACK=screens pnpm --filter @wayfare/web test:screens:update      # rewrite 
 apps/console/e2e/screens/stack.sh down                                # stopped, volumes removed
 ```
 
+The flows run on the same stack; `STACK_SUITE=flows` on its `reset` seeds analytics up to yesterday instead of the screens' pinned day (the console's `e2e/README.md`). The web's flows read no seeded analytics, so either stack serves them.
+
 - **Reset before every run** whose baselines you keep.
 - **Memory.** Run the screens with nothing else running: not your own stack, not the flows.
 

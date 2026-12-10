@@ -17,7 +17,7 @@ describe('a tour in words (TA1)', () => {
   });
 
   it('says why a tour waits: not asked, translating, or held by an admin; nothing otherwise', () => {
-    const tour = { status: 'DRAFT', activationRequested: false, inactiveByAdmin: false };
+    const tour = { status: 'DRAFT' as const, activationRequested: false, inactiveByAdmin: false };
     expect(tourWaitKey(tour)).toBe('tours.notRequested');
     expect(tourWaitKey({ ...tour, activationRequested: true })).toBeNull();
     expect(tourWaitKey({ ...tour, status: 'PROCESSING' })).toBe('tours.translating');

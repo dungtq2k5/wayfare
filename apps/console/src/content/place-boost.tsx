@@ -1,5 +1,6 @@
 'use client';
 
+import { planName } from '../notifications/text';
 import Link from 'next/link';
 import { SponsoredChip } from '../components/sponsored-chip';
 import { formatDate } from '../i18n/format';
@@ -14,10 +15,6 @@ interface PlaceBoost {
   readonly planCode: string;
   readonly slots: number;
 }
-
-/** A plan's name from its code (`GROWTH` → "Growth"), as the notifications read it. */
-const planName = (code: string): string =>
-  code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
 
 /**
  * The Place page's *Discovery boost* card (BA2), after *Editorial*: who boosted it and since when,

@@ -1,9 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, ownerBillingInvoices } from '@wayfare/api-client';
-import { scopeLanguages } from '@wayfare/contracts';
-import type { NarrationLanguageScope } from '@wayfare/contracts';
+import { ApiError, hasErrorCode, ownerBillingInvoices } from '@wayfare/api-client';
+import { scopeLanguages, fromWire, NarrationLanguageScope } from '@wayfare/contracts';
+
 import { Button } from '@wayfare/ui/button';
 import { Progress } from '@wayfare/ui/content';
 import { PageHeader } from '@wayfare/ui/list';
@@ -40,7 +40,7 @@ function useManage() {
     openPortal().catch((error: unknown) => {
       setOpening(false);
       toast.error(
-        error instanceof ApiError && error.code === 'NO_STRIPE_CUSTOMER'
+        hasErrorCode(error, 'NO_STRIPE_CUSTOMER')
           ? t('ob.noCustomer')
           : error instanceof ApiError &&
               (error.code === 'UPSTREAM_UNAVAILABLE' || error.code === 'UPSTREAM_TIMEOUT')
@@ -152,7 +152,7 @@ function Gives({ overview }: { overview: BillingOverview }) {
           [t('ob.auto'), grants.autoNarration ? t('ob.autoOn') : t('ob.autoOff')],
           [
             t('ob.languages'),
-            scopeLanguages(grants.narrationLanguageScope as NarrationLanguageScope)
+            scopeLanguages(fromWire(NarrationLanguageScope, grants.narrationLanguageScope))
               .map((lang) => languageName(lang, locale))
               .join(', '),
           ],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptedTags, pageLanguage, shortName } from './language';
+import { pageLanguage, shortName } from './language';
 
 describe('the first language (K7)', () => {
   it('takes a choice made on this browser before anything else', () => {
@@ -24,11 +24,6 @@ describe('the first language (K7)', () => {
       unsupported: true,
     });
     expect(pageLanguage('xx', null).unsupported).toBe(true);
-  });
-
-  it('reads Accept-Language, dropping wildcards and zero weights', () => {
-    expect(acceptedTags('fr;q=0, *;q=0.5, de-DE, en;q=0.7')).toEqual(['de-DE', 'en']);
-    expect(acceptedTags('')).toEqual([]);
   });
 
   it('shortens a language for the header', () => {

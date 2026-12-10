@@ -111,7 +111,7 @@
   "place.photoCount": "{n} / {total}",
   "place.previousPhoto": "Ảnh trước",
   "place.nextPhoto": "Ảnh sau",
-  "place.priceRange": "{band, plural, one {₫ · dưới 50.000 ₫} =2 {₫₫ · 50.000–150.000 ₫} =3 {₫₫₫ · 150.000–500.000 ₫} other {₫₫₫₫ · trên 500.000 ₫}}",
+  "place.priceRange": "{band, plural, =1 {₫ · dưới 50.000 ₫} =2 {₫₫ · 50.000–150.000 ₫} =3 {₫₫₫ · 150.000–500.000 ₫} other {₫₫₫₫ · trên 500.000 ₫}}",
   "place.shownAs": "Hiển thị bằng {language}, như cơ sở đã viết — bản {page} đang được viết.",
   "place.shownAsSource": "Hiển thị bằng {language}, như bản gốc — bản {page} đang được viết.",
   "place.voiceOffer": "Hoặc để trình duyệt đọc to bằng {language} — giọng của trình duyệt, kém tự nhiên hơn.",
@@ -280,6 +280,9 @@
   "acc.unlinked": "Đã hủy liên kết Google",
   "acc.needPassword": "Hãy đặt mật khẩu trước, để vẫn đăng nhập được khi không có Google.",
   "acc.signOut": "Đăng xuất",
+  "acc.signOutEverywhere": "Đăng xuất mọi nơi",
+  "acc.signOutEverywhereTitle": "Đăng xuất mọi nơi?",
+  "acc.signOutEverywhereBody": "Mọi trình duyệt và điện thoại đang đăng nhập tài khoản này, kể cả nơi này, sẽ đăng xuất.",
   "acc.deleteTitle": "Xóa tài khoản",
   "acc.deleteBody": "Tài khoản, tên, email và các nơi đã lưu bị xóa vĩnh viễn. Những câu chuyện bạn đã nghe và việc dùng ẩn danh của trình duyệt này vẫn còn, không gắn với bạn.",
   "acc.delete": "Xóa tài khoản của tôi",
@@ -416,7 +419,6 @@
   "consent.counted.language": "Ngôn ngữ của bạn, và phiên bản trang web",
   "consent.counted.square": "Ô bạn đang ở, nếu bạn chia sẻ vị trí — khoảng 150 m, không bao giờ chính xác hơn",
   "consent.never.person": "Không bao giờ có tên, tài khoản hay vị trí chính xác của bạn",
-  "consent.never.linked": "Không bao giờ có gì nối ngày này với ngày khác — mã đổi sau mỗi 30 ngày",
   "consent.noThanks": "Không, cảm ơn",
   "consent.allow": "Cho phép",
   "consent.footer": "Đổi bất cứ lúc nào trong Cài đặt.",
@@ -437,5 +439,7 @@
   "state.requestId": "Mã yêu cầu",
   "action.copy": "Sao chép",
   "action.copied": "Đã sao chép",
-  "map.loadFailed": "Không tải được các địa điểm. Hãy thử lại."
+  "map.loadFailed": "Không tải được các địa điểm. Hãy thử lại.",
+  "story.notice.voice": "Được đọc bằng giọng máy.",
+  "story.notice.translated": "Được đọc bằng giọng máy từ bản dịch tự động."
 }

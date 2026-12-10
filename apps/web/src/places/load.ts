@@ -1,6 +1,13 @@
 import 'server-only';
-import { ApiError, areasList, narrationStatus, placesByCode } from '@wayfare/api-client';
+import {
+  areasList,
+  detailsOf,
+  hasErrorCode,
+  narrationStatus,
+  placesByCode,
+} from '@wayfare/api-client';
 import type { AreaResponseDto, PlaceDetailResponseDto } from '@wayfare/api-client';
+import type { Language } from '@wayfare/contracts';
 import { cache } from 'react';
 import '../server/api';
 import { visitorOptions } from '../server/api';
@@ -49,7 +56,7 @@ export type PlaceLookup =
  * A sticker's Place (K3, K4), read on the server with no device: the Place in the page's language,
  * its Vietnamese names, its area and its narration; a Place no longer listed says where it was.
  */
-export const loadPlace = cache(async (code: string, lang: string): Promise<PlaceLookup> => {
+export const loadPlace = cache(async (code: string, lang: Language): Promise<PlaceLookup> => {
   const options = await visitorOptions();
   try {
     const [{ data: place }, areas] = await Promise.all([
@@ -76,9 +83,8 @@ export const loadPlace = cache(async (code: string, lang: string): Promise<Place
       audioPending: status !== null && status.audio === null && status.audioStatus === 'PENDING',
     };
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'PLACE_UNAVAILABLE') {
-      const details = error.details as
-        { areaCode?: string; near?: { lat: number; lng: number } } | undefined;
+    if (hasErrorCode(error, 'PLACE_UNAVAILABLE')) {
+      const details = detailsOf(error, 'PLACE_UNAVAILABLE');
       const areas = await loadAreas();
       return {
         kind: 'gone',
@@ -86,10 +92,7 @@ export const loadPlace = cache(async (code: string, lang: string): Promise<Place
         near: details?.near ?? null,
       };
     }
-    if (
-      error instanceof ApiError &&
-      (error.code === 'RESOURCE_NOT_FOUND' || error.code === 'VALIDATION_FAILED')
-    )
+    if (hasErrorCode(error, 'RESOURCE_NOT_FOUND') || hasErrorCode(error, 'VALIDATION_FAILED'))
       return { kind: 'missing' };
     throw error;
   }

@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const load = async (vars: Record<string, string>) => {
@@ -38,5 +40,18 @@ describe('the build’s public values (conventions §12.4)', () => {
   it('take a build’s own addresses', async () => {
     const env = await load({ EXPO_PUBLIC_API_URL: 'https://api.wayfare.app/api/v1' });
     expect(env.API_URL).toBe('https://api.wayfare.app/api/v1');
+  });
+
+  it('are spelled out only here, so a screen never misses a build’s override', () => {
+    const app = join(import.meta.dirname, '..');
+    const sources = ['app', 'src'].flatMap((dir) =>
+      readdirSync(join(app, dir), { recursive: true, encoding: 'utf8' })
+        .filter((file) => /\.tsx?$/.test(file) && !file.endsWith('.spec.ts'))
+        .map((file) => join(app, dir, file)),
+    );
+    const spelled = sources
+      .filter((file) => /wayfare\.app\/(terms|privacy)/.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(app, file));
+    expect(spelled).toEqual(['src/env.ts']);
   });
 });

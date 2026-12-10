@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, placesByCode } from '@wayfare/api-client';
+import { ApiError, hasErrorCode, placesByCode } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { FieldError, Input, Label } from '@wayfare/ui/field';
 import { CircleX, Headphones, QrCode } from 'lucide-react';
@@ -68,7 +68,7 @@ export function CodeEntry() {
       router.push(`/p/${linkCode(checked.code)}`);
     } catch (error) {
       setBusy(false);
-      if (error instanceof ApiError && error.code === 'PLACE_UNAVAILABLE') {
+      if (hasErrorCode(error, 'PLACE_UNAVAILABLE')) {
         setOutcome({ kind: 'gone', code: checked.code });
       } else if (error instanceof ApiError && error.status === 404) {
         setOutcome({ kind: 'error', text: t('code.none', { code: printedCode(checked.code) }) });

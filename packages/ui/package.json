@@ -11,6 +11,12 @@
     "./word-diff": "./src/word-diff.ts",
     "./cn": "./src/cn.ts",
     "./cookies": "./src/cookies.ts",
+    "./csp": "./src/csp.ts",
+    "./forwarded": "./src/forwarded.ts",
+    "./geo": "./src/geo.ts",
+    "./link-fragment": "./src/link-fragment.ts",
+    "./theme": "./src/theme.ts",
+    "./next": "./src/next.ts",
     "./fake-google": "./src/fake-google.ts",
     "./testing": "./src/testing/index.ts"
   },
@@ -20,6 +26,7 @@
   },
   "dependencies": {
     "@wayfare/api-client": "workspace:*",
+    "@wayfare/contracts": "workspace:*",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.61.0",

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLinkFragment } from '@wayfare/ui/link-fragment';
 import {
   accountRecoveriesCancel,
   authRefresh,
@@ -12,14 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clearPageCookie } from '@wayfare/ui/cookies';
 import { SIGNED_IN_MARKER } from '../client/cookies';
 import { useConsole } from '../i18n/provider';
-import {
-  ActionLink,
-  ExpiredLink,
-  LinkWorking,
-  ResultCard,
-  signedInEmail,
-  useLinkFragment,
-} from './link';
+import { ActionLink, ExpiredLink, LinkWorking, ResultCard, signedInEmail } from './link';
 
 /** The links that act at once, with no form (C4a–C4d). */
 export type LinkKind = 'verify' | 'confirm' | 'revert' | 'cancelRecovery';

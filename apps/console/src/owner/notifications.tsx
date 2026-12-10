@@ -43,7 +43,7 @@ export function NotificationsView() {
       notificationsList({
         limit: PAGE,
         ...(pageParam === undefined ? {} : { cursor: pageParam }),
-      }) as Promise<FeedPage>,
+      }),
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });
   const rows = mergeCursorPages(feed.data?.pages.map((page) => page.data) ?? []);

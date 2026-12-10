@@ -2,7 +2,39 @@ import { createHash } from 'node:crypto';
 // The check that keeps "You have  places" out of production (rdm-spec N-6).
 import { describe, expect, it } from 'vitest';
 import { icuArguments, icuArgumentTypes, sameIcuArguments } from './icu-arguments';
-import { bundleSourceHash, readUiBundle, sourceHashOf, UI_NAMESPACES } from './locales';
+import { committedLocales } from './client';
+import {
+  bundleSourceHash,
+  NAMESPACES,
+  readBundle,
+  readUiBundle,
+  sourceHashOf,
+  UI_NAMESPACES,
+} from './locales';
+
+/** Every string in a bundle, flat or nested (email), with its path. */
+function strings(value: unknown, path = ''): [string, string][] {
+  if (typeof value === 'string') return [[path, value]];
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, inner]) =>
+    strings(inner, path === '' ? key : `${path}.${key}`),
+  );
+}
+
+/** The bodies of a message's `one {…}` branches, nested arguments and all. */
+function oneBranches(message: string): string[] {
+  const bodies: string[] = [];
+  for (const match of message.matchAll(/(?<![\w=])one\s*\{/g)) {
+    let depth = 1;
+    let at = match.index + match[0].length;
+    const start = at;
+    for (; at < message.length && depth > 0; at++) {
+      if (message[at] === '{') depth++;
+      else if (message[at] === '}') depth--;
+    }
+    bodies.push(message.slice(start, at - 1));
+  }
+  return bodies;
+}
 
 describe('icuArgumentTypes', () => {
   it('reads a doubled apostrophe as a literal one, and an unclosed brace to the message’s end', () => {
@@ -85,15 +117,52 @@ describe('sameIcuArguments', () => {
 });
 
 describe('the shipped UI bundles', () => {
-  it.each(UI_NAMESPACES)('%s: vi carries every English key, with the same arguments', (ns) => {
+  it.each(
+    UI_NAMESPACES.flatMap((ns) =>
+      committedLocales(ns)
+        .filter((locale) => locale !== 'en')
+        .map((locale) => [ns, locale] as const),
+    ),
+  )('%s: %s carries every English key, with the same arguments and some text', (ns, locale) => {
     const source = readUiBundle('en', ns);
-    const vi = readUiBundle('vi', ns);
+    const translated = readUiBundle(locale, ns);
     const byKey = (left: string, right: string) => left.localeCompare(right);
-    expect(Object.keys(vi).sort(byKey)).toEqual(Object.keys(source).sort(byKey));
+    expect(Object.keys(translated).sort(byKey)).toEqual(Object.keys(source).sort(byKey));
     for (const [key, message] of Object.entries(source)) {
-      expect(sameIcuArguments(message, vi[key]!), key).toBe(true);
+      expect(sameIcuArguments(message, translated[key]!), key).toBe(true);
+      // An empty English piece (a sentence's tail) may stay empty; any other text may not.
+      if (message.trim() !== '') expect(translated[key]!.trim(), key).not.toBe('');
     }
   });
+
+  it.each(UI_NAMESPACES)(
+    '%s: no plural branch is `one` in a locale that never puts 1 in `one`',
+    (ns) => {
+      // Vietnamese, Japanese, Chinese and Korean read 1 as `other`: their `one {…}` never matches,
+      // so "exactly one" is written `=1 {…}` there (a band-1 price once read as the top band).
+      for (const locale of committedLocales(ns)) {
+        if (new Intl.PluralRules(locale).select(1) === 'one') continue;
+        for (const [key, message] of Object.entries(readUiBundle(locale, ns))) {
+          expect(/(^|[\s{}])one\s*\{/.test(message), `${locale}/${ns} ${key}`).toBe(false);
+        }
+      }
+    },
+  );
+
+  it.each(NAMESPACES)(
+    '%s: an English `one {…}` branch counts with `#`, never spells 1 out',
+    (ns) => {
+      // In English `one` and `=1` pick the same number, but a machine translation keeps the branch
+      // keys: in French `one` also takes 0, in Russian 21, and in Vietnamese or Thai it takes nothing.
+      // So "One field…" or a price band's first value is written `=1 {…}`, which is exact everywhere.
+      const spelled = strings(readBundle('en', ns)).flatMap(([key, message]) =>
+        oneBranches(message)
+          .filter((body) => !body.includes('#'))
+          .map(() => key),
+      );
+      expect(spelled).toEqual([]);
+    },
+  );
 
   it('hashes the English source, and only the English source', () => {
     const hash = bundleSourceHash('tourist');

@@ -5,6 +5,10 @@
 #   stack.sh down  — stopped, and its volumes removed
 #   stack.sh reset — down, then up: the fresh stack every `test:screens` run needs
 #
+# STACK_SUITE says which suites the stack is for: `screens` (the default) or `flows`. The screens
+# draw fixed dates, so analytics' last seeded day is pinned for them; the flows check what a person
+# sees, the default range back from today, so they seed up to yesterday.
+#
 # The host-side steps (migrations, seeds, the bucket, the super admin) run the services' own
 # scripts with this stack's addresses; dotenv never overrides a variable already set, so each
 # service's .env supplies only the rest.
@@ -17,6 +21,11 @@ compose=(docker compose -p wayfare-screens -f compose.yaml -f infra/docker/compo
 infra=(identity-db catalog-db narration-db billing-db analytics-db redis nats mailpit fake-gcs)
 apps=(identity catalog narration billing analytics gateway)
 declare -A port=([identity]=25433 [catalog]=25434 [narration]=25435 [billing]=25436 [analytics]=25437)
+case "${STACK_SUITE:-screens}" in
+  screens) seed_day=(ANALYTICS_SEED_END_DAY=2026-11-06) ;;
+  flows) seed_day=() ;;
+  *) echo "STACK_SUITE: screens or flows" >&2; exit 2 ;;
+esac
 
 # A host-side step's addresses for this stack: its database, and the shared Redis, NATS, mail and
 # bucket (a seed that boots its service's app connects to them all).
@@ -43,10 +52,11 @@ up() {
   # billing's plans go on those accounts, and catalog's Venues ask billing for them.
   # Billing seeds the fake Stripe's `price_dev_*` prices, never a developer's sandbox ones: the
   # baselines draw the same catalogue on every machine and in CI.
-  # Analytics last: its events name catalog's pilot Places. Its last day is fixed, and catalog's
-  # Venues went live against it, so *My stats* and the dashboards draw the same dates every run.
+  # Analytics last: its events name catalog's pilot Places. For the screens its last day is fixed,
+  # and catalog's Venues went live against it, so *My stats* and the dashboards draw the same dates
+  # every run; for the flows both seeds count to yesterday.
   for s in identity billing narration catalog analytics; do
-    on "$s" env ANALYTICS_SEED_END_DAY=2026-11-06 STRIPE_SECRET_KEY= STRIPE_PRICE_GROWTH_MONTHLY= STRIPE_PRICE_GROWTH_ANNUAL= \
+    on "$s" env "${seed_day[@]}" STRIPE_SECRET_KEY= STRIPE_PRICE_GROWTH_MONTHLY= STRIPE_PRICE_GROWTH_ANNUAL= \
       STRIPE_PRICE_PRO_MONTHLY= STRIPE_PRICE_PRO_ANNUAL= \
       pnpm --silent --filter "@wayfare/$s" seed:dev
   done

@@ -1,4 +1,5 @@
-import type { ApiError, ApiSession } from '@wayfare/api-client';
+import { hasErrorCode } from '@wayfare/api-client';
+import type { ApiSession } from '@wayfare/api-client';
 
 /** An install's long-lived pair; the secret is shown by the gateway exactly once. */
 export interface DeviceCredentials {
@@ -81,7 +82,7 @@ export function createWebSession(options: WebSessionOptions): WebSession {
         return true;
       } catch (error) {
         // Forgotten by the gateway, or a pair the browser half-lost: a new install, as the app does.
-        if ((error as Partial<ApiError>).code === 'DEVICE_REVOKED') {
+        if (hasErrorCode(error, 'DEVICE_REVOKED')) {
           token = null;
           await store.clear();
           return register();
@@ -113,12 +114,12 @@ export function createWebSession(options: WebSessionOptions): WebSession {
     },
 
     async recover(error, usedToken) {
-      if (error.code === 'DEVICE_REVOKED') {
+      if (hasErrorCode(error, 'DEVICE_REVOKED')) {
         token = null;
         await store.clear();
         return renewDevice();
       }
-      if (error.code !== 'UNAUTHENTICATED') return false;
+      if (!hasErrorCode(error, 'UNAUTHENTICATED')) return false;
       const deviceRenewed =
         token !== null && token.value !== usedToken ? Promise.resolve(true) : renewDevice();
       const accountRenewed = options.signedIn() ? renewAccount() : Promise.resolve(false);

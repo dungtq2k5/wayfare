@@ -5,7 +5,8 @@ import { session } from '../../../client/browser-api';
 import { readPageCookie } from '@wayfare/ui/cookies';
 import { SIGNED_IN_MARKER } from '../../../client/cookies';
 import { LinkWorking } from '../../../auth/link';
-import { safeNext, signInHref } from '../../../session/next';
+import { safeNext } from '@wayfare/ui/next';
+import { signInHref } from '../../../session/next';
 
 /**
  * The session's return (K3, C5): a server page whose call answered `401` sends the visitor here. One

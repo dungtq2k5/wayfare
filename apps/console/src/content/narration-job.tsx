@@ -2,13 +2,13 @@
 
 import { useQuery } from '@tanstack/react-query';
 import {
-  ApiError,
   adminNarrationCancel,
   adminNarrationGet,
   adminNarrationPause,
   adminNarrationResume,
   adminNarrationRetryFailed,
   adminPlacesGet,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { JobStatusBadge, Progress } from '@wayfare/ui/content';
@@ -88,7 +88,7 @@ export function NarrationJob({ initial }: { initial: Job }) {
       await CONTROL_CALLS[control](data.id);
       setCancelling(false);
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'SYNTHESIS_JOB_NOT_ACTIVE') {
+      if (hasErrorCode(error, 'SYNTHESIS_JOB_NOT_ACTIVE')) {
         const fresh = await job.refetch();
         const state = fresh.data?.status ?? data.status;
         toast.info(t('job.notActive', { state: tDynamic(`jobStatus.${state}`).toLowerCase() }));

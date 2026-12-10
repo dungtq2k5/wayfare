@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { ApiError, authRefresh, ownerRegistrationSubmit } from '@wayfare/api-client';
+import { authRefresh, hasErrorCode, ownerRegistrationSubmit } from '@wayfare/api-client';
 import {
   LEGAL_DOCUMENT_VERSIONS,
   MAX_REGISTRATION_NOTE_LENGTH,
@@ -85,7 +85,7 @@ export function RegistrationForm({ latest }: { latest: OwnerRegistration | null 
     try {
       await ownerRegistrationSubmit(checked.data).catch(async (error: unknown) => {
         // Verified elsewhere since this session began: a fresh session carries it.
-        if (!(error instanceof ApiError) || error.code !== 'EMAIL_NOT_VERIFIED') throw error;
+        if (!hasErrorCode(error, 'EMAIL_NOT_VERIFIED')) throw error;
         await authRefresh({});
         return ownerRegistrationSubmit(checked.data);
       });
@@ -96,17 +96,17 @@ export function RegistrationForm({ latest }: { latest: OwnerRegistration | null 
       router.push('/owner/registration');
       router.refresh();
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
-        const server = serverFieldErrors(error.details, values, translator);
+      if (hasErrorCode(error, 'VALIDATION_FAILED')) {
+        const server = serverFieldErrors(error, values, translator);
         if (server.nationalId !== undefined) server.nationalId = overrides.nationalId();
         setFields(server);
         setAlert({ kind: 'fix', count: errorCount(server) });
-      } else if (error instanceof ApiError && error.code === 'LEGAL_VERSION_OUTDATED') {
+      } else if (hasErrorCode(error, 'LEGAL_VERSION_OUTDATED')) {
         setAccepted(false);
         setOutdated(true);
-      } else if (error instanceof ApiError && error.code === 'REGISTRATION_ALREADY_PENDING') {
+      } else if (hasErrorCode(error, 'REGISTRATION_ALREADY_PENDING')) {
         setAlert({ kind: 'text', text: t('apply.pending') });
-      } else if (error instanceof ApiError && error.code === 'INVALID_STATE') {
+      } else if (hasErrorCode(error, 'INVALID_STATE')) {
         setAlert({ kind: 'text', text: t('apply.alreadyOwner') });
       } else {
         setAlert({ kind: 'text', text: errorText(error, translator) });

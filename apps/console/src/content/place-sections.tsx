@@ -1,8 +1,10 @@
 'use client';
 
+import { historyKey } from './history-key';
+import { AuditResourceType } from '@wayfare/contracts';
+import { AUDIT_WINDOW_MS } from '../operations/audit-dates';
 import { useQuery } from '@tanstack/react-query';
 import { auditLogsList } from '@wayfare/api-client';
-import type { AuditLogsListResourceType } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { Card } from '@wayfare/ui/surfaces';
 import { Pencil } from 'lucide-react';
@@ -12,6 +14,7 @@ import { useConsole } from '../i18n/provider';
 import { relativeTime } from '../notifications/text';
 import { useMe } from '../shell/me';
 import type { PlaceDetail } from './place-types';
+import { intlLocale } from '../i18n/format';
 
 /**
  * A card with its title and, for someone who may, its *Edit* (a link, or `action`). Its heading
@@ -125,7 +128,7 @@ export function HoursList({ rows }: { rows: PlaceDetail['openingHours'] }) {
   const day = (weekday: number) => t('place.weekday', { day: String(weekday) });
   const short = (weekday: number) => t('place.weekdayShort', { day: String(weekday) });
   const dayMonth = (date: string) =>
-    new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+    new Intl.DateTimeFormat(intlLocale(locale), {
       day: 'numeric',
       month: 'short',
       timeZone: 'UTC',
@@ -155,11 +158,14 @@ export function HoursList({ rows }: { rows: PlaceDetail['openingHours'] }) {
 
 /** History (L2) of a Place. */
 export function History({ place }: { place: PlaceDetail }) {
-  return <RecordHistory resourceType="PLACE" resourceId={place.id} createdAt={place.createdAt} />;
+  return (
+    <RecordHistory
+      resourceType={AuditResourceType.PLACE}
+      resourceId={place.id}
+      createdAt={place.createdAt}
+    />
+  );
 }
-
-/** The audit log's widest read (api §1.8): a history older than this starts here. */
-const MAX_HISTORY_DAYS = 93;
 
 /** How many rows a History card shows; the rest are a click away in the log (conventions §12.8). */
 const HISTORY_ROWS = 10;
@@ -174,7 +180,7 @@ export function RecordHistory({
   resourceId,
   createdAt,
 }: {
-  resourceType: AuditLogsListResourceType;
+  resourceType: AuditResourceType;
   resourceId: string;
   /** When the record was made; without it, the log's widest read. */
   createdAt?: string;
@@ -184,12 +190,12 @@ export function RecordHistory({
   const me = useMe();
   // Quiet: a failed read leaves the History card out; the record above it is whole.
   const log = useQuery({
-    queryKey: ['history', resourceType, resourceId],
+    queryKey: historyKey(resourceType, resourceId),
     queryFn: () => {
       const now = Date.now();
       // A minute early: the creation's audit row takes the service's clock, `createdAt` the
       // database's, and the first may be a little earlier.
-      const oldest = now - MAX_HISTORY_DAYS * 86_400_000;
+      const oldest = now - AUDIT_WINDOW_MS;
       const from =
         createdAt === undefined ? oldest : Math.max(Date.parse(createdAt) - 60_000, oldest);
       return auditLogsList({
@@ -220,7 +226,8 @@ export function RecordHistory({
               <span className="font-medium text-foreground">
                 {/* A Place's history keeps its own short words ("Activated"); the rest name the record. */}
                 {tDynamic(
-                  resourceType === 'PLACE' || resourceType === 'TOUR'
+                  resourceType === AuditResourceType.PLACE ||
+                    resourceType === AuditResourceType.TOUR
                     ? `audit.${row.action}`
                     : `auditAction.${row.action}`,
                   undefined,

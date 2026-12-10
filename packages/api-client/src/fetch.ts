@@ -27,17 +27,42 @@ export function hasErrorCode<C extends ErrorCode>(
   return error instanceof ApiError && error.code === code;
 }
 
+/** `details` without the keys a parse didn't know, at the paths it found them (a JSON copy). */
+function withoutKeys(
+  details: unknown,
+  unknown: readonly { readonly path: readonly PropertyKey[]; readonly keys: readonly string[] }[],
+): unknown {
+  const copy = JSON.parse(JSON.stringify(details)) as unknown;
+  for (const { path, keys } of unknown) {
+    const at = path.reduce<unknown>(
+      (node, key) => (node as Record<PropertyKey, unknown>)[key],
+      copy,
+    );
+    for (const key of keys) delete (at as Record<string, unknown>)[key];
+  }
+  return copy;
+}
+
 /**
  * The `details` of an `ApiError` carrying `code`, parsed with the code's own schema; `undefined`
- * when the error is another one, or its details don't match (a peer on another version).
+ * when the error is another one, or its details don't match. A field this build doesn't know is
+ * dropped, never a refusal: a newer peer may add one, and an installed app still reads the rest.
  */
 export function detailsOf<C extends ErrorCode>(
   error: unknown,
   code: C,
 ): ErrorDetails<C> | undefined {
-  if (!hasErrorCode(error, code)) return undefined;
-  const parsed = errorDetailsSchema(code)?.safeParse(error.details);
-  return parsed?.success ? (parsed.data as ErrorDetails<C>) : undefined;
+  const schema = errorDetailsSchema(code);
+  if (!hasErrorCode(error, code) || schema === undefined) return undefined;
+  let parsed = schema.safeParse(error.details);
+  if (!parsed.success) {
+    const unknown = parsed.error.issues.flatMap((issue) =>
+      issue.code === 'unrecognized_keys' ? [issue] : [],
+    );
+    if (unknown.length === 0 || unknown.length < parsed.error.issues.length) return undefined;
+    parsed = schema.safeParse(withoutKeys(error.details, unknown));
+  }
+  return parsed.success ? (parsed.data as ErrorDetails<C>) : undefined;
 }
 
 /** The code of a call that never got an answer: no network, a timeout, a reset. */

@@ -1,6 +1,7 @@
 import 'server-only';
-import { ApiError, codesResolve, toursByCode } from '@wayfare/api-client';
+import { codesResolve, detailsOf, hasErrorCode, toursByCode } from '@wayfare/api-client';
 import type { AreaResponseDto, TourDetailResponseDto } from '@wayfare/api-client';
+import type { Language } from '@wayfare/contracts';
 import { cache } from 'react';
 import { loadAreas } from '../places/load';
 import { visitorOptions } from '../server/api';
@@ -18,7 +19,7 @@ export type TourLookup =
  * A tour from its link or sticker (TW2), read on the server with no device; one no longer shown —
  * taken down, or too few of its places open — says which area it was in (TW3).
  */
-export const loadTour = cache(async (code: string, lang: string): Promise<TourLookup> => {
+export const loadTour = cache(async (code: string, lang: Language): Promise<TourLookup> => {
   const options = await visitorOptions();
   try {
     const [{ data: tour }, areas] = await Promise.all([
@@ -27,15 +28,12 @@ export const loadTour = cache(async (code: string, lang: string): Promise<TourLo
     ]);
     return { kind: 'tour', tour, area: areas.find((area) => area.id === tour.areaId) ?? null };
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'TOUR_UNAVAILABLE') {
-      const details = error.details as { areaCode?: string } | undefined;
+    if (hasErrorCode(error, 'TOUR_UNAVAILABLE')) {
+      const details = detailsOf(error, 'TOUR_UNAVAILABLE');
       const areas = await loadAreas();
       return { kind: 'gone', area: areas.find((area) => area.code === details?.areaCode) ?? null };
     }
-    if (
-      error instanceof ApiError &&
-      (error.code === 'RESOURCE_NOT_FOUND' || error.code === 'VALIDATION_FAILED')
-    )
+    if (hasErrorCode(error, 'RESOURCE_NOT_FOUND') || hasErrorCode(error, 'VALIDATION_FAILED'))
       return { kind: 'missing' };
     throw error;
   }

@@ -1,7 +1,8 @@
 'use client';
 
+import { MAX_ADMIN_REASON_LENGTH } from '@wayfare/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { adminBillingOverride, ApiError } from '@wayfare/api-client';
+import { adminBillingOverride, detailsOf, hasErrorCode } from '@wayfare/api-client';
 import type { BillingAccountDetailResponseDto } from '@wayfare/api-client';
 import { PLATFORM_CEILINGS } from '@wayfare/contracts';
 import type { LimitDimension } from '@wayfare/contracts';
@@ -33,9 +34,6 @@ import type { GrantKey, GrantsDraft } from './grants';
 import { ownerName, usePlans } from './words';
 
 type Account = BillingAccountDetailResponseDto;
-
-/** The reason's most, as the audit row keeps it. */
-const MAX_REASON = 500;
 
 /**
  * An off-catalogue grant (W3, W3b): each grant beside its plan's value, a required reason, and what
@@ -97,12 +95,11 @@ export function GrantForm({ account }: { account: Account }) {
       },
       (error: unknown) => {
         setBusy(false);
-        if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
-          const issues =
-            (error.details as { issues?: { path?: string }[] } | undefined)?.issues ?? [];
+        if (hasErrorCode(error, 'VALIDATION_FAILED')) {
+          const issues = detailsOf(error, 'VALIDATION_FAILED')?.issues ?? [];
           const server: FieldErrors = {};
           for (const issue of issues) {
-            const [, top, grant] = (issue.path ?? '').split('/');
+            const [, top, grant] = issue.path.split('/');
             if (top === 'grants' && grant !== undefined && grant in PLATFORM_CEILINGS)
               server[grant] = t('grants.overCeiling', {
                 max: PLATFORM_CEILINGS[grant as LimitDimension],
@@ -292,7 +289,7 @@ export function GrantForm({ account }: { account: Account }) {
                   <Textarea
                     {...control}
                     placeholder={t('grantForm.reasonExample')}
-                    maxLength={MAX_REASON}
+                    maxLength={MAX_ADMIN_REASON_LENGTH}
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
                   />
@@ -301,7 +298,7 @@ export function GrantForm({ account }: { account: Account }) {
                     aria-live="polite"
                     className="text-right text-xs text-muted-foreground"
                   >
-                    {reason.trim().length} / {MAX_REASON}
+                    {reason.trim().length} / {MAX_ADMIN_REASON_LENGTH}
                   </p>
                 </>
               )}

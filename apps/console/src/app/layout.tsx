@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { beVietnamPro } from '../fonts';
 import { LANGUAGE_COOKIE, signedOutLocale } from '../i18n/language';
 import { createTranslator } from '../i18n/messages';
-import { SYSTEM_THEME_SCRIPT, THEME_COOKIE, themeOf } from '../theme';
+import { SYSTEM_THEME_SCRIPT, themeOf } from '@wayfare/ui/theme';
+import { THEME_COOKIE } from '../theme';
 import './globals.css';
 import { Providers } from './providers';
 

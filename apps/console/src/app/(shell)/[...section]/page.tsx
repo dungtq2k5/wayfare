@@ -1,3 +1,4 @@
+import { isPermissionCode } from '@wayfare/contracts';
 import { notFound } from 'next/navigation';
 import { mayOpen, navItemFor } from '../../../nav';
 import { currentUser, requestPath } from '../../../server/api';
@@ -14,7 +15,8 @@ export default async function SectionPage() {
   const item = navItemFor(path);
   if (item === undefined) notFound();
   const me = await currentUser();
-  if (!mayOpen(item, me.permissions)) return <NoPermission page={item.label} />;
+  if (!mayOpen(item, me.permissions.filter(isPermissionCode)))
+    return <NoPermission page={item.label} />;
   if (path !== item.href) notFound();
   return <SectionView label={item.label} />;
 }

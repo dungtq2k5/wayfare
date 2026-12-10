@@ -147,6 +147,9 @@ export const coverageExclude = [
   // Bootstrap: a process's start and its tracing, run by the stack, not by a test.
   '**/src/main.ts',
   '**/src/instrumentation.ts',
+  // Next.js's `.well-known` route handlers: the include globs never match a dot folder. Each is a
+  // one-line call into a counted module beside the pages (`src/app-links.ts`).
+  '**/src/app/.well-known/**',
   // Nest's module wiring: declarations, no logic.
   '**/*.module.ts',
   // Operators' scripts (seeding the system rows, recovery), run by hand.

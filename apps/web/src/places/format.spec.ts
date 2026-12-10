@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { distance, formatDate, linkCode, price, printedCode, weekdayName } from './format';
+import { distance, formatDate, linkCode, printedCode, weekdayName } from './format';
 
 describe('the Place page formats', () => {
-  it("writes đồng in Vietnam's form whatever the page's language, dollars in theirs", () => {
-    expect(price(85000, 'VND', 'en')).toBe('85.000 ₫');
-    expect(price(450, 'USD', 'en')).toBe('$4.50');
-  });
-
   it('writes a code as printed on the sticker and as a link', () => {
     expect(printedCode('z63tcmmt')).toBe('Z63T CMMT');
     expect(linkCode('Z63TCMMT')).toBe('Z63T-CMMT');

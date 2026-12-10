@@ -1,6 +1,12 @@
 'use client';
 
-import { adminPlansLookupPrice, adminPlansRegisterPrice, ApiError } from '@wayfare/api-client';
+import type { BillingInterval } from '@wayfare/contracts';
+import {
+  adminPlansLookupPrice,
+  adminPlansRegisterPrice,
+  ApiError,
+  detailsOf,
+} from '@wayfare/api-client';
 import type { AdminPlanResponseDto, PriceLookupResponseDto } from '@wayfare/api-client';
 import { zStripePriceId } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
@@ -14,7 +20,8 @@ import type { Translator } from '../i18n/messages';
 import { useConsole } from '../i18n/provider';
 import { formatMoney } from './grants';
 
-type Interval = 'MONTH' | 'YEAR';
+/** A price's interval, as the API sends it. */
+type Interval = `${BillingInterval}`;
 /** A placeholder in Stripe's own shape: the field is pasted from its dashboard. */
 const PRICE_EXAMPLE = 'price_1QyGrM12usd';
 
@@ -26,7 +33,7 @@ function refusalText(error: unknown, interval: Interval, plan: string, translato
   if (error.code === 'UPSTREAM_UNAVAILABLE') return { field: null, alert: t('price.noAnswer') };
   if (error.code !== 'VALIDATION_FAILED')
     return { field: null, alert: errorText(error, translator) };
-  const code = (error.details as { issues?: { code?: string }[] } | undefined)?.issues?.[0]?.code;
+  const code = detailsOf(error, 'VALIDATION_FAILED')?.issues[0]?.code;
   switch (code) {
     case 'currency':
       return { field: t('price.currency'), alert: null };

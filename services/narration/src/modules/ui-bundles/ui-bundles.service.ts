@@ -9,8 +9,7 @@ import {
 } from '@wayfare/contracts';
 import type { UiBundleResponse } from '@wayfare/contracts';
 import type { narrationGrpc } from '@wayfare/contracts/grpc';
-import { BUNDLE_LOCALES, bundleSourceHash, readUiBundle } from '@wayfare/i18n';
-import type { BundleLocale } from '@wayfare/i18n';
+import { bundleSourceHash, isCommitted, readUiBundle } from '@wayfare/i18n';
 import { parseRpcRequest } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import { z } from 'zod';
@@ -53,7 +52,7 @@ export class UiBundlesService {
     const sourceHash = bundleSourceHash(namespace);
     const source = readUiBundle('en', namespace);
 
-    if (isCommitted(locale)) {
+    if (isCommitted(namespace, locale)) {
       const messages = readUiBundle(locale, namespace);
       await this.record(namespace, locale, sourceHash, messages);
       return toGetBundleResponse(this.ready(namespace, locale, sourceHash, messages, []));
@@ -167,9 +166,4 @@ export class UiBundlesService {
       where: { namespace, locale, id: { notIn: kept.map((row) => row.id) } },
     });
   }
-}
-
-/** Whether this locale's translation ships in `packages/i18n` (rdm-spec N-6). */
-function isCommitted(locale: string): locale is BundleLocale {
-  return (BUNDLE_LOCALES as readonly string[]).includes(locale);
 }

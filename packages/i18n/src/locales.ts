@@ -3,10 +3,15 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { compareStrings } from '@wayfare/contracts';
-import type { BundleLocale } from './client';
+import type { BundleNamespace, TouristLocale } from './client';
 
 /** The namespaces this package ships: the server's email templates and the two apps' UI strings. */
-export const NAMESPACES = ['email', 'tourist', 'console', 'web'] as const;
+export const NAMESPACES = [
+  'email',
+  'tourist',
+  'console',
+  'web',
+] as const satisfies readonly BundleNamespace[];
 
 /** One namespace of messages. */
 export type Namespace = (typeof NAMESPACES)[number];
@@ -21,7 +26,7 @@ export const UI_NAMESPACES = ['tourist', 'console', 'web'] as const;
 export const LOCALES_ROOT = resolve(__dirname, '..', 'locales');
 
 /** One namespace of one locale, parsed once per call site. */
-export function readBundle(locale: BundleLocale, namespace: Namespace): unknown {
+export function readBundle(locale: TouristLocale, namespace: Namespace): unknown {
   return JSON.parse(readFileSync(join(LOCALES_ROOT, locale, `${namespace}.json`), 'utf8'));
 }
 
@@ -31,7 +36,7 @@ export function readBundle(locale: BundleLocale, namespace: Namespace): unknown 
  * stored half-read.
  */
 export function readUiBundle(
-  locale: BundleLocale,
+  locale: TouristLocale,
   namespace: (typeof UI_NAMESPACES)[number],
 ): Record<string, string> {
   const parsed = readBundle(locale, namespace) as Record<string, unknown>;

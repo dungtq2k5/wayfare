@@ -1,5 +1,6 @@
 'use client';
 
+import { Progress } from '@wayfare/ui/content';
 import { placesGet } from '@wayfare/api-client';
 import type { AreaResponseDto, TourDetailResponseDto } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
@@ -102,15 +103,11 @@ export function TourStops({
         {header}
         <div className="flex flex-col gap-4 px-4 desk:p-0">
           {played === 0 ? null : (
-            <p className="flex items-center gap-3 text-sm text-foreground">
-              <span aria-hidden className="h-1.5 w-30 overflow-hidden rounded-full bg-muted">
-                <span
-                  className="block h-full rounded-full bg-primary"
-                  style={{ width: `${(played / Math.max(1, total)) * 100}%` }}
-                />
-              </span>
-              {t('tour.playedHere', { n: played, total })}
-            </p>
+            <Progress
+              value={played}
+              max={total}
+              label={t('tour.playedHere', { n: played, total })}
+            />
           )}
           {next?.place == null ? null : (
             <Button size="lg" className="w-full sm:w-fit" onClick={() => void play(next)}>

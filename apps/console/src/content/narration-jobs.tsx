@@ -1,5 +1,7 @@
 'use client';
 
+import type { SynthesisJobStatus } from '@wayfare/contracts';
+import { SYNTHESIS_JOB_STATUSES, SynthesisTrigger } from '@wayfare/contracts';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminNarrationList } from '@wayfare/api-client';
 import type { AdminNarrationListParams } from '@wayfare/api-client';
@@ -20,32 +22,22 @@ import { useSocketEvent } from '../shell/socket';
 import { ErrorView } from '../states/states';
 import { TargetName, useTriggerText } from './job-words';
 import { jobTone } from './jobs';
-import type { JobStatus } from './jobs';
 
 const PAGE_SIZE = 20;
-const STATUSES: readonly JobStatus[] = [
-  'QUEUED',
-  'RUNNING',
-  'PAUSED',
-  'COMPLETED',
-  'PARTIALLY_FAILED',
-  'FAILED',
-  'CANCELLED',
-  'SUPERSEDED',
-];
+/** The menu's order: what a person started near the top. */
 const TRIGGERS = [
-  'APPROVAL',
-  'CONTENT_CHANGED',
-  'MANUAL',
-  'ON_DEMAND',
-  'PREFETCH',
-  'HOTSET',
-  'WARMUP',
-  'DICTIONARY_CHANGED',
-  'ENTITLEMENT_EXPANDED',
-  'HUMAN_EDIT',
-  'HUMAN_REVERT',
-] as const;
+  SynthesisTrigger.APPROVAL,
+  SynthesisTrigger.CONTENT_CHANGED,
+  SynthesisTrigger.MANUAL,
+  SynthesisTrigger.ON_DEMAND,
+  SynthesisTrigger.PREFETCH,
+  SynthesisTrigger.HOTSET,
+  SynthesisTrigger.WARMUP,
+  SynthesisTrigger.DICTIONARY_CHANGED,
+  SynthesisTrigger.ENTITLEMENT_EXPANDED,
+  SynthesisTrigger.HUMAN_EDIT,
+  SynthesisTrigger.HUMAN_REVERT,
+];
 /** How long a changed row keeps the accent fill before it fades (round 33). */
 const CHANGED_MS = 2000;
 
@@ -62,8 +54,8 @@ export function NarrationJobs() {
   const { t, tDynamic } = translator;
   const queries = useQueryClient();
   const triggerText = useTriggerText();
-  const [status, setStatus] = useState<string | null>(null);
-  const [trigger, setTrigger] = useState<string | null>(null);
+  const [status, setStatus] = useState<SynthesisJobStatus | null>(null);
+  const [trigger, setTrigger] = useState<SynthesisTrigger | null>(null);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<Sort>({ key: 'started', direction: 'descending' });
   const [changed, setChanged] = useState<ReadonlySet<string>>(new Set());
@@ -77,8 +69,8 @@ export function NarrationJobs() {
     page,
     pageSize: PAGE_SIZE,
     sort: sort.direction === 'descending' ? '-createdAt' : 'createdAt',
-    ...(status === null ? {} : { status: status as JobStatus }),
-    ...(trigger === null ? {} : { trigger: trigger as (typeof TRIGGERS)[number] }),
+    ...(status === null ? {} : { status }),
+    ...(trigger === null ? {} : { trigger }),
   };
   const key = ['narration-jobs', params];
   const list = useQuery({
@@ -121,10 +113,12 @@ export function NarrationJobs() {
     );
   });
 
-  const filter = (set: (value: string | null) => void) => (value: string | null) => {
-    set(value);
-    setPage(1);
-  };
+  const filter =
+    <V extends string>(set: (value: V | null) => void) =>
+    (value: V | null) => {
+      set(value);
+      setPage(1);
+    };
   const now = new Date();
   const target = (row: Row) => (
     <Link
@@ -166,15 +160,18 @@ export function NarrationJobs() {
           name={t('jobs.status')}
           allLabel={t('places.all')}
           value={status}
-          options={STATUSES.map((value) => ({ value, label: tDynamic(`jobStatus.${value}`) }))}
-          onChange={filter(setStatus)}
+          options={SYNTHESIS_JOB_STATUSES.map((value) => ({
+            value,
+            label: tDynamic(`jobStatus.${value}`),
+          }))}
+          onChange={filter<SynthesisJobStatus>(setStatus)}
         />
         <Filter
           name={t('jobs.trigger')}
           allLabel={t('places.all')}
           value={trigger}
           options={TRIGGERS.map((value) => ({ value, label: tDynamic(`trigger.${value}`) }))}
-          onChange={filter(setTrigger)}
+          onChange={filter<SynthesisTrigger>(setTrigger)}
         />
         <span className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-success-foreground">
           <Radio aria-hidden className="size-4" />

@@ -1,5 +1,6 @@
 'use client';
 
+import { Progress } from '@wayfare/ui/content';
 import type { TourSummaryResponseDto } from '@wayfare/api-client';
 import { Footprints, ListOrdered, Route, Timer } from 'lucide-react';
 import Link from 'next/link';
@@ -62,15 +63,11 @@ export function TourCard({
           </span>
         </span>
         {played === undefined || played === 0 ? null : (
-          <span className="flex items-center gap-3 text-sm text-foreground">
-            <span aria-hidden className="h-1.5 w-30 overflow-hidden rounded-full bg-muted">
-              <span
-                className="block h-full rounded-full bg-primary"
-                style={{ width: `${(played / Math.max(1, tour.stopCount)) * 100}%` }}
-              />
-            </span>
-            {t('tours.played', { n: played, total: tour.stopCount })}
-          </span>
+          <Progress
+            value={played}
+            max={tour.stopCount}
+            label={t('tours.played', { n: played, total: tour.stopCount })}
+          />
         )}
       </span>
     </Link>
