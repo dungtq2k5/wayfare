@@ -43,7 +43,7 @@ interface DeviceOptions {
   onRevoked(): void;
 }
 interface AccountOptions {
-  api: { refresh(token: string): Promise<unknown> };
+  api: { refresh(token: string, deviceToken: string | null): Promise<unknown> };
   device: unknown;
   sessionMs: number;
   onEnded: unknown;
@@ -68,11 +68,20 @@ describe('the install’s sessions (K1, K2)', () => {
     expect(useAppStore.getState().onboarded).toBe(false);
   });
 
-  it('refreshes the account without a bearer, over the device, for the mobile session’s life', async () => {
+  it('refreshes the account with the device’s token as the bearer, over the device, for the mobile session’s life', async () => {
     const options = made.account as unknown as AccountOptions;
     api.authRefresh.mockResolvedValue({ data: { accessToken: 'a2', refreshToken: 'r2' } });
-    expect(await options.api.refresh('r1')).toEqual({ accessToken: 'a2', refreshToken: 'r2' });
-    expect(api.authRefresh).toHaveBeenCalledWith({ refreshToken: 'r1' }, { anonymous: true });
+    expect(await options.api.refresh('r1', 'dev-1')).toEqual({
+      accessToken: 'a2',
+      refreshToken: 'r2',
+    });
+    expect(api.authRefresh).toHaveBeenCalledWith(
+      { refreshToken: 'r1' },
+      { anonymous: true, headers: { authorization: 'Bearer dev-1' } },
+    );
+    // An install with no device token refreshes as before: the server then grants no retry.
+    await options.api.refresh('r1', null);
+    expect(api.authRefresh).toHaveBeenLastCalledWith({ refreshToken: 'r1' }, { anonymous: true });
     expect(options.device).toBe(deviceSession);
     expect(options.sessionMs).toBe(REFRESH_TOKEN_TTL_MS[SessionClient.MOBILE]);
     expect(options.onEnded).toBe(accountEnded);
