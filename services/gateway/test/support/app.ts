@@ -330,10 +330,10 @@ export async function bootGateway(
 const now = () => new Date();
 
 /** A device token, as identity would sign it. */
-export function deviceToken(deviceId: string = newId()): string {
+export function deviceToken(deviceId: string = newId(), issuedAt: Date = now()): string {
   return signJws(
     { typ: TOKEN_TYPES.device, sub: deviceId },
-    { privateKey, keyId: keys.keyId, ttlMs: 900_000, now: now() },
+    { privateKey, keyId: keys.keyId, ttlMs: 900_000, now: issuedAt },
   ).token;
 }
 
