@@ -1,6 +1,7 @@
 import {
   AudioStatus,
   dayOf,
+  mediaUrl,
   MenuCurrency,
   parseEnum,
   PlaceInactiveReason,
@@ -22,7 +23,6 @@ import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { toProtoTimestamp } from '@wayfare/nest-common';
 import type { Prisma } from '../../../generated/prisma/client';
 import { ActivationGate } from './domain/activation-gate';
-import { mediaUrl } from './domain/media-url';
 
 /** An opening-hours row as stored (rdm-spec C-16). */
 export const STORED_HOURS_SELECT = {

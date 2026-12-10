@@ -9,3 +9,4 @@ export * from './text';
 export * from './time';
 export * from './pagination';
 export * from './params';
+export * from './media';

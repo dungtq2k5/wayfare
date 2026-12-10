@@ -18,7 +18,12 @@ import {
   zUuidV7,
 } from '@wayfare/contracts';
 import { SEED_EDITOR_USER_ID } from '@wayfare/contracts/testing';
-import { OutboxService, packageRoot, SYSTEM_ORIGIN } from '@wayfare/nest-common';
+import {
+  assertNotProduction,
+  OutboxService,
+  packageRoot,
+  SYSTEM_ORIGIN,
+} from '@wayfare/nest-common';
 import type { AccountContext } from '@wayfare/nest-common';
 import { config } from 'dotenv';
 import { z } from 'zod';
@@ -69,13 +74,6 @@ export function loadPilotOwners(file: string = PILOT_D4_OWNERS_FILE): PilotOwner
     if (!parsed.success) throw new Error(`owners.json[${index}]: ${parsed.error.message}`);
     return parsed.data;
   });
-}
-
-/** Refuses a production environment: these owners are fictional (ADR 0002). */
-export function assertNotProduction(env: Readonly<Record<string, string | undefined>>): void {
-  if (env.NODE_ENV === 'production') {
-    throw new Error('seed:dev refuses to run with NODE_ENV=production (ADR 0002)');
-  }
 }
 
 /** The seed editor, as identity's review sees the reviewer. */

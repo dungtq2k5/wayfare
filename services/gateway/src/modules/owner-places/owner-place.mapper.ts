@@ -1,4 +1,4 @@
-import { NarrationLanguageScope } from '@wayfare/contracts';
+import { NarrationLanguageScope, parseEnum, servedLanguage } from '@wayfare/contracts';
 import type { SubmissionKind } from '@wayfare/contracts';
 import {
   audioStatusProto,
@@ -34,7 +34,7 @@ export function toOwnerPlaceResponseDto(place: catalogGrpc.OwnerPlace): OwnerPla
     statusChangedAt: fromProtoTimestamp(place.statusChangedAt, 'statusChangedAt').toISOString(),
     cover: place.cover == null ? null : toPhotoView(place.cover),
     localizations: place.localizations.map((localization) => ({
-      lang: localization.lang,
+      lang: servedLanguage(localization.lang, 'a place localization'),
       textReady: localization.textReady,
       stale: localization.stale,
       audioStatus: responseProtoEnum(
@@ -66,10 +66,7 @@ export function toOwnerPlaceResponseDto(place: catalogGrpc.OwnerPlace): OwnerPla
 export function toOwnerLimitsResponseDto(
   limits: catalogGrpc.GetMyLimitsResponse,
 ): OwnerLimitsResponseDto {
-  const scope = limits.narrationLanguageScope as NarrationLanguageScope;
-  if (!Object.values(NarrationLanguageScope).includes(scope)) {
-    throw new Error(`catalog sent an unknown scope: ${limits.narrationLanguageScope}`);
-  }
+  const scope = parseEnum(NarrationLanguageScope, limits.narrationLanguageScope);
   return {
     maxPlaces: limits.maxPlaces,
     used: limits.used,

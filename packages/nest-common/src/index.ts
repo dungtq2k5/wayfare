@@ -5,6 +5,7 @@ export * from './auth/account-token-verifier';
 export * from './auth/request-context.middleware';
 export * from './config/config-module';
 export * from './config/env-fields';
+export * from './config/seeds';
 export * from './context/request-context';
 export * from './crypto/content-hash';
 export * from './crypto/pii';

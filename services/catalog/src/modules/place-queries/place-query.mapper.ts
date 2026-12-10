@@ -1,5 +1,6 @@
 import {
   CategoryAppliesTo,
+  mediaUrl,
   MenuCurrency,
   parseEnum,
   PlaceKind,
@@ -15,7 +16,6 @@ import {
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { resolveContentTier, servedAudio } from '@wayfare/core';
 import type { Prisma } from '../../../generated/prisma/client';
-import { mediaUrl } from '../places/domain/media-url';
 import {
   STORED_HOURS_SELECT,
   toOpeningHoursRow,

@@ -301,6 +301,8 @@ export class AdminRecoveriesService {
   }
 
   private async lock(tx: Prisma.TransactionClient, recoveryId: string): Promise<RecoveryRow> {
+    // Inside a gRPC call this waits at most REQUEST_LOCK_TIMEOUT_MS; under contention the call answers
+    // UPSTREAM_UNAVAILABLE, a retryable 503, and nothing commits.
     const locked = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM account_recoveries WHERE id = ${recoveryId}::uuid FOR UPDATE`;
     if (locked[0] === undefined) {

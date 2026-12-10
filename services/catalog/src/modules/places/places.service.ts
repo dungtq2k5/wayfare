@@ -12,10 +12,12 @@ import {
   CONTENT_LANGUAGES,
   dateOf,
   effectiveLimit,
+  escapeXml,
   formatPublicCode,
   MAX_ADMIN_REASON_LENGTH,
   MAX_PHOTOS_PER_PLACE,
   MAX_TRIGGER_RADIUS_M,
+  mediaUrl,
   MIN_TRIGGER_RADIUS_M,
   NARRATION_PRIORITY_MAX,
   NARRATION_PRIORITY_MIN,
@@ -67,13 +69,13 @@ import {
   parseRpcRequest,
   requireAccountContext,
   rpcError,
+  validationIssue,
   zProtoTimestamp,
 } from '@wayfare/nest-common';
 import type { AccountContext, RequestContext, SocketEmitter } from '@wayfare/nest-common';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import { Prisma } from '../../../generated/prisma/client';
-import { mediaUrl } from './domain/media-url';
 import type { Env } from '../../config/env.schema';
 import { BillingPortService } from '../billing-port/billing-port.service';
 import { SOCKET_EMITTER } from '../frames/frames.module';
@@ -304,9 +306,6 @@ export const placeContentHash = (name: string, description: string) =>
 export const menuItemContentHash = (name: string, description: string | null | undefined) =>
   contentHash({ name, description: description ?? null });
 
-const issue = (path: string, code = 'invalid_value') =>
-  rpcError('VALIDATION_FAILED', { issues: [{ path, code }] });
-
 const DELETED = 'DELETED';
 
 // Widened: kinds are read from the database as plain strings.
@@ -383,12 +382,12 @@ export class PlacesService {
     }
     if (fields.kind !== undefined) {
       const kind = placeKindProto.fromProto(fields.kind);
-      if (kind === null || !PLACE_KINDS.includes(kind)) throw issue('/kind');
+      if (kind === null || !PLACE_KINDS.includes(kind)) throw validationIssue('/kind');
       conditions.push(Prisma.sql`p.kind = ${kind}`);
     }
     if (fields.status !== undefined) {
       const status = placeStatusProto.fromProto(fields.status);
-      if (status === null || !PLACE_STATUSES.includes(status)) throw issue('/status');
+      if (status === null || !PLACE_STATUSES.includes(status)) throw validationIssue('/status');
       conditions.push(Prisma.sql`p.status = ${status}`);
     }
     if (fields.areaId !== undefined)
@@ -466,7 +465,7 @@ export class PlacesService {
     const actor = requireAccountContext(context);
     const fields = parseRpcRequest(createFields, request);
     fields.photos.forEach((item, index) => {
-      if (item.uploadId === undefined) throw issue(`/photos/${index}/photoId`);
+      if (item.uploadId === undefined) throw validationIssue(`/photos/${index}/photoId`);
     });
     const text = fields.content;
     const now = new Date();
@@ -730,7 +729,8 @@ export class PlacesService {
     for (const [index, item] of items.entries()) {
       if (item.photoId === undefined) continue;
       const photo = byId.get(item.photoId);
-      if (photo === undefined || kept.has(item.photoId)) throw issue(`${path}/${index}/photoId`);
+      if (photo === undefined || kept.has(item.photoId))
+        throw validationIssue(`${path}/${index}/photoId`);
       kept.add(item.photoId);
       keptHashes.add(photo.originalSha256);
     }
@@ -781,7 +781,7 @@ export class PlacesService {
     const actor = requireAccountContext(context);
     const fields = parseRpcRequest(menuFields, request);
     const menuCurrency = menuCurrencyProto.fromProto(fields.menuCurrency);
-    if (menuCurrency === null) throw issue('/menuCurrency');
+    if (menuCurrency === null) throw validationIssue('/menuCurrency');
     const menu: MenuInput = parseRpcRequest(zMenuInput, { menuCurrency, items: fields.items });
     const now = new Date();
     const place = await this.write(fields.placeId, (tx, write) =>
@@ -1525,7 +1525,7 @@ export class PlacesService {
     );
     for (const [index, photo] of payload.photos.entries()) {
       if (photo.photoId !== undefined) {
-        if (!photoIds.has(photo.photoId)) throw issue(`/payload/photos/${index}/photoId`);
+        if (!photoIds.has(photo.photoId)) throw validationIssue(`/payload/photos/${index}/photoId`);
         continue;
       }
       const upload = await tx.pendingUpload.findUnique({
@@ -1983,7 +1983,7 @@ export class PlacesService {
       );
       // The unique (place, original) pair is the guarantee; this is the message.
       if (takenHashes.has(upload.sha256)) {
-        throw issue(`${options.path ?? '/items'}/${item.index}`, 'custom');
+        throw validationIssue(`${options.path ?? '/items'}/${item.index}`, 'custom');
       }
       takenHashes.add(upload.sha256);
       await tx.placePhoto.create({
@@ -2179,9 +2179,6 @@ export function objectPathsOf(variants: Prisma.JsonValue): string[] {
       : [],
   );
 }
-
-const escapeXml = (value: string) =>
-  value.replace(/[<>&'"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
 /** A print-ready sticker: the QR, then the code in a monospace font. */
 export async function stickerSvg(url: string, code: string): Promise<string> {

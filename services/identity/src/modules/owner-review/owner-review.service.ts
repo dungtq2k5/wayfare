@@ -262,6 +262,8 @@ export class OwnerReviewService {
         throw rpcError('PERMISSION_DENIED', { required: ['owner_registration.review'] });
       }
       // The applicant's row first, as applying does: a deactivation cannot slip in between.
+      // Inside a gRPC call this waits at most REQUEST_LOCK_TIMEOUT_MS; under contention the call answers
+      // UPSTREAM_UNAVAILABLE, a retryable 503, and nothing commits.
       const [applicant] = await tx.$queryRaw<ApplicantLockRow[]>`
         SELECT owner_verified_at, deleted_at, erased_at
         FROM users WHERE id = ${applicantId}::uuid

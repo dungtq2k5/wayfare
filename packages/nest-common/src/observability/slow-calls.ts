@@ -6,7 +6,8 @@ import type { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/com
 import { trace } from '@opentelemetry/api';
 import pg from 'pg';
 import { Observable } from 'rxjs';
-import { PG_POOL_OPTIONS } from '../prisma/helpers';
+import { rpcError } from '../errors/rpc-error';
+import { isLockTimeout, PG_POOL_OPTIONS, REQUEST_LOCK_TIMEOUT_MS } from '../prisma/helpers';
 
 /** A gRPC call slower than this logs where its time went. */
 export const SLOW_CALL_MS = 1_000;
@@ -45,13 +46,39 @@ const newTimes = (): CallTimes => ({
  * a transaction's statements on the client `pool.connect()` handed it. Only the promise form, the
  * adapter's, is timed.
  */
+/** The statement Prisma's pg adapter opens every transaction with, on the client it checked out. */
+const isBegin = (args: unknown[]): boolean => {
+  const [query] = args;
+  const text = typeof query === 'string' ? query : (query as { text?: unknown } | undefined)?.text;
+  return typeof text === 'string' && text.trim().toUpperCase() === 'BEGIN';
+};
+
+/**
+ * Bounds the lock waits of every transaction opened while serving a gRPC call: under the caller's
+ * deadline, a statement waiting on another transaction's lock fails, the transaction rolls back,
+ * and the call answers `UPSTREAM_UNAVAILABLE`, instead of committing after its caller gave up.
+ * Jobs, consumers and boot code run outside any call and wait as long as they need.
+ *
+ * It rests on how @prisma/adapter-pg opens a transaction (`BEGIN` on the client it took from this
+ * pool, interactive and batch alike); the lock-bound integration spec, which asks the transaction
+ * for its `lock_timeout` through a real Prisma client, fails if that changes.
+ *
+ * Not covered: a statement outside a transaction — a single autocommit write, or a `$transaction`
+ * batch of one operation, which Prisma runs as a plain statement with no `BEGIN`.
+ */
+const LOCK_BOUND = `SET LOCAL lock_timeout = '${REQUEST_LOCK_TIMEOUT_MS}ms'`;
+
 function timeStatements(client: pg.PoolClient, times: CallTimes): pg.PoolClient {
   const query = client.query.bind(client) as (...args: unknown[]) => unknown;
   // eslint-disable-next-line @typescript-eslint/unbound-method -- put back on the same client on release, never called detached
   const original = client.query;
   const release = client.release.bind(client);
   client.query = ((...args: unknown[]) => {
-    const result = query(...args);
+    const sent = query(...args);
+    const result =
+      sent instanceof Promise && isBegin(args)
+        ? sent.then((answer: unknown) => (query(LOCK_BOUND) as Promise<unknown>).then(() => answer))
+        : sent;
     if (!(result instanceof Promise)) return result;
     const started = performance.now();
     times.inTransaction.add(started);
@@ -155,6 +182,14 @@ export class TimedPool extends pg.Pool {
     const opened = await Promise.all(Array.from({ length: max }, () => super.connect()));
     for (const client of opened) client.release();
   }
+}
+
+/**
+ * Runs `fn` as if serving a gRPC call: its transactions get the request lock bound and its time is
+ * counted, as under `SlowCallInterceptor`. For specs that call a service directly.
+ */
+export function inGrpcCall<T>(fn: () => T): T {
+  return calls.run(newTimes(), fn);
 }
 
 /** Fills every timed pool in the process (`TimedPool.fill`). */
@@ -331,7 +366,8 @@ export class SlowCallInterceptor implements NestInterceptor {
           next: (value) => subscriber.next(value),
           error: (error: unknown) => {
             report('failed');
-            subscriber.error(error);
+            // A statement gave up on a lock (the bound above): retryable, and nothing committed.
+            subscriber.error(isLockTimeout(error) ? rpcError('UPSTREAM_UNAVAILABLE') : error);
           },
           complete: () => {
             report('answered');

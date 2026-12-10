@@ -4,6 +4,7 @@ import {
   AuditAction,
   AuditActorType,
   AuditResourceType,
+  escapeXml,
   ReplacementType,
   SOURCE_LANGUAGE,
   zPreviewInput,
@@ -31,7 +32,7 @@ import { InputRefusedError } from '../../providers/provider-chain';
 import { DictionaryFanoutService } from '../dictionary-fanout/dictionary-fanout.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProvidersHealthService } from '../providers-health/providers-health.service';
-import { applyDictionary, escapeXml, splitSsml } from '../tasks/domain/ssml';
+import { applyDictionary, splitSsml } from '../tasks/domain/ssml';
 import type { PronunciationRule } from '../tasks/domain/ssml';
 import type { NarrationTx } from '../tasks/tasks.service';
 import { toPronunciationEntry } from './pronunciation.mapper';

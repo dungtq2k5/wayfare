@@ -1,3 +1,5 @@
+import { escapeXml } from '@wayfare/contracts';
+
 /** A pronunciation entry (rdm-spec N-5), as the pipeline applies it. */
 export interface PronunciationRule {
   readonly term: string;
@@ -13,11 +15,6 @@ export const NAME_BREAK = '<break time="600ms"/>';
 
 const SPEAK_OPEN = '<speak>';
 const SPEAK_CLOSE = '</speak>';
-
-/** Text as SSML content: `&`, `<`, `>`, `"` and `'` escaped. */
-export function escapeXml(text: string): string {
-  return text.replace(/[&<>"']/g, (character) => `&#${character.codePointAt(0)};`);
-}
 
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 

@@ -30,7 +30,7 @@ import type {
   ReplacePhotosDto,
   UpdatePlaceDto,
 } from './dto/admin-place.dto';
-import { instantOrNull, PLACE_GATE_MISSING } from '@wayfare/contracts';
+import { instantOrNull, PLACE_GATE_MISSING, servedLanguage } from '@wayfare/contracts';
 
 type GateMissing = ActivationResultResponseDto['missing'][number];
 
@@ -93,7 +93,7 @@ export function toAdminPlaceResponseDto(
     deletedAt: instantOrNull(fromOptionalProtoTimestamp(place.deletedAt, 'deletedAt')),
     deletedById: place.deletedById ?? null,
     localizations: place.localizations.map((localization) => ({
-      lang: localization.lang,
+      lang: servedLanguage(localization.lang, 'a place localization'),
       textReady: localization.textReady,
       stale: localization.stale,
       audioStatus: responseProtoEnum(

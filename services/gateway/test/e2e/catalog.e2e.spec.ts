@@ -324,6 +324,15 @@ describe('GET /q/:publicCode', () => {
     expect(down.headers.location).toBe('https://wayfare.test/p/K7M2Q9XA?via=qr');
   });
 
+  it('reads at most 16 characters of a code, the longest a printed one is', async () => {
+    const res = await request(server()).get(`/q/${'K7M2Q9XA'.padEnd(16, '-')}EXTRA`);
+    expect(res.status).toBe(302);
+    expect(gateway.catalog.placeQueries.calls[0]!.request).toEqual({
+      publicCode: 'K7M2Q9XA',
+      countScan: true,
+    });
+  });
+
   it('answers the app, which resolves the code itself, with 204 after counting', async () => {
     const app = await request(server()).get('/q/QK4V 1TCX').set('X-Wayfare-Client', 'anything');
     expect(app.status).toBe(204);
@@ -374,6 +383,28 @@ describe('GET /codes/:publicCode', () => {
       .get('/api/v1/codes/ZZZZZZZZ')
       .set('X-Wayfare-Client', 'web');
     expect(unknown.status).toBe(404);
+  });
+
+  it('takes a code as printed up to 16 characters, and refuses one longer or no code at all', async () => {
+    gateway.catalog.placeQueries.handlers.resolvePublicCode = () =>
+      Promise.resolve({
+        exists: true,
+        targetType: catalogGrpc.CodeTargetType.CODE_TARGET_TYPE_PLACE,
+        targetId: '01990000-0000-7000-8000-000000000b01',
+      });
+    const codes = (code: string) =>
+      request(server())
+        .get(`/api/v1/codes/${encodeURIComponent(code)}`)
+        .set('X-Wayfare-Client', 'web');
+    const sixteen = 'k7m2--q9xa------'; // a printed form: 16 characters, 8 once canonical
+    expect(sixteen).toHaveLength(16);
+    expect((await codes(sixteen)).body.data).toMatchObject({ publicCode: 'K7M2Q9XA' });
+    for (const refused of [`${sixteen}-`, 'Café?']) {
+      const res = await codes(refused);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    }
+    expect(gateway.catalog.placeQueries.calls).toHaveLength(1); // only the good one reached catalog
   });
 });
 

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -43,6 +42,7 @@ import {
   requireAccountContext,
   requireProtoEnum,
   rpcError,
+  sha256Hex,
 } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import { Redis } from 'ioredis';
@@ -437,8 +437,7 @@ export class GoogleService {
     if (this.fake === null)
       throw rpcError('RESOURCE_NOT_FOUND', { resource: 'FAKE_GOOGLE_ISSUER' });
     const fields = parseRpcRequest(mintFields, request);
-    const sub =
-      fields.sub ?? `fake-${createHash('sha256').update(fields.email).digest('hex').slice(0, 21)}`;
+    const sub = fields.sub ?? `fake-${sha256Hex(fields.email).slice(0, 21)}`;
     const idToken = signFakeIdToken(
       this.fake,
       {

@@ -79,3 +79,8 @@ export function rpcError<C extends ErrorCode>(
   };
   return new RpcException(error);
 }
+
+/** One bad field as `VALIDATION_FAILED`: a check the request schema cannot make on its own. */
+export function validationIssue(path: string, code = 'invalid_value'): RpcException {
+  return rpcError('VALIDATION_FAILED', { issues: [{ path, code }] });
+}

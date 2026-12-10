@@ -14,7 +14,7 @@ import {
   NarrationLanguageScope,
 } from '@wayfare/contracts';
 import type { Entitlements } from '@wayfare/contracts';
-import { OutboxService } from '@wayfare/nest-common';
+import { assertNotProduction, OutboxService } from '@wayfare/nest-common';
 import { PrismaClient } from '../../generated/prisma/client';
 import type { CatalogServiceGrpcClient } from '../../src/modules/catalog/catalog-service-grpc.client';
 import { grantColumns } from '../../src/modules/entitlements/domain/grants-write';
@@ -23,13 +23,6 @@ import { EntitlementsService } from '../../src/modules/entitlements/entitlements
 import { PlansService } from '../../src/modules/plans/plans.service';
 import type { PrismaService } from '../../src/modules/prisma/prisma.service';
 import { StripePaymentsProvider } from '../../src/providers/payments/stripe.payments-provider';
-
-/** Refuses a production environment: plans there are an admin's. */
-export function assertNotProduction(env: Readonly<Record<string, string | undefined>>): void {
-  if (env.NODE_ENV === 'production') {
-    throw new Error('seed:dev refuses to run with NODE_ENV=production (ADR 0002)');
-  }
-}
 
 const GROWTH: Entitlements = {
   maxPlaces: 10,

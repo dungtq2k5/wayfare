@@ -1,7 +1,8 @@
 import { Logger } from '@nestjs/common';
 import type { CallHandler, ExecutionContext } from '@nestjs/common';
 import pg from 'pg';
-import { firstValueFrom, from, Observable, of } from 'rxjs';
+import { firstValueFrom, from, Observable, of, throwError } from 'rxjs';
+import { RpcException } from '@nestjs/microservices';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   fillPools,
@@ -266,5 +267,65 @@ describe('TimedPool', () => {
     await fillPools();
     expect(connect.mock.calls.length).toBeGreaterThanOrEqual(3);
     expect(release).toHaveBeenCalledTimes(connect.mock.calls.length);
+  });
+});
+
+describe('the request lock bound', () => {
+  it('answers a statement that gave up on a lock as UPSTREAM_UNAVAILABLE', async () => {
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const lockTimeout = Object.assign(new Error('canceling statement due to lock timeout'), {
+      meta: { driverAdapterError: { cause: { originalCode: '55P03' } } },
+    });
+    const error: unknown = await firstValueFrom(
+      new SlowCallInterceptor().intercept(rpc(), { handle: () => throwError(() => lockTimeout) }),
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(RpcException);
+    const { metadata } = (error as RpcException).getError() as {
+      metadata: { get(key: string): unknown[] };
+    };
+    expect(metadata.get('wf-error-code')).toEqual(['UPSTREAM_UNAVAILABLE']);
+
+    const other = new Error('something else');
+    await expect(
+      firstValueFrom(
+        new SlowCallInterceptor().intercept(rpc(), { handle: () => throwError(() => other) }),
+      ),
+    ).rejects.toBe(other);
+  });
+
+  it('bounds a transaction a streamed handler opens later, as a live stream publishes', async () => {
+    const sent: string[] = [];
+    const client = {
+      release: vi.fn(),
+      query: (query: string | { text: string }) => {
+        sent.push(typeof query === 'string' ? query : query.text);
+        return Promise.resolve({ rows: [] });
+      },
+    } as unknown as pg.PoolClient;
+    vi.spyOn(pg.Pool.prototype, 'connect').mockImplementation((() =>
+      Promise.resolve(client)) as never);
+    const pool = new TimedPool({ max: 1 });
+    const streamed: CallHandler = {
+      handle: () =>
+        new Observable((subscriber) => {
+          // Later, on another turn of the loop: the stream's own work, as tts-stream's publish.
+          setTimeout(() => {
+            void (async () => {
+              const taken = await pool.connect();
+              await taken.query({ text: 'BEGIN' } as pg.QueryConfig);
+              taken.release();
+              subscriber.next('chunk');
+              subscriber.complete();
+            })();
+          }, 10);
+        }),
+    };
+    await firstValueFrom(new SlowCallInterceptor().intercept(rpc(), streamed));
+    expect(sent).toEqual(['BEGIN', "SET LOCAL lock_timeout = '1500ms'"]);
+
+    sent.length = 0;
+    const outside = await pool.connect();
+    await outside.query({ text: 'BEGIN' } as pg.QueryConfig);
+    expect(sent).toEqual(['BEGIN']); // no call, no bound: a job's transaction waits
   });
 });

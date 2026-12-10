@@ -14,7 +14,7 @@ import {
   SOCKET_PAYLOADS,
   SOCKET_ROOMS,
 } from '@wayfare/contracts';
-import type { AccountClaims, ErrorCode, PermissionCode } from '@wayfare/contracts';
+import type { AccountClaims, ErrorCode, PermissionCode, WayfareClient } from '@wayfare/contracts';
 import {
   ACCESS_COOKIE,
   accountContextOf,
@@ -164,7 +164,8 @@ export class EventsGateway
     if (origin === undefined || !this.corsOrigins.includes(origin))
       throw new WsError('PERMISSION_DENIED');
     const auth = socket.handshake.auth as { client?: unknown } | undefined;
-    if (auth?.client !== 'console') throw new WsError('CLIENT_HEADER_REQUIRED');
+    if (auth?.client !== ('console' satisfies WayfareClient))
+      throw new WsError('CLIENT_HEADER_REQUIRED');
     const token = cookieFromHeader(socket.handshake.headers.cookie, ACCESS_COOKIE);
     const verified = token === null || token === '' ? null : this.verifier.verify(token);
     if (verified?.type !== 'account') throw new WsError('UNAUTHENTICATED');
