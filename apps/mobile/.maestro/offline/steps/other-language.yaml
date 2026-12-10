@@ -1,5 +1,6 @@
-# Run by offline/system.sh with the English pack ready (frame M6, edge 8): the app in 日本語, the pack's
-# screen offers the Japanese pack, smaller by the map and the photos already on the phone.
+# Run by offline/system.sh with the English pack ready (frame M6, edge 8): the app in 日本語, whose
+# words are in the app, the pack's screen offers the Japanese pack, smaller by the map and the
+# photos already on the phone.
 appId: app.wayfare
 ---
 - launchApp:
@@ -12,16 +13,19 @@ appId: app.wayfare
     env:
       NAME: '日本語'
 - extendedWaitUntil:
-    visible: '\[ja\] Language'
+    visible: '言語'
     timeout: 120000
 - runFlow: ../../common/tabs.yaml
 - scrollUntilVisible:
-    element: '\[ja\] Preferences'
+    element: '環境設定'
     direction: UP
-- tapOn: '\[ja\] Offline downloads'
+# Below Preferences: how far depends on the screen's height and the text size.
+- scrollUntilVisible:
+    element: 'オフライン用ダウンロード'
+- tapOn: 'オフライン用ダウンロード'
 - tapOn: '.*District 1 centre'
 - scrollUntilVisible:
-    element: '.*Download in 日本語'
-- assertVisible: '.*The map and photos are already on this phone.*'
+    element: '.*日本語でダウンロード'
+- assertVisible: 'マップと写真はすでにこの端末にあります。.*'
 - runFlow: ../../common/tabs.yaml
 - runFlow: ../../common/language-english.yaml

@@ -5,10 +5,24 @@ appId: app.wayfare
 - launchApp:
     clearState: false
     stopApp: false
-# Waited for by a lasting sign of the new language, not the 4 s toast a long wait can miss: the
-# Language title or the Settings tab's label, machine-translated, starts with the language's code.
+# READY: a lasting sign of the new language, not the 4 s toast a long wait can miss: its Language
+# title or Settings tab, in the app's own words for a launch language (言語|設定), "[ms] …" for a
+# machine-translated one.
 - extendedWaitUntil:
-    visible: '\[${CODE}\] (Language|Settings)'
+    visible: '${READY}|.*Switch now'
+    timeout: 120000
+# A long-tail switch doesn't complete by itself on the local stack: its hotset never becomes ready
+# (no audio is made for a text-only language there), so Switch now completes it. If that turns out
+# to be a bug, this goes back to waiting for the switch to complete.
+# Only for a long-tail language (SWITCH_NOW=yes): a launch language must complete by itself.
+- runFlow:
+    when:
+      true: ${SWITCH_NOW == 'yes'}
+      visible: '.*Switch now'
+    commands:
+      - tapOn: '.*Switch now'
+- extendedWaitUntil:
+    visible: '${READY}'
     timeout: 120000
 - runFlow:
     file: ../../common/language-pick.yaml

@@ -8,8 +8,7 @@
 #   bash apps/mobile/.maestro/common/emulator-suite.sh [output dir]
 # Needs the local stack and `adb reverse` (pnpm mobile:reverse), a Diagnostics build installed on
 # the emulator, and the emulator booted. Not run: account/google.yaml (a Google account on the
-# device), the camera's scans (QR flows go through links and typed codes), the language flows
-# (until they stop using Japanese as a language not on the phone). Tours runs only when
+# device) and the camera's scans (QR flows go through links and typed codes). Tours runs only when
 # STOP_CATALOG and START_CATALOG say how to stop and start the local catalog service
 # (tours/system.sh).
 set -u
@@ -65,6 +64,7 @@ if [ -n "${STOP_CATALOG:-}" ] && [ -n "${START_CATALOG:-}" ]; then
 else
   echo "tours skipped: STOP_CATALOG and START_CATALOG not set"
 fi
+feature language; script language/system.sh 3000
 feature analytics; script analytics/system.sh
 echo "$FAILED failed; logs in $OUT"
 [ "$FAILED" -eq 0 ]

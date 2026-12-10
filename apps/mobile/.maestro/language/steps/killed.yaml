@@ -8,5 +8,16 @@ appId: app.wayfare
     visible: 'Switching to Русский.*|Русский is taking a while|\[ru\] (Language|Settings)'
     timeout: 30000
 - extendedWaitUntil:
-    visible: '\[ru\] (Language|Settings)'
+    visible: '\[ru\] (Language|Settings)|.*Switch now'
     timeout: 120000
+# A long-tail switch doesn't complete by itself on the local stack: its hotset never becomes ready
+# (no audio is made for a text-only language there), so Switch now completes it. If that turns out
+# to be a bug, this goes back to waiting for the switch to complete.
+- runFlow:
+    when:
+      visible: '.*Switch now'
+    commands:
+      - tapOn: '.*Switch now'
+- extendedWaitUntil:
+    visible: '\[ru\] (Language|Settings)'
+    timeout: 30000

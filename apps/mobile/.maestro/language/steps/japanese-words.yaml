@@ -1,0 +1,28 @@
+# Run by language/japanese.yaml with the app in Japanese, from the tabs: the tabs, Settings and a
+# Place's play button in the app's own Japanese, and none of those words machine-translated.
+appId: app.wayfare
+---
+# The tabs.
+- assertVisible: 'マップ'
+- assertVisible: '探す'
+- assertVisible: 'お気に入り'
+- assertVisible: '設定'
+- assertNotVisible: '\[ja\] .*'
+# Settings: no Place's content here, so no "[ja] …" at all.
+- tapOn: '設定'
+- scrollUntilVisible:
+    element: '言語'
+    direction: UP
+- assertVisible: '環境設定'
+- assertNotVisible: '\[ja\] .*'
+# A Place's play button. Its name is content and may read "[ja] …"; the button is the app's.
+- tapOn: '探す'
+- assertVisible: '探す'
+- scrollUntilVisible:
+    element: '.*Bưu điện.*'
+    timeout: 60000
+- tapOn: '.*Bưu điện.*'
+- assertVisible: 'ナレーションを再生.*'
+- assertNotVisible: '\[ja\] (Play narration|Back|Explore|Map|Settings|Favourites).*'
+- tapOn: '戻る'
+- tapOn: 'マップ'
