@@ -18,7 +18,10 @@ import { parseArgs } from 'node:util';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const catalogDir = resolve(here, '../../services/catalog');
-const { parse } = createRequire(join(catalogDir, 'package.json'))('dotenv');
+// catalog's own dependencies: dotenv, and the contracts' client header.
+const requireFromCatalog = createRequire(join(catalogDir, 'package.json'));
+const { parse } = requireFromCatalog('dotenv');
+const { CLIENT_HEADER } = requireFromCatalog('@wayfare/contracts');
 const { values: args } = parseArgs({
   options: {
     area: { type: 'string' },
@@ -67,7 +70,7 @@ const call = async (method, path, payload) => {
   const response = await fetch(`${gateway}/api/v1${path}`, {
     method,
     headers: {
-      'x-wayfare-client': 'console',
+      [CLIENT_HEADER]: 'console',
       'content-type': 'application/json',
       ...(cookies === '' ? {} : { cookie: cookies }),
     },
