@@ -157,17 +157,6 @@ appId: app.wayfare
     file: ../common/language-pick.yaml
     env:
       NAME: 'Français'
-# A long-tail switch doesn't complete by itself on the local stack: its hotset never becomes ready
-# (no audio is made for a text-only language there), so Switch now completes it. If that turns out
-# to be a bug, this goes back to waiting for the switch to complete.
-- extendedWaitUntil:
-    visible: 'Places and stories are in Français|.*Switch now'
-    timeout: 45000
-- runFlow:
-    when:
-      visible: '.*Switch now'
-    commands:
-      - tapOn: '.*Switch now'
 - extendedWaitUntil:
     visible: 'Places and stories are in Français'
     timeout: 20000

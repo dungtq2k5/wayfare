@@ -17,25 +17,8 @@ appId: app.wayfare
 - extendedWaitUntil:
     visible: 'Getting Bahasa Indonesia ready · English for now|\[id\] Explore'
     timeout: 30000
-# A long-tail switch doesn't complete by itself on the local stack: its hotset never becomes ready
-# (no audio is made for a text-only language there), so Switch now, on Settings › Language,
-# completes it. If that turns out to be a bug, this goes back to waiting for the switch to complete.
-- runFlow:
-    when:
-      notVisible: '\[id\] Explore'
-    commands:
-      - tapOn: 'Settings'
-      - tapOn: 'Language'
-      - extendedWaitUntil:
-          visible: '.*Switch now|\[id\] Language'
-          timeout: 60000
-      - runFlow:
-          when:
-            visible: '.*Switch now'
-          commands:
-            - tapOn: '.*Switch now'
 - extendedWaitUntil:
-    visible: '\[id\] (Explore|Language)'
+    visible: '\[id\] Explore'
     timeout: 60000
 - runFlow:
     file: ../../common/language-pick.yaml

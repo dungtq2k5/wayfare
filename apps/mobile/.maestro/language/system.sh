@@ -42,15 +42,14 @@ adb reverse --remove tcp:13000
 adb shell am force-stop app.wayfare
 maestro test steps/offline.yaml
 adb reverse tcp:13000 tcp:13000 > /dev/null
-maestro test -e NAME='한국어' -e READY='언어|설정' -e SWITCH_NOW=no steps/resumed.yaml
+maestro test -e NAME='한국어' -e READY='언어|설정' steps/resumed.yaml
 
 # The network gone mid-switch (edge 2): waiting, then complete once it is back.
 maestro test -e NAME='Bahasa Melayu' steps/mid-switch.yaml
 adb reverse --remove tcp:13000
 maestro test steps/dropped.yaml
 adb reverse tcp:13000 tcp:13000 > /dev/null
-maestro test -e NAME='Bahasa Melayu' -e READY='\[ms\] (Language|Settings)' \
-  -e SWITCH_NOW=yes steps/resumed.yaml
+maestro test -e NAME='Bahasa Melayu' -e READY='\[ms\] (Language|Settings)' steps/resumed.yaml
 
 # Killed mid-switch (edge 4): it resumes at the next launch.
 maestro test -e NAME='Русский' steps/mid-switch.yaml
