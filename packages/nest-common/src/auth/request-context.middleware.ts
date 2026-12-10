@@ -1,7 +1,7 @@
 import { CLIENT_HEADER, isPermissionCode } from '@wayfare/contracts';
 import type { AccountClaims, DeviceClaims } from '@wayfare/contracts';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import type { RequestContext, RequestOrigin } from '../context/request-context';
+import type { AccountContext, RequestContext, RequestOrigin } from '../context/request-context';
 import { setAuthState } from '../http/request-context';
 import type { AuthError } from '../http/request-context';
 import { readCookie, sessionCookieNames } from '../http/session-cookies';
@@ -25,6 +25,27 @@ function bearerOf(request: Request): string | null {
 
 function originOf(request: Request): RequestOrigin {
   return { ip: request.ip ?? null, userAgent: request.header('user-agent')?.slice(0, 512) ?? null };
+}
+
+/**
+ * The account a verified token names, as a request's context: its permissions narrowed to the
+ * codes this build knows. `deviceId` is the token's own `did` unless the caller has a better one.
+ */
+export function accountContextOf(
+  claims: AccountClaims,
+  origin: RequestOrigin,
+  deviceId: string | null = claims.did ?? null,
+): AccountContext {
+  return {
+    kind: 'account',
+    userId: claims.sub,
+    sessionId: claims.sid,
+    deviceId,
+    permissions: claims.perms.filter(isPermissionCode),
+    ownerVerified: claims.ov,
+    emailVerified: claims.ev,
+    origin,
+  };
 }
 
 /**
@@ -84,17 +105,8 @@ export function createRequestContextMiddleware(
     if (account.kind === 'valid') {
       const { claims } = account;
       return {
-        context: {
-          kind: 'account',
-          userId: claims.sub,
-          sessionId: claims.sid,
-          // The token's own device wins; a web install's device bearer fills in when it has none.
-          deviceId: claims.did ?? device?.sub ?? null,
-          permissions: claims.perms.filter(isPermissionCode),
-          ownerVerified: claims.ov,
-          emailVerified: claims.ev,
-          origin,
-        },
+        // The token's own device wins; a web install's device bearer fills in when it has none.
+        context: accountContextOf(claims, origin, claims.did ?? device?.sub ?? null),
         authError: null,
       };
     }

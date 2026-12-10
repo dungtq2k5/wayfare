@@ -12,7 +12,7 @@ import {
   synthesisTaskStatusProto,
   synthesisTriggerProto,
 } from '@wayfare/contracts/grpc';
-import { servedLanguage } from '@wayfare/contracts';
+import { instantOrNull, servedLanguage } from '@wayfare/contracts';
 import type { narrationGrpc } from '@wayfare/contracts/grpc';
 import {
   fromOptionalProtoTimestamp,
@@ -20,8 +20,6 @@ import {
   responseProtoEnum,
 } from '@wayfare/nest-common';
 import type { ListJobsQueryDto } from './dto/admin-narration.dto';
-
-const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 
 /** A job as the monitor shows it. */
 export function toSynthesisJobSummary(
@@ -50,8 +48,8 @@ export function toSynthesisJobSummary(
     requestedByDeviceId: job.requestedByDeviceId ?? null,
     errorSummary: job.errorSummary ?? null,
     createdAt: fromProtoTimestamp(job.createdAt, 'createdAt').toISOString(),
-    startedAt: iso(fromOptionalProtoTimestamp(job.startedAt, 'startedAt')),
-    finishedAt: iso(fromOptionalProtoTimestamp(job.finishedAt, 'finishedAt')),
+    startedAt: instantOrNull(fromOptionalProtoTimestamp(job.startedAt, 'startedAt')),
+    finishedAt: instantOrNull(fromOptionalProtoTimestamp(job.finishedAt, 'finishedAt')),
   };
 }
 
@@ -81,12 +79,12 @@ export function toSynthesisJobDetail(response: narrationGrpc.GetJobResponse): Sy
               'failure reason',
             ),
       providerWaits: task.providerWaits,
-      nextAttemptAt: iso(fromOptionalProtoTimestamp(task.nextAttemptAt, 'nextAttemptAt')),
-      providerDownSince: iso(
+      nextAttemptAt: instantOrNull(fromOptionalProtoTimestamp(task.nextAttemptAt, 'nextAttemptAt')),
+      providerDownSince: instantOrNull(
         fromOptionalProtoTimestamp(task.providerDownSince, 'providerDownSince'),
       ),
-      startedAt: iso(fromOptionalProtoTimestamp(task.startedAt, 'startedAt')),
-      finishedAt: iso(fromOptionalProtoTimestamp(task.finishedAt, 'finishedAt')),
+      startedAt: instantOrNull(fromOptionalProtoTimestamp(task.startedAt, 'startedAt')),
+      finishedAt: instantOrNull(fromOptionalProtoTimestamp(task.finishedAt, 'finishedAt')),
     })),
   };
 }
@@ -101,8 +99,8 @@ export function toProviderHealth(provider: narrationGrpc.ProviderHealth): Provid
     consecutiveFailures: provider.consecutiveFailures,
     errorRate: provider.errorRate,
     recentCalls: provider.recentCalls,
-    coolingUntil: iso(fromOptionalProtoTimestamp(provider.coolingUntil, 'coolingUntil')),
-    downSince: iso(fromOptionalProtoTimestamp(provider.downSince, 'downSince')),
+    coolingUntil: instantOrNull(fromOptionalProtoTimestamp(provider.coolingUntil, 'coolingUntil')),
+    downSince: instantOrNull(fromOptionalProtoTimestamp(provider.downSince, 'downSince')),
     scope: 'process',
   };
 }

@@ -44,3 +44,8 @@ export function dateOf(day: string): Date {
 
 /** An instant on the wire: ISO 8601 with its offset (api-endpoints-plan §10), in a payload or a response. */
 export const zInstant = z.iso.datetime({ offset: true });
+
+/** An optional instant on the wire: ISO 8601, or null. */
+export function instantOrNull(value: Date | null): string | null {
+  return value?.toISOString() ?? null;
+}

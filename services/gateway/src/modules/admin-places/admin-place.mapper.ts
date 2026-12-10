@@ -30,10 +30,11 @@ import type {
   ReplacePhotosDto,
   UpdatePlaceDto,
 } from './dto/admin-place.dto';
+import { instantOrNull, PLACE_GATE_MISSING } from '@wayfare/contracts';
 
 type GateMissing = ActivationResultResponseDto['missing'][number];
 
-const GATE_MISSING: readonly string[] = ['en.text', 'en.audio', 'activation'];
+const GATE_MISSING: readonly string[] = PLACE_GATE_MISSING;
 
 function optional<D extends string>(
   bridge: ProtoEnumBridge<D, number>,
@@ -42,8 +43,6 @@ function optional<D extends string>(
 ): D | null {
   return value === undefined ? null : responseProtoEnum(bridge, value, 'catalog', field);
 }
-
-const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 
 const gateMissing = (values: readonly string[]): GateMissing[] =>
   values.filter((value): value is GateMissing => GATE_MISSING.includes(value));
@@ -82,16 +81,16 @@ export function toAdminPlaceResponseDto(
     websiteUrl: place.websiteUrl ?? null,
     status: responseProtoEnum(placeStatusProto, place.status, 'catalog', 'status'),
     inactiveReason: optional(placeInactiveReasonProto, place.inactiveReason, 'inactiveReason'),
-    activationRequestedAt: iso(
+    activationRequestedAt: instantOrNull(
       fromOptionalProtoTimestamp(place.activationRequestedAt, 'activationRequestedAt'),
     ),
-    publishedAt: iso(fromOptionalProtoTimestamp(place.publishedAt, 'publishedAt')),
+    publishedAt: instantOrNull(fromOptionalProtoTimestamp(place.publishedAt, 'publishedAt')),
     syncVersion: place.syncVersion,
     createdById: place.createdById,
     createdAt: fromProtoTimestamp(place.createdAt, 'createdAt').toISOString(),
     updatedAt: fromProtoTimestamp(place.updatedAt, 'updatedAt').toISOString(),
     statusChangedAt: fromProtoTimestamp(place.statusChangedAt, 'statusChangedAt').toISOString(),
-    deletedAt: iso(fromOptionalProtoTimestamp(place.deletedAt, 'deletedAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(place.deletedAt, 'deletedAt')),
     deletedById: place.deletedById ?? null,
     localizations: place.localizations.map((localization) => ({
       lang: localization.lang,
@@ -154,7 +153,7 @@ export function toAdminPlaceListItemResponseDto(
     syncVersion: row.syncVersion,
     cover: row.cover === undefined || row.cover === null ? null : toPhotoView(row.cover),
     updatedAt: fromProtoTimestamp(row.updatedAt, 'updatedAt').toISOString(),
-    deletedAt: iso(fromOptionalProtoTimestamp(row.deletedAt, 'deletedAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(row.deletedAt, 'deletedAt')),
     location: toGeoPoint(row.location),
     statusChangedAt: fromProtoTimestamp(row.statusChangedAt, 'statusChangedAt').toISOString(),
     boosted: row.boosted,
@@ -310,7 +309,9 @@ export function toStuckPlaceResponseDto(
               'catalog',
               'lastJob.status',
             ),
-            finishedAt: iso(fromOptionalProtoTimestamp(lastJob.finishedAt, 'lastJob.finishedAt')),
+            finishedAt: instantOrNull(
+              fromOptionalProtoTimestamp(lastJob.finishedAt, 'lastJob.finishedAt'),
+            ),
             errorSummary: lastJob.errorSummary ?? null,
             cancelledBy: lastJob.cancelledById === undefined ? null : nameOf(lastJob.cancelledById),
           },

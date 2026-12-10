@@ -20,7 +20,7 @@ import {
   zTourStops,
   zUuidV7,
 } from '@wayfare/contracts';
-import type { AuditRecordPayload } from '@wayfare/contracts';
+import type { AuditRecordPayload, TourGateMissing } from '@wayfare/contracts';
 import { tourStatusProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { tourDistanceM } from '@wayfare/core';
@@ -55,7 +55,6 @@ import { bumpTourSyncVersion, withSyncWrite } from '../sync/sync.service';
 import type { CatalogTx } from '../sync/sync.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { tourGate } from './domain/tour-gate';
-import type { TourGateMissing } from './domain/tour-gate';
 import { readTourStops } from './domain/tour-stops';
 import { toAdminTour, toAdminTourListItem } from './tour.mapper';
 import type { AdminTourListRow } from './tour.mapper';

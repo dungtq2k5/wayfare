@@ -1,4 +1,6 @@
 import {
+  NO_APP_VERSION_FLOOR,
+  SEMVER_RELEASE,
   STUCK_PROCESSING_AFTER_MS,
   trimTrailingSlashes,
   zCertFingerprint,
@@ -6,9 +8,6 @@ import {
 import { zLogLevel, zNodeEnv, zPort, zPublicKeysEnv } from '@wayfare/nest-common';
 import type { TypedConfigService } from '@wayfare/nest-common';
 import { z } from 'zod';
-
-/** `MAJOR.MINOR.PATCH`, no pre-release or build suffix. */
-const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 /** "true" / "false" only — never `Boolean(value)`, which reads "false" as true (conventions §5.2). */
 const zBooleanString = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -66,7 +65,7 @@ export const envSchema = z
     REDIS_URL: z.url(),
     METRICS_PORT: zPort,
     // The oldest client build accepted; configuration, so the floor moves without a release.
-    MIN_SUPPORTED_APP_VERSION: z.string().regex(SEMVER).default('0.0.0'),
+    MIN_SUPPORTED_APP_VERSION: z.string().regex(SEMVER_RELEASE).default(NO_APP_VERSION_FLOOR),
     // How long a Place may be PROCESSING with no job moving it before it is stuck (product §F7).
     STUCK_PROCESSING_AFTER_MS: z.coerce.number().int().min(0).default(STUCK_PROCESSING_AFTER_MS),
     APP_VERSION: z.string().default('0.0.0-dev'),

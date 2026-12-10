@@ -12,11 +12,10 @@ import type {
   TourActivationResultResponseDto,
 } from './dto/admin-tour-response.dto';
 import type { CreateTourDto, ListToursQueryDto, UpdateTourDto } from './dto/admin-tour.dto';
+import { instantOrNull, TOUR_GATE_MISSING } from '@wayfare/contracts';
 
 type GateMissing = TourActivationResultResponseDto['missing'][number];
-const GATE_MISSING: readonly string[] = ['en.text', 'activation'];
-
-const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
+const GATE_MISSING: readonly string[] = TOUR_GATE_MISSING;
 
 const gateMissing = (values: readonly string[]): GateMissing[] =>
   values.filter((value): value is GateMissing => GATE_MISSING.includes(value));
@@ -41,7 +40,7 @@ export function toAdminTourListItemResponseDto(
     hiddenFromTourists: row.hiddenFromTourists,
     cover: row.cover === undefined || row.cover === null ? null : toPhotoView(row.cover),
     updatedAt: fromProtoTimestamp(row.updatedAt, 'updatedAt').toISOString(),
-    deletedAt: iso(fromOptionalProtoTimestamp(row.deletedAt, 'deletedAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(row.deletedAt, 'deletedAt')),
   };
 }
 
@@ -70,14 +69,14 @@ export function toAdminTourResponseDto(
           },
     status: responseProtoEnum(tourStatusProto, tour.status, 'catalog', 'status'),
     inactiveByAdmin: tour.inactiveByAdmin,
-    activationRequestedAt: iso(
+    activationRequestedAt: instantOrNull(
       fromOptionalProtoTimestamp(tour.activationRequestedAt, 'activationRequestedAt'),
     ),
     syncVersion: tour.syncVersion,
     createdById: tour.createdById,
     createdAt: fromProtoTimestamp(tour.createdAt, 'createdAt').toISOString(),
     updatedAt: fromProtoTimestamp(tour.updatedAt, 'updatedAt').toISOString(),
-    deletedAt: iso(fromOptionalProtoTimestamp(tour.deletedAt, 'deletedAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(tour.deletedAt, 'deletedAt')),
     stops: tour.stops.map((stop) => ({
       position: stop.position,
       placeId: stop.placeId,

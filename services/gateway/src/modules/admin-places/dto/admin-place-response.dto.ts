@@ -1,6 +1,7 @@
 import {
   AudioStatus,
   MenuCurrency,
+  PLACE_GATE_MISSING,
   PlaceInactiveReason,
   PlaceKind,
   PlaceStatus,
@@ -19,7 +20,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 /** What the activation gate still waits for (rdm-spec §1.6). */
-const zGateMissing = z.enum(['en.text', 'en.audio', 'activation']);
+const zGateMissing = z.enum(PLACE_GATE_MISSING);
 
 /** A console table row (api-endpoints-plan §3.5). */
 export const adminPlaceListItemResponseSchema = z.object({

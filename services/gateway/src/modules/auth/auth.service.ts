@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { GOOGLE_NONCE_TTL_MS } from '@wayfare/contracts';
 import type { GoogleOutcome, WayfareClient } from '@wayfare/contracts';
@@ -6,6 +5,7 @@ import { googleOutcomeProto } from '@wayfare/contracts/grpc';
 import {
   AppHttpException,
   deviceIdOf,
+  generateToken,
   httpStatusOf,
   SessionResponder,
   usesSessionCookies,
@@ -156,7 +156,7 @@ export class AuthService {
     // Without a device or the console's binding, identity answers `401`, as the route always has.
     if (deviceIdOf(context) !== null || client !== 'console')
       return this.identity.auth.call('googleNonce', {}, context);
-    const binding = randomBytes(32).toString('base64url');
+    const binding = generateToken();
     const answer = await this.identity.auth.call('googleNonce', { binding }, context);
     this.responder.cookies.setGoogleNonce(res, binding, GOOGLE_NONCE_TTL_MS);
     return answer;

@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { isGrpcServiceError, readGrpcErrorInfo, SYSTEM_ORIGIN } from '@wayfare/nest-common';
+import {
+  CUTOFF_LOOKUP_TIMEOUT_MS,
+  isGrpcServiceError,
+  readGrpcErrorInfo,
+  SYSTEM_ORIGIN,
+} from '@wayfare/nest-common';
 import type { AccountContext, TokenCutoffSource } from '@wayfare/nest-common';
 import type { z } from 'zod';
 import type { ownerContactSchema } from './dto/owner-contact.dto';
 import { IdentityServiceGrpcClient } from './identity-service-grpc.client';
-
-/** How long the revocation check waits for identity on a cache miss (api-endpoints-plan §12.2). */
-export const CUTOFF_DEADLINE_MS = 500;
 
 /**
  * The gateway's side of identity's internal RPCs. As a `TokenCutoffSource` it answers the
@@ -23,7 +25,7 @@ export class IdentityService implements TokenCutoffSource {
         'getTokenCutoff',
         { userId },
         { kind: 'anonymous', origin: SYSTEM_ORIGIN },
-        { deadlineMs: CUTOFF_DEADLINE_MS },
+        { deadlineMs: CUTOFF_LOOKUP_TIMEOUT_MS },
       );
       return response.tokensValidAfterMs === undefined ? 0 : Number(response.tokensValidAfterMs);
     } catch (error) {
