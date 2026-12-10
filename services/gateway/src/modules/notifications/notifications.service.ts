@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { NotificationType } from '@wayfare/contracts';
+import { NOTIFICATION_TYPES } from '@wayfare/contracts';
 import type { NotificationItem } from '@wayfare/contracts';
 import type { identityGrpc } from '@wayfare/contracts/grpc';
 import { Paged } from '@wayfare/nest-common';
@@ -8,7 +8,7 @@ import { IdentityServiceGrpcClient } from '../identity/identity-service-grpc.cli
 import type { NotificationFeedQueryDto } from './dto/notification.dto';
 import { toNotificationItem } from './notification.mapper';
 
-const TYPES: readonly string[] = Object.values(NotificationType);
+const TYPES: readonly string[] = NOTIFICATION_TYPES;
 
 /** A row of a type this build knows, with object data; others are left out, as identity does. */
 function isKnownItem(item: identityGrpc.NotificationItem): boolean {

@@ -1,5 +1,6 @@
 import {
   PlaceStatus,
+  TOUR_GATE_MISSING,
   TourStatus,
   TranslationSource,
   zGeoPoint,
@@ -11,7 +12,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 /** What a tour's gate still waits for: its English text and the request (rdm-spec C-8). */
-const zTourGateMissing = z.enum(['en.text', 'activation']);
+const zTourGateMissing = z.enum(TOUR_GATE_MISSING);
 
 /** A console table row (api-endpoints-plan §3.6). */
 export const adminTourListItemResponseSchema = z.object({

@@ -8,10 +8,16 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets';
-import { isPermissionCode, SOCKET_EVENTS, SOCKET_PAYLOADS, SOCKET_ROOMS } from '@wayfare/contracts';
+import {
+  MAX_USER_AGENT_LENGTH,
+  SOCKET_EVENTS,
+  SOCKET_PAYLOADS,
+  SOCKET_ROOMS,
+} from '@wayfare/contracts';
 import type { AccountClaims, ErrorCode, PermissionCode } from '@wayfare/contracts';
 import {
   ACCESS_COOKIE,
+  accountContextOf,
   AccountTokenVerifier,
   cookieFromHeader,
   WayfareGateway,
@@ -176,18 +182,9 @@ export class EventsGateway
 
   private contextOf(connection: Connection): AccountContext {
     const { claims, socket } = connection;
-    return {
-      kind: 'account',
-      userId: claims.sub,
-      sessionId: claims.sid,
-      deviceId: claims.did ?? null,
-      permissions: claims.perms.filter(isPermissionCode),
-      ownerVerified: claims.ov,
-      emailVerified: claims.ev,
-      origin: {
-        ip: socket.handshake.address || null,
-        userAgent: socket.handshake.headers['user-agent']?.slice(0, 512) ?? null,
-      },
-    };
+    return accountContextOf(claims, {
+      ip: socket.handshake.address || null,
+      userAgent: socket.handshake.headers['user-agent']?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
+    });
   }
 }

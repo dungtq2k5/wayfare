@@ -21,7 +21,6 @@ export * from './adminAnalyticsOverviewResponseDtoTotals.js';
 export * from './adminAnalyticsOverviewResponseDtoTotalsByTier.js';
 export * from './adminAnalyticsOverviewResponseDtoTotalsByTrigger.js';
 export * from './adminAnalyticsRuntime200.js';
-export * from './adminAnalyticsRuntimeCurrent.js';
 export * from './adminAnalyticsRuntimeParams.js';
 export * from './adminAnalyticsTopPlaces200.js';
 export * from './adminAnalyticsTopPlacesMetric.js';

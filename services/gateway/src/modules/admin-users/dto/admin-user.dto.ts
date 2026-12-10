@@ -1,20 +1,18 @@
 import {
   MAX_ADMIN_REASON_LENGTH,
-  MAX_FULL_NAME_LENGTH,
   MAX_LOCK_DURATION_MS,
   MAX_LOCK_REASON_LENGTH,
   MAX_ROLES_PER_USER,
+  OwnerStatus,
   zBooleanParam,
   zCursorQuery,
   zEmail,
+  zFullName,
   zPageQuery,
   zUuidV7,
-  OwnerStatus,
 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-
-const zFullName = z.string().trim().min(1).max(MAX_FULL_NAME_LENGTH);
 
 /** A role set: de-duplicated, bounded. */
 const zRoleIds = z

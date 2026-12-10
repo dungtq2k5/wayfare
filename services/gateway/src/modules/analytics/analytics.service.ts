@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   APP_VERSION_HEADER,
   CLIENT_HEADER,
+  MAX_VERSION_LENGTH,
   Platform,
   RUNTIME_KEY_TTL_SECONDS,
   runtimeKey,
@@ -68,7 +69,9 @@ export class AnalyticsService {
         eventsJson: body.events.map((event) => JSON.stringify(event)),
         platform: request.header(CLIENT_HEADER) === 'web' ? Platform.WEB : Platform.ANDROID,
         appVersion:
-          version === undefined || version === '' ? UNKNOWN_VERSION : version.slice(0, 32),
+          version === undefined || version === ''
+            ? UNKNOWN_VERSION
+            : version.slice(0, MAX_VERSION_LENGTH),
       },
       ANALYTICS_CALLER,
     );

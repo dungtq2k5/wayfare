@@ -251,3 +251,9 @@ export function utcHoursOfBand([start, end]: readonly [number, number]): number[
   for (let hour = start; hour < end; hour++) hours.push((hour - 7 + 24) % 24);
   return hours;
 }
+
+/** What `GET /admin/analytics/places/top` can rank by. */
+export const TOP_METRICS = ['completed', 'started', 'listenMs'] as const;
+
+/** One of `TOP_METRICS`. */
+export type TopMetric = (typeof TOP_METRICS)[number];

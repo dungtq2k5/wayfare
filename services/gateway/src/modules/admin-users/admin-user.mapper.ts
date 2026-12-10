@@ -20,8 +20,7 @@ import type {
   EmailDeliveryResponseDto,
 } from './dto/admin-user-response.dto';
 import type { DeactivateUserDto, ListUsersQueryDto, LockUserDto } from './dto/admin-user.dto';
-
-const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
+import { instantOrNull } from '@wayfare/contracts';
 
 /** An account, field by field; an absent optional becomes `null` (conventions §6.3). */
 export function toAdminUserResponseDto(
@@ -35,11 +34,11 @@ export function toAdminUserResponseDto(
     fullName: user.fullName ?? null,
     roles: user.roles.map((role) => ({ id: role.id, code: role.code, name: role.name })),
     isLocked: user.isLocked,
-    lockedUntil: iso(fromOptionalProtoTimestamp(user.lockedUntil, 'lockedUntil')),
+    lockedUntil: instantOrNull(fromOptionalProtoTimestamp(user.lockedUntil, 'lockedUntil')),
     ownerVerified: user.ownerVerified,
     isEmailVerified: user.isEmailVerified,
-    lastLoginAt: iso(fromOptionalProtoTimestamp(user.lastLoginAt, 'lastLoginAt')),
-    deletedAt: iso(fromOptionalProtoTimestamp(user.deletedAt, 'deletedAt')),
+    lastLoginAt: instantOrNull(fromOptionalProtoTimestamp(user.lastLoginAt, 'lastLoginAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(user.deletedAt, 'deletedAt')),
     createdAt: fromProtoTimestamp(user.createdAt, 'createdAt').toISOString(),
     kind: responseProtoEnum(accountKindProto, user.kind, 'identity', 'kind'),
     ownerRegistrationStatus:
@@ -100,7 +99,7 @@ export function toAdminUserViewResponse(
     passwordSet: detail.passwordSet,
     googleEmail: detail.googleEmail ?? null,
     preferredLocale: detail.preferredLocale,
-    devicesLastSeenAt: iso(
+    devicesLastSeenAt: instantOrNull(
       fromOptionalProtoTimestamp(detail.devicesLastSeenAt, 'devicesLastSeenAt'),
     ),
     ownerRegistration:
@@ -117,7 +116,7 @@ export function toAdminUserViewResponse(
               detail.ownerRegistration.submittedAt,
               'ownerRegistration.submittedAt',
             ).toISOString(),
-            reviewedAt: iso(
+            reviewedAt: instantOrNull(
               fromOptionalProtoTimestamp(
                 detail.ownerRegistration.reviewedAt,
                 'ownerRegistration.reviewedAt',
