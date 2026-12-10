@@ -22,8 +22,13 @@ import {
 } from '@wayfare/contracts';
 import type { PlaceSubmissionPayload } from '@wayfare/contracts';
 import { submissionKindProto } from '@wayfare/contracts/grpc';
-import { packageRoot, SYSTEM_ORIGIN } from '@wayfare/nest-common';
-import type { AccountContext } from '@wayfare/nest-common';
+import {
+  assertNotProduction,
+  DEFAULT_SEED_WAIT,
+  packageRoot,
+  SYSTEM_ORIGIN,
+} from '@wayfare/nest-common';
+import type { AccountContext, SeedWait } from '@wayfare/nest-common';
 import { config } from 'dotenv';
 import { z } from 'zod';
 import { AppModule } from '../../src/app.module';
@@ -42,7 +47,7 @@ import { SubmissionReviewService } from '../../src/modules/submission-review/sub
 import { SubmissionsService } from '../../src/modules/submissions/submissions.service';
 import { zPilotArea } from './pilot-corpus';
 import type { PilotArea } from './pilot-corpus';
-import { assertNotProduction, SEED_EDITOR_CONTEXT } from './pilot-d1.seed';
+import { SEED_EDITOR_CONTEXT } from './pilot-d1.seed';
 
 const REPO_ROOT = resolve(packageRoot(__dirname), '../..');
 
@@ -159,14 +164,6 @@ export interface PilotD4Deps {
   readonly ownerEntitlements: Pick<OwnerEntitlementsService, 'current'>;
 }
 
-/** How long to wait for each owner's grants to reach catalog, and how often to look. */
-export interface SeedWait {
-  readonly timeoutMs: number;
-  readonly intervalMs: number;
-}
-
-const DEFAULT_WAIT: SeedWait = { timeoutMs: 60_000, intervalMs: 500 };
-
 /**
  * Waits until catalog's copy of each owner's grants (C-18) has reached the version billing holds
  * now — so a Venue is approved with its owner's auto-narration and languages, never Free's by
@@ -175,7 +172,7 @@ const DEFAULT_WAIT: SeedWait = { timeoutMs: 60_000, intervalMs: 500 };
 export async function waitForGrants(
   deps: Pick<PilotD4Deps, 'prisma' | 'billing' | 'ownerEntitlements'>,
   ownerUserIds: readonly string[],
-  wait: SeedWait = DEFAULT_WAIT,
+  wait: SeedWait = DEFAULT_SEED_WAIT,
 ): Promise<void> {
   const wanted = new Map<string, number>();
   for (const id of ownerUserIds) wanted.set(id, await deps.billing.getEntitlementsVersion(id));

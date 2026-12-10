@@ -82,3 +82,8 @@ function canonical(value: unknown, path: string): string {
 export function canonicalJson(value: unknown): string {
   return canonical(value, '');
 }
+
+/** Text made safe inside XML (SSML, SVG): the five markup characters as numeric references. */
+export function escapeXml(text: string): string {
+  return text.replace(/[&<>"']/g, (character) => `&#${character.codePointAt(0)};`);
+}

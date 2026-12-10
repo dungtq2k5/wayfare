@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  IMMUTABLE_CACHE_CONTROL,
   MAX_LOCALIZED_TEXT_LENGTH,
   MAX_MENU_ITEM_DESCRIPTION_LENGTH,
   MAX_MENU_ITEM_NAME_LENGTH,
@@ -22,6 +22,7 @@ import { audioCacheKey, translationCacheKey } from '../tasks/domain/cache-keys';
 import { joinMp3 } from '../tasks/domain/mp3';
 import { splitSsml, wholeSsml } from '../tasks/domain/ssml';
 import type { PronunciationRule } from '../tasks/domain/ssml';
+import { sha256Hex } from '@wayfare/nest-common';
 
 /** Cached audio rows whose object was gone, so the caller synthesized again (rdm-spec N-3). */
 const audioCacheMissingTotal = new Counter({
@@ -30,7 +31,7 @@ const audioCacheMissingTotal = new Counter({
 });
 
 /** The cache policy of a stored audio file: content-addressed, so immutable (architecture §3.6). */
-const AUDIO_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+const AUDIO_CACHE_CONTROL = IMMUTABLE_CACHE_CONTROL;
 
 /** What is being localized: one target in one language, at one version of its source. */
 export interface LocalizationKey {
@@ -333,7 +334,7 @@ export class SynthesisService {
           provider: provider.name,
           format: provider.format,
           objectPath,
-          sha256: createHash('sha256').update(joined.data).digest('hex'),
+          sha256: sha256Hex(joined.data),
           bytes: joined.data.length,
           durationMs: joined.durationMs,
           ssmlChars: ssml.length,

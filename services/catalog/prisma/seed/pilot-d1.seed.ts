@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { newId } from '@wayfare/contracts';
 import { SEED_EDITOR_USER_ID } from '@wayfare/contracts/testing';
-import { packageRoot, SYSTEM_ORIGIN } from '@wayfare/nest-common';
+import { assertNotProduction, packageRoot, SYSTEM_ORIGIN } from '@wayfare/nest-common';
 import type { AccountContext } from '@wayfare/nest-common';
 import { config } from 'dotenv';
 import { AppModule } from '../../src/app.module';
@@ -30,13 +30,6 @@ export const SEED_EDITOR_CONTEXT: AccountContext = {
   emailVerified: true,
   origin: SYSTEM_ORIGIN,
 };
-
-/** Throws in production — called before anything boots or connects (ADR 0002). */
-export function assertNotProduction(env: Readonly<Record<string, string | undefined>>): void {
-  if (env.NODE_ENV === 'production') {
-    throw new Error('seed:dev refuses to run with NODE_ENV=production (ADR 0002)');
-  }
-}
 
 async function main(): Promise<void> {
   assertNotProduction(process.env);

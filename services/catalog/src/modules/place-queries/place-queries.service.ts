@@ -7,6 +7,7 @@ import {
   datasetVersionFromWire,
   MapPackStatus,
   MAX_NEARBY_RADIUS_M,
+  mediaUrl,
   NEARBY_LIMIT_MAX,
   PlaceStatus,
   zCategoryCode,
@@ -26,7 +27,6 @@ import { z } from 'zod';
 import { Prisma } from '../../../generated/prisma/client';
 import type { Env } from '../../config/env.schema';
 import { objectsOf, packBytes, partsOf } from '../map-packs/domain/map-pack-objects';
-import { mediaUrl } from '../places/domain/media-url';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncService } from '../sync/sync.service';
 import {

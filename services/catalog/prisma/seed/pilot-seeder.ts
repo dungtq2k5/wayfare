@@ -1,12 +1,11 @@
 // The pilot corpus reconciled against the database (ADR 0002, conventions §8.1): additive, never
 // deleting, and writing only through catalog's own services, so hashes, `sync_version`, events and
 // audit rows are the real ones. Reads compare with plain queries; nothing is written that is equal.
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { compareStrings, dayOf } from '@wayfare/contracts';
 import type { OpeningHoursRow } from '@wayfare/contracts';
-import { isGrpcServiceError, readGrpcErrorInfo } from '@wayfare/nest-common';
+import { isGrpcServiceError, readGrpcErrorInfo, sha256Hex } from '@wayfare/nest-common';
 import type { AccountContext } from '@wayfare/nest-common';
 import { RpcException } from '@nestjs/microservices';
 import { isAreaRefusal } from '../../src/modules/areas/areas.service';
@@ -70,8 +69,6 @@ interface StoredPlace {
 
 /** Coordinates equal to within about a centimetre. */
 const SAME_DEGREES = 1e-7;
-
-const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 
 const contentTypeOf = (file: string) => (file.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
 
@@ -166,7 +163,7 @@ export class PilotSeeder {
   private async reconcile(place: PilotPlace, photosDir: string): Promise<SeedRow> {
     const photos = place.photos.map((photo) => {
       const bytes = readFileSync(join(photosDir, photo.file));
-      return { ...photo, bytes, sha256: sha256(bytes) };
+      return { ...photo, bytes, sha256: sha256Hex(bytes) };
     });
     const stored = await this.stored(place.id);
 

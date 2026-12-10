@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { UploadPurpose } from '@wayfare/contracts';
-import { packageRoot } from '@wayfare/nest-common';
+import { assertNotProduction, packageRoot } from '@wayfare/nest-common';
 import type { AccountContext } from '@wayfare/nest-common';
 import { config } from 'dotenv';
 import { AppModule } from '../../src/app.module';
@@ -17,7 +17,7 @@ import { PrismaService } from '../../src/modules/prisma/prisma.service';
 import { bumpTourSyncVersion, withSyncWrite } from '../../src/modules/sync/sync.service';
 import { ToursService } from '../../src/modules/tours/tours.service';
 import { UploadsService } from '../../src/modules/uploads/uploads.service';
-import { assertNotProduction, SEED_EDITOR_CONTEXT } from './pilot-d1.seed';
+import { SEED_EDITOR_CONTEXT } from './pilot-d1.seed';
 
 const SEED_DIR = resolve(packageRoot(__dirname), 'prisma/seed');
 

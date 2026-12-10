@@ -32,6 +32,7 @@ import {
   requireAccountContext,
   rpcError,
   SYSTEM_ORIGIN,
+  validationIssue,
 } from '@wayfare/nest-common';
 import type { AccountContext, RequestContext } from '@wayfare/nest-common';
 import { z } from 'zod';
@@ -120,9 +121,6 @@ const listFields = z.object({
   includeDeleted: z.boolean(),
 });
 
-const issue = (path: string, code = 'invalid_value') =>
-  rpcError('VALIDATION_FAILED', { issues: [{ path, code }] });
-
 const DELETED = 'DELETED';
 
 /** A tour's columns as a write locks them. */
@@ -179,7 +177,7 @@ export class ToursService {
     }
     if (fields.status !== undefined) {
       const status = tourStatusProto.fromProto(fields.status);
-      if (status === null || !TOUR_STATUSES.includes(status)) throw issue('/status');
+      if (status === null || !TOUR_STATUSES.includes(status)) throw validationIssue('/status');
       conditions.push(Prisma.sql`t.status = ${status}`);
     }
     if (fields.areaId !== undefined) {
@@ -603,7 +601,7 @@ export class ToursService {
   ): Promise<{ lat: number; lng: number }[]> {
     const seen = new Set<string>();
     for (const [index, id] of placeIds.entries()) {
-      if (seen.has(id)) throw issue(`/placeIds/${index}`, 'duplicate');
+      if (seen.has(id)) throw validationIssue(`/placeIds/${index}`, 'duplicate');
       seen.add(id);
     }
     if (placeIds.length === 0) return [];
@@ -616,10 +614,10 @@ export class ToursService {
     const byId = new Map(rows.map((row) => [row.id, row]));
     return placeIds.map((id, index) => {
       const place = byId.get(id);
-      if (place === undefined) throw issue(`/placeIds/${index}`, 'not_found');
+      if (place === undefined) throw validationIssue(`/placeIds/${index}`, 'not_found');
       if (!kept.has(id)) {
-        if (place.deleted) throw issue(`/placeIds/${index}`, 'not_found');
-        if (place.areaId !== areaId) throw issue(`/placeIds/${index}`, 'outside_area');
+        if (place.deleted) throw validationIssue(`/placeIds/${index}`, 'not_found');
+        if (place.areaId !== areaId) throw validationIssue(`/placeIds/${index}`, 'outside_area');
       }
       return { lat: place.lat, lng: place.lng };
     });
