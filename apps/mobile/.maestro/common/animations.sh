@@ -20,8 +20,15 @@ maestro() {
   adb shell am force-stop dev.mobile.maestro > /dev/null 2>&1 || true
   adb shell am force-stop dev.mobile.maestro.test > /dev/null 2>&1 || true
   sleep 2
+  # Maestro picks its own device and ignores ANDROID_SERIAL: it is told the one adb uses, and with
+  # several connected and none named it doesn't start, so a flow never reaches the wrong device.
+  local device=${ANDROID_SERIAL:-}
+  if [ -z "$device" ] && [ "$(adb devices | grep -c 'device$')" -gt 1 ]; then
+    echo "maestro: several devices connected and ANDROID_SERIAL not set" >&2
+    return 1
+  fi
   local status=0
-  timeout -k 30 "${MAESTRO_TIMEOUT:-900}" maestro "$@" || status=$?
+  timeout -k 30 "${MAESTRO_TIMEOUT:-900}" maestro ${device:+--device "$device"} "$@" || status=$?
   [ "$status" -eq 124 ] && echo "maestro: timed out after ${MAESTRO_TIMEOUT:-900}s: $*" >&2
   return "$status"
 }

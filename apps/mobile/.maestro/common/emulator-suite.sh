@@ -14,6 +14,10 @@
 set -u
 export ANDROID_SERIAL=${SERIAL:-emulator-5554}
 case "$ANDROID_SERIAL" in emulator-*) ;; *) echo "not an emulator serial: $ANDROID_SERIAL" >&2; exit 1 ;; esac
+# Any other device connected (the owner's phone on wireless adb) gets nothing: every adb call and
+# flow here names the emulator. Said aloud so it is seen.
+adb devices | awk 'NR > 1 && $2 == "device" { print $1 }' | grep -v '^emulator-' |
+  while read -r other; do echo "warning: $other is connected too; this run uses only $ANDROID_SERIAL" >&2; done
 cd "$(dirname "$0")/.."
 OUT=${1:-$(mktemp -d)}
 mkdir -p "$OUT"
