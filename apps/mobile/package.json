@@ -19,6 +19,7 @@
     "notification-artwork": "node scripts/build-notification-artwork.mjs"
   },
   "dependencies": {
+    "@formatjs/intl-locale": "5.3.11",
     "@formatjs/intl-pluralrules": "^6.3.15",
     "@maplibre/maplibre-react-native": "11.4.0",
     "@tanstack/query-async-storage-persister": "^5.104.1",
