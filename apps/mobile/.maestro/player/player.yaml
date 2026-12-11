@@ -31,8 +31,7 @@ appId: app.wayfare
 - assertVisible: 'Close'
 # Maestro's tap on the bar's own text lands on the list row behind it on this phone; a point on
 # the bar itself opens the player, as a finger does.
-- tapOn:
-    point: '50%,89%'
+- tapOn: 'Open the player.*'
 - assertVisible: 'Paused'
 - tapOn: 'Read transcript'
 - assertVisible: 'Transcript'

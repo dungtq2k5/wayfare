@@ -107,8 +107,7 @@ appId: app.wayfare
     visible: '.*日本語に切り替えました'
     timeout: 10000
 - tapOn: '戻る'
-- tapOn:
-    point: '50%,89%'
+- tapOn: 'プレーヤーを開く.*'
 # Diagnostics offers the seed's first two Places: Chợ Bến Thành plays, Phố đi bộ Nguyễn Huệ waits.
 - assertVisible: '\[en\] Chợ Bến Thành'
 - assertVisible: '次に再生 · .*'

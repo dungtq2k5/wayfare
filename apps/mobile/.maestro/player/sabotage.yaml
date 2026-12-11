@@ -29,8 +29,10 @@ appId: app.wayfare
 - tapOn:
     text: 'Back'
     waitToSettleTimeoutMs: 1000
+# Centred: at the list's bottom edge the row sits under the mini player, which takes the tap.
 - scrollUntilVisible:
     element: '.*Chợ Bến Thành.*'
+    centerElement: true
 - tapOn:
     text: '.*Chợ Bến Thành.*'
     waitToSettleTimeoutMs: 1000
@@ -78,8 +80,7 @@ appId: app.wayfare
 - tapOn: 'Back'
 
 # The expanded player: the speed pill spammed, replay, the transcript and back, the sheet dragged.
-- tapOn:
-    point: '50%,89%'
+- tapOn: 'Open the player.*'
 - assertVisible: 'Paused'
 - tapOn: 'Playback speed.*'
 - tapOn: 'Playback speed.*'

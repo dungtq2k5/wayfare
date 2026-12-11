@@ -57,8 +57,7 @@ appId: app.wayfare
     retryTapIfNoChange: false
 - tapOn: 'Map'
 - assertVisible: '1 place heard'
-- tapOn:
-    point: '50%,89%'
+- tapOn: 'Open the player.*'
 - assertVisible: 'Paused'
 - assertVisible: 'Started because you.re nearby.*'
 - tapOn: 'Close the player'
