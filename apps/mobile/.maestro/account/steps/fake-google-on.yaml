@@ -10,10 +10,7 @@ appId: app.wayfare
 - runFlow: ../../common/tabs.yaml
 - tapOn: 'Settings'
 # At the largest text Settings is long: Diagnostics is far down.
-- scrollUntilVisible:
-    element: 'Diagnostics'
-    timeout: 60000
-- tapOn: 'Diagnostics'
+- runFlow: ../../common/diagnostics.yaml
 - scrollUntilVisible:
     element:
       id: 'diagnostics-fake-google'

@@ -8,6 +8,10 @@
 #   adb shell pm grant app.wayfare android.permission.ACCESS_COARSE_LOCATION
 #   adb shell pm grant app.wayfare android.permission.ACCESS_BACKGROUND_LOCATION
 #   adb shell pm grant app.wayfare android.permission.POST_NOTIFICATIONS
+# On the phone, location goes on only around this flow, and back to its own setting after: the
+# system.sh scripts restore what they find, so one started with it on leaves it on. Explore lists
+# by the phone's real position, so a phone outside District 1 needs Lockito holding a District 1
+# position (pilot-walk-d1.gpx, paused at its start) or the Heard step finds no rows.
 # The build carries Diagnostics and a 20 s Undo window (`EXPO_PUBLIC_WALK_UNDO_MS=20000`: two steps
 # of the flow take longer than the product's 6 s). Needs the local stack, the seeded District 1
 # Places and an app that has finished `first-run/first-run.yaml`. English phone.
@@ -42,9 +46,7 @@ appId: app.wayfare
 - assertVisible: 'No places yet'
 # The simulation feeds the same store the location task writes to.
 - tapOn: 'Settings'
-- scrollUntilVisible:
-    element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+- runFlow: ../common/diagnostics.yaml
 - scrollUntilVisible:
     element: 'Simulate walk'
 - tapOn: 'Simulate walk'
@@ -63,9 +65,7 @@ appId: app.wayfare
 - tapOn: 'Close the player'
 - tapOn: 'Close'
 - tapOn: 'Settings'
-- scrollUntilVisible:
-    element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+- runFlow: ../common/diagnostics.yaml
 - scrollUntilVisible:
     element: 'Next place'
 - tapOn: 'Next place'

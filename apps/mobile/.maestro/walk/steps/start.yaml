@@ -25,9 +25,7 @@ appId: app.wayfare
     visible: 'Walking · 0 min'
     timeout: 20000
 - tapOn: 'Settings'
-- scrollUntilVisible:
-    element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+- runFlow: ../../common/diagnostics.yaml
 - scrollUntilVisible:
     element: 'Simulate walk'
 - tapOn: 'Simulate walk'

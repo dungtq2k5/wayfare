@@ -83,9 +83,7 @@ appId: app.wayfare
 # Edge 5: a story playing and one in Up next; the switch lets the story finish in English and
 # rebuilds Up next from the Japanese record.
 - tapOn: 'Settings'
-- scrollUntilVisible:
-    element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+- runFlow: ../common/diagnostics.yaml
 - tapOn: 'Offer two places to the player'
 - tapOn: 'Back'
 - extendedWaitUntil:

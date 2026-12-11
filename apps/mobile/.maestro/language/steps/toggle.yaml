@@ -3,9 +3,7 @@
 appId: app.wayfare
 ---
 - tapOn: 'Settings'
-- scrollUntilVisible:
-    element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+- runFlow: ../../common/diagnostics.yaml
 - scrollUntilVisible:
     element: '${LABEL}: .*'
 - tapOn: '${LABEL}: .*'

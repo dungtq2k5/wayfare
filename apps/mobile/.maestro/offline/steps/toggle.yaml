@@ -5,9 +5,7 @@ appId: app.wayfare
 ---
 - runFlow: ../../common/tabs.yaml
 - tapOn: 'Settings'
-- scrollUntilVisible:
-    element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+- runFlow: ../../common/diagnostics.yaml
 - scrollUntilVisible:
     element: '${LABEL}: .*'
 - runFlow:
