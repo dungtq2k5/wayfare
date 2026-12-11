@@ -168,7 +168,15 @@ export default function AccountScreen() {
           <View className={large ? 'gap-3' : 'flex-row items-center gap-4'}>
             <Initial user={user} size={64} />
             <View className="flex-1 gap-1">
-              <Text className="text-title text-foreground">{heading.title}</Text>
+              {/* The label is the whole title: an address cut in the middle is still read in full. */}
+              <Text
+                className="text-title text-foreground"
+                numberOfLines={heading.oneLine ? 1 : undefined}
+                ellipsizeMode={heading.oneLine ? 'middle' : undefined}
+                accessibilityLabel={heading.title}
+              >
+                {heading.title}
+              </Text>
               {heading.address !== null && (
                 <Text className="text-label text-muted-foreground">{heading.address}</Text>
               )}

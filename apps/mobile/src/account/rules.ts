@@ -51,8 +51,10 @@ export function accountHeading(user: {
 }): {
   readonly title: string;
   readonly address: string | null;
+  /** An address as the title stays on one line, cut in the middle; a name wraps. */
+  readonly oneLine: boolean;
 } {
   return user.fullName === null
-    ? { title: user.email, address: null }
-    : { title: user.fullName, address: user.email };
+    ? { title: user.email, address: null, oneLine: true }
+    : { title: user.fullName, address: user.email, oneLine: false };
 }

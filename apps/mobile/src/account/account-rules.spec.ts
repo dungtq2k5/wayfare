@@ -179,17 +179,19 @@ describe('the account links’ edges (K8, K9)', () => {
 });
 
 describe('the account screen’s heading (frame E3)', () => {
-  it('a name is the title, with the address under it', () => {
+  it('a name is the title, wrapping, with the address under it', () => {
     expect(accountHeading({ fullName: 'Mai Nguyen', email: 'mai@example.com' })).toEqual({
       title: 'Mai Nguyen',
       address: 'mai@example.com',
+      oneLine: false,
     });
   });
 
-  it('with no name, the address is the title, said once', () => {
+  it('with no name, the address is the title, said once, on one line', () => {
     expect(accountHeading({ fullName: null, email: 'mai@example.com' })).toEqual({
       title: 'mai@example.com',
       address: null,
+      oneLine: true,
     });
   });
 });
