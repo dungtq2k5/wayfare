@@ -54,8 +54,10 @@ overrides:
   systeminformation@<5.33.16: ^5.33.16
   # GHSA-37g9-w4hg-h9qr (unbounded pongs): engine.io-client pins ~8.21; React Native's dev tools
   # take 7.x. The 7.x line is set per parent: a bare ws@7 selector also rewrites isomorphic-ws's
-  # `*` peer to 7.5.14.
+  # `*` peer to 7.5.14. engine.io's own ^8.23.0 is held at 8.23.1 too, a settled release, so the
+  # tree has one 8.x.
   ws@>=8 <8.23.0: 8.23.1
+  engine.io>ws: 8.23.1
   '@react-native/dev-middleware>ws': 7.5.14
   metro>ws: 7.5.14
   react-devtools-core>ws: 7.5.14
