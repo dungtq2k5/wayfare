@@ -8,10 +8,16 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit } from '@nestjs/websockets';
-import { SOCKET_EVENTS, SOCKET_PAYLOADS, SOCKET_ROOMS } from '@wayfare/contracts';
-import type { AccountClaims, ErrorCode } from '@wayfare/contracts';
+import {
+  MAX_USER_AGENT_LENGTH,
+  SOCKET_EVENTS,
+  SOCKET_PAYLOADS,
+  SOCKET_ROOMS,
+} from '@wayfare/contracts';
+import type { AccountClaims, ErrorCode, PermissionCode, WayfareClient } from '@wayfare/contracts';
 import {
   ACCESS_COOKIE,
+  accountContextOf,
   AccountTokenVerifier,
   cookieFromHeader,
   WayfareGateway,
@@ -27,7 +33,7 @@ import { NarrationServiceGrpcClient } from '../narration-client/narration-servic
 export const SOCKET_REVALIDATE_INTERVAL = Symbol('SOCKET_REVALIDATE_INTERVAL');
 
 /** The permission that opens the monitor's rooms. */
-const MONITOR_PERMISSION = 'narration.job.read';
+const MONITOR_PERMISSION: PermissionCode = 'narration.job.read';
 
 /** A connected, authenticated socket. */
 interface Connection {
@@ -158,7 +164,8 @@ export class EventsGateway
     if (origin === undefined || !this.corsOrigins.includes(origin))
       throw new WsError('PERMISSION_DENIED');
     const auth = socket.handshake.auth as { client?: unknown } | undefined;
-    if (auth?.client !== 'console') throw new WsError('CLIENT_HEADER_REQUIRED');
+    if (auth?.client !== ('console' satisfies WayfareClient))
+      throw new WsError('CLIENT_HEADER_REQUIRED');
     const token = cookieFromHeader(socket.handshake.headers.cookie, ACCESS_COOKIE);
     const verified = token === null || token === '' ? null : this.verifier.verify(token);
     if (verified?.type !== 'account') throw new WsError('UNAUTHENTICATED');
@@ -176,18 +183,9 @@ export class EventsGateway
 
   private contextOf(connection: Connection): AccountContext {
     const { claims, socket } = connection;
-    return {
-      kind: 'account',
-      userId: claims.sub,
-      sessionId: claims.sid,
-      deviceId: claims.did ?? null,
-      permissions: claims.perms,
-      ownerVerified: claims.ov,
-      emailVerified: claims.ev,
-      origin: {
-        ip: socket.handshake.address || null,
-        userAgent: socket.handshake.headers['user-agent']?.slice(0, 512) ?? null,
-      },
-    };
+    return accountContextOf(claims, {
+      ip: socket.handshake.address || null,
+      userAgent: socket.handshake.headers['user-agent']?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
+    });
   }
 }

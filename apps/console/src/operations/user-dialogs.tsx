@@ -1,5 +1,8 @@
 'use client';
 
+import { historyKey } from '../content/history-key';
+import { isRole } from './role-codes';
+import { SystemRole, AuditResourceType } from '@wayfare/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   adminUsersCreate,
@@ -9,7 +12,8 @@ import {
   adminUsersRevokeSessions,
   adminUsersSetRoles,
   adminUsersUnlock,
-  ApiError,
+  detailsOf,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import type { RoleResponseDto } from '@wayfare/api-client';
 import {
@@ -33,17 +37,16 @@ import { useMe } from '../shell/me';
 import { mayGive } from './level';
 import { useRoleName, useRoles } from './users';
 
-/** The code of the role no console may give (api §1.6). */
-const SUPER_ADMIN = 'SUPER_ADMIN';
-/** Roles a new staff account is never created with (U3). */
-const NOT_STAFF = new Set([SUPER_ADMIN, 'USER', 'VENUE_OWNER']);
+/** Roles a new staff account is never created with (U3); no console may give the first (api §1.6). */
+const NOT_STAFF: ReadonlySet<string> = new Set([
+  SystemRole.SUPER_ADMIN,
+  SystemRole.USER,
+  SystemRole.VENUE_OWNER,
+]);
 const LABELS = (t: ReturnType<typeof useConsole>['t']) => ({
   cancel: t('action.cancel'),
   close: t('action.close'),
 });
-const details = (error: unknown) =>
-  (error instanceof ApiError ? error.details : undefined) as Record<string, unknown> | undefined;
-const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : null);
 
 /** What a change to a user refreshes: the list, the page and its history. */
 function useUserRefresh() {
@@ -51,7 +54,7 @@ function useUserRefresh() {
   return (id: string) => {
     void queries.invalidateQueries({ queryKey: ['users'] });
     void queries.invalidateQueries({ queryKey: ['user', id] });
-    void queries.invalidateQueries({ queryKey: ['history', 'USER', id] });
+    void queries.invalidateQueries({ queryKey: historyKey(AuditResourceType.USER, id) });
   };
 }
 
@@ -85,7 +88,7 @@ function RoleChoice({
           {roleName(role)}
           <span className="text-muted-foreground">
             {' · '}
-            {role.code === SUPER_ADMIN
+            {isRole(role.code, SystemRole.SUPER_ADMIN)
               ? t('rolesDialog.every')
               : t('rolesDialog.count', { count: role.permissionCodes.length })}
           </span>
@@ -139,9 +142,10 @@ export function StaffAccountDialog({ onOpenChange }: { onOpenChange: (open: bool
       },
       (error: unknown) => {
         setBusy(false);
-        if (codeOf(error) === 'EMAIL_TAKEN') setErrors({ email: t('staff.emailTaken') });
-        else if (codeOf(error) === 'SUPER_ADMIN_NOT_ASSIGNABLE') setAlert(t('staff.notAssignable'));
-        else if (codeOf(error) === 'NOT_A_STAFF_ROLE') setAlert(t('staff.notStaffRole'));
+        if (hasErrorCode(error, 'EMAIL_TAKEN')) setErrors({ email: t('staff.emailTaken') });
+        else if (hasErrorCode(error, 'SUPER_ADMIN_NOT_ASSIGNABLE'))
+          setAlert(t('staff.notAssignable'));
+        else if (hasErrorCode(error, 'NOT_A_STAFF_ROLE')) setAlert(t('staff.notStaffRole'));
         else setAlert(errorText(error, translator));
       },
     );
@@ -265,12 +269,12 @@ export function RolesDialog({
       },
       (error: unknown) => {
         setBusy(false);
-        if (codeOf(error) === 'NOT_A_STAFF_ROLE') {
+        if (hasErrorCode(error, 'NOT_A_STAFF_ROLE')) {
           setAlert(t('staff.notStaffRole'));
           return;
         }
-        if (codeOf(error) === 'PERMISSION_DENIED') {
-          const required = (details(error)?.required as string[] | undefined) ?? [];
+        if (hasErrorCode(error, 'PERMISSION_DENIED')) {
+          const required: readonly string[] = detailsOf(error, 'PERMISSION_DENIED')?.required ?? [];
           const role = (roles.data ?? []).find(
             (row) =>
               chosen.has(row.id) && row.permissionCodes.some((code) => required.includes(code)),
@@ -283,7 +287,7 @@ export function RolesDialog({
               {t('rolesDialog.deniedBody', { codes: required.join(', ') })}
             </>,
           );
-        } else if (codeOf(error) === 'LAST_SUPER_ADMIN') {
+        } else if (hasErrorCode(error, 'LAST_SUPER_ADMIN')) {
           setAlert(
             <>
               <strong className="block">{t('rolesDialog.lastTitle', { name: user.name })}</strong>
@@ -307,7 +311,7 @@ export function RolesDialog({
           <legend className="sr-only">{t('staff.roles')}</legend>
           {(roles.data ?? []).map((role) => {
             const held = user.roleIds.includes(role.id);
-            const superAdmin = role.code === SUPER_ADMIN;
+            const superAdmin = isRole(role.code, SystemRole.SUPER_ADMIN);
             // Super admin can only be taken off here; a role beyond the viewer only kept as it is.
             const beyond = !superAdmin && !mayGive(permissions, role);
             const disabled = superAdmin ? !held : beyond;
@@ -387,12 +391,12 @@ export function LockDialog({
       },
       (error: unknown) => {
         setBusy(false);
-        const paths = ((details(error)?.issues as { path?: string }[] | undefined) ?? []).map(
+        const paths = (detailsOf(error, 'VALIDATION_FAILED')?.issues ?? []).map(
           (issue) => issue.path,
         );
-        if (codeOf(error) === 'VALIDATION_FAILED' && paths.includes('/lockedUntil'))
+        if (hasErrorCode(error, 'VALIDATION_FAILED') && paths.includes('/lockedUntil'))
           setUntilError(t('lock.untilFar'));
-        else if (codeOf(error) === 'SELF_ACTION_FORBIDDEN') setAlert(t('lock.self'));
+        else if (hasErrorCode(error, 'SELF_ACTION_FORBIDDEN')) setAlert(t('lock.self'));
         else setAlert(errorText(error, translator));
       },
     );
@@ -474,11 +478,11 @@ export function DeactivateUserDialog({
       },
       (error: unknown) => {
         setBusy(false);
-        if (codeOf(error) === 'OWNER_HAS_LIVE_VOUCHERS') {
-          const counts = details(error);
+        if (hasErrorCode(error, 'OWNER_HAS_LIVE_VOUCHERS')) {
+          const counts = detailsOf(error, 'OWNER_HAS_LIVE_VOUCHERS');
           setVouchers({
-            issued: Number(counts?.issuedVoucherCount ?? 0),
-            checkouts: Number(counts?.openCheckoutCount ?? 0),
+            issued: counts?.issuedVoucherCount ?? 0,
+            checkouts: counts?.openCheckoutCount ?? 0,
           });
         } else setAlert(errorText(error, translator));
       },

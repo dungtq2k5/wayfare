@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { Injectable } from '@nestjs/common';
 import { geohashBounds, geohashCentre, PlaceStatus, utcHoursOfBand } from '@wayfare/contracts';
 import { analyticsGrpc, placeStatusProto } from '@wayfare/contracts/grpc';
@@ -11,9 +12,9 @@ import type {
   AdminRuntimeResponseDto,
   AdminTopPlacesResponseDto,
 } from './dto/admin-analytics-response.dto';
+import type { TopMetric, zAnalyticsRange } from '@wayfare/contracts';
 
 /** What the top Places rank by, as the route names it. */
-type TopMetric = 'completed' | 'started' | 'listenMs';
 
 /** The route's metric as the RPC's. */
 const TOP_METRIC_PROTO: Readonly<Record<TopMetric, analyticsGrpc.TopPlacesMetric>> = {
@@ -76,10 +77,8 @@ const centresOf = (cells: readonly string[]) => cells.map((cell) => geohashCentr
 const LABELLED_SQUARES = 10;
 const LABEL_RADIUS_M = 300;
 
-interface Range {
-  readonly from: string;
-  readonly to: string;
-}
+/** A validated analytics range. */
+type Range = z.output<typeof zAnalyticsRange>;
 
 /**
  * `/admin/analytics` (api-endpoints-plan §7): analytics' rollups, with what catalog knows — QR
@@ -267,9 +266,9 @@ export class AdminAnalyticsService {
   /** One Area's finished hours, or — with `current` — this hour so far for every live Area. */
   async runtime(
     context: AccountContext,
-    query: { areaId?: string; hours: number; current: 'true' | 'false' },
+    query: { areaId?: string; hours: number; current: boolean },
   ): Promise<AdminRuntimeResponseDto> {
-    if (query.current === 'true') {
+    if (query.current) {
       const { areas } = await this.catalog.placeQueries.call('listAreas', {}, context);
       const now = await this.analytics.reads.call(
         'getCurrentActivity',

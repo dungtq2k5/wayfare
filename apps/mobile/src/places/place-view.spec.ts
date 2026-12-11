@@ -1,13 +1,7 @@
 import type { PlaceDetailResponseDto } from '@wayfare/api-client';
 import type { PlaceSyncRecordStored } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
-import {
-  formatDuration,
-  formatPrice,
-  playerPlaceOf,
-  viewFromDetail,
-  viewFromRecord,
-} from './place-view';
+import { playerPlaceOf, viewFromDetail, viewFromRecord } from './place-view';
 
 const record = {
   id: 'p1',
@@ -113,18 +107,6 @@ describe('viewFromDetail', () => {
     const view = viewFromDetail(dto);
     expect(view.menu?.items[0]).toMatchObject({ name: 'Phở', otherLanguage: true });
     expect(view).toMatchObject({ source: 'online', phone: '0900', audioDurationMs: null });
-  });
-});
-
-describe('formatting', () => {
-  it('writes a narration length as m:ss', () => {
-    expect(formatDuration(220_000)).toBe('3:40');
-    expect(formatDuration(65_400)).toBe('1:05');
-  });
-
-  it('writes a price in the menu’s own currency', () => {
-    expect(formatPrice(50_000, 'VND')).toBe('50.000 ₫');
-    expect(formatPrice(1250, 'USD')).toBe('$12.50');
   });
 });
 

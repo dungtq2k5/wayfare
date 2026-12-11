@@ -1,14 +1,9 @@
-import { NotificationType } from '@wayfare/contracts';
+import { fromWire, NotificationType } from '@wayfare/contracts';
+import type { NotificationResponseDto } from '@wayfare/api-client';
 import type { Translator } from '../i18n/messages';
 
 /** A notification as the feed and the socket carry it: ids and short values only (rdm-spec I-10). */
-export interface FeedNotification {
-  readonly id: string;
-  readonly type: string;
-  readonly data: Readonly<Record<string, unknown>>;
-  readonly readAt: string | null;
-  readonly createdAt: string;
-}
+export type FeedNotification = NotificationResponseDto;
 
 /** What the text needs that the notification does not carry: the reader's own Place names. */
 export interface NotificationContext {
@@ -22,7 +17,7 @@ const text = (value: unknown): string | undefined =>
  * A plan's name from its code (`GROWTH` → "Growth"). ponytail: the code title-cased; read billing's
  * plan catalogue when a plan's name stops being its code.
  */
-const planName = (code: string): string =>
+export const planName = (code: string): string =>
   code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
 
 /**
@@ -41,7 +36,7 @@ export function notificationText(
   const plan = text(notification.data.planCode);
   // A lost boost says why the Venue left: closed by its owner, or off the map otherwise.
   const variant =
-    notification.type === (NotificationType.BOOST_ENDED as string) &&
+    fromWire(NotificationType, notification.type) === NotificationType.BOOST_ENDED &&
     notification.data.placeInactiveReason === 'OWNER'
       ? '.closed'
       : '';
@@ -54,7 +49,7 @@ export function notificationText(
 /** Where a click on a notification goes (handoff §6.4), from its type and data. */
 export function notificationTarget(notification: Pick<FeedNotification, 'type' | 'data'>): string {
   const placeId = text(notification.data.placeId);
-  switch (notification.type as NotificationType) {
+  switch (fromWire(NotificationType, notification.type)) {
     case NotificationType.OWNER_REGISTRATION_APPROVED:
     case NotificationType.OWNER_REGISTRATION_REJECTED:
       return '/owner/registration';

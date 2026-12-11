@@ -1,5 +1,5 @@
 import type { AdminPlan, ApplyResult, Entitlements, PriceLookup } from '@wayfare/contracts';
-import { CurrencyCode } from '@wayfare/contracts';
+import { CurrencyCode, parseEnum } from '@wayfare/contracts';
 import {
   analyticsLevelProto,
   billingIntervalProto,
@@ -59,7 +59,7 @@ export function toPriceLookup(lookup: billingGrpc.LookupPriceResponse): PriceLoo
   if (interval === null) throw new Error('billing sent an unknown billing interval');
   return {
     // Only a USD price passes the look-up (rdm-spec B-2).
-    amount: { amountMinor: lookup.amountMinor, currency: CurrencyCode.USD },
+    amount: { amountMinor: lookup.amountMinor, currency: parseEnum(CurrencyCode, lookup.currency) },
     interval,
     productId: lookup.productId,
     replaces: lookup.replaces === undefined ? null : toPlanPrice(lookup.replaces),

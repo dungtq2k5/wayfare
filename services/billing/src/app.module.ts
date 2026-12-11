@@ -10,7 +10,11 @@ import {
   JobsModule as SchedulerModule,
   NatsClient,
   OpsModule,
+  outboxPruneJob,
   packageRoot,
+  processedEventsPruneJob,
+  RedisLifecycle,
+  RedisModule,
 } from '@wayfare/nest-common';
 import { envSchema } from './config/env.schema';
 import type { BillingConfig } from './config/env.schema';
@@ -32,11 +36,10 @@ import { PlaceStatusModule } from './modules/place-status/place-status.module';
 import { PlansModule } from './modules/plans/plans.module';
 import { PrismaModule } from './modules/prisma/prisma.module';
 import { PrismaService } from './modules/prisma/prisma.service';
-import { RedisLifecycle, RedisModule } from './modules/redis/redis.module';
 import { BillingAccountsReconcileJob } from './modules/scheduled/billing-accounts-reconcile.job';
 import { BillingEventsPruneJob } from './modules/scheduled/billing-events-prune.job';
 import { BillingWebhooksRecoverJob } from './modules/scheduled/billing-webhooks-recover.job';
-import { ScheduledModule } from './modules/scheduled/scheduled.module';
+import { SCHEDULED_JOBS, ScheduledModule } from './modules/scheduled/scheduled.module';
 import { SellerModule } from './modules/seller/seller.module';
 import { UserErasedConsumer } from './modules/user-erased/user-erased.consumer';
 import { UserErasedModule } from './modules/user-erased/user-erased.module';
@@ -69,7 +72,8 @@ export class AppModule {
         createLoggerModuleAsync(),
         PrismaModule,
         OutboxModule,
-        RedisModule,
+        // Redis: the invoice cache (api-endpoints-plan §5.1).
+        RedisModule.forService('billing'),
         PaymentsModule,
         CatalogModule,
         IdentityModule,
@@ -107,7 +111,14 @@ export class AppModule {
             service: SERVICE_NAME,
             redisUrl: config.get('REDIS_URL', { infer: true }),
             db: prisma,
-            jobs: [recover, prune, reconcile],
+            jobs: [
+              recover,
+              prune,
+              reconcile,
+              outboxPruneJob(prisma),
+              processedEventsPruneJob(prisma),
+            ],
+            expected: SCHEDULED_JOBS,
             enabled: jobs,
           }),
         }),

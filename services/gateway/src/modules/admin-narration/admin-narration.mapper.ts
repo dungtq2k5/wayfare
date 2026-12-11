@@ -1,5 +1,4 @@
 import type {
-  ProtoEnumBridge,
   ProviderHealth,
   SynthesisJobDetail,
   SynthesisJobSummary,
@@ -13,22 +12,14 @@ import {
   synthesisTaskStatusProto,
   synthesisTriggerProto,
 } from '@wayfare/contracts/grpc';
-import { servedLanguage } from '@wayfare/contracts';
+import { instantOrNull, servedLanguage } from '@wayfare/contracts';
 import type { narrationGrpc } from '@wayfare/contracts/grpc';
-import { fromOptionalProtoTimestamp, fromProtoTimestamp } from '@wayfare/nest-common';
+import {
+  fromOptionalProtoTimestamp,
+  fromProtoTimestamp,
+  responseProtoEnum,
+} from '@wayfare/nest-common';
 import type { ListJobsQueryDto } from './dto/admin-narration.dto';
-
-function known<D extends string>(
-  bridge: ProtoEnumBridge<D, number>,
-  value: number | undefined,
-  field: string,
-): D {
-  const member = bridge.fromProto(value);
-  if (member === null) throw new Error(`narration sent an unknown ${field}: ${String(value)}`);
-  return member;
-}
-
-const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 
 /** A job as the monitor shows it. */
 export function toSynthesisJobSummary(
@@ -37,14 +28,19 @@ export function toSynthesisJobSummary(
   if (job === undefined || job === null) throw new Error('narration answered without a job');
   return {
     id: job.id,
-    targetType: known(localizationTargetTypeProto, job.targetType, 'targetType'),
+    targetType: responseProtoEnum(
+      localizationTargetTypeProto,
+      job.targetType,
+      'narration',
+      'targetType',
+    ),
     targetId: job.targetId ?? null,
-    trigger: known(synthesisTriggerProto, job.trigger, 'trigger'),
+    trigger: responseProtoEnum(synthesisTriggerProto, job.trigger, 'narration', 'trigger'),
     sourceContentHash: job.sourceContentHash,
     requestedLangs: job.requestedLangs,
     includeAudio: job.includeAudio,
     priority: job.priority,
-    status: known(synthesisJobStatusProto, job.status, 'status'),
+    status: responseProtoEnum(synthesisJobStatusProto, job.status, 'narration', 'status'),
     totalTasks: job.totalTasks,
     completedTasks: job.completedTasks,
     failedTasks: job.failedTasks,
@@ -52,8 +48,8 @@ export function toSynthesisJobSummary(
     requestedByDeviceId: job.requestedByDeviceId ?? null,
     errorSummary: job.errorSummary ?? null,
     createdAt: fromProtoTimestamp(job.createdAt, 'createdAt').toISOString(),
-    startedAt: iso(fromOptionalProtoTimestamp(job.startedAt, 'startedAt')),
-    finishedAt: iso(fromOptionalProtoTimestamp(job.finishedAt, 'finishedAt')),
+    startedAt: instantOrNull(fromOptionalProtoTimestamp(job.startedAt, 'startedAt')),
+    finishedAt: instantOrNull(fromOptionalProtoTimestamp(job.finishedAt, 'finishedAt')),
   };
 }
 
@@ -64,8 +60,8 @@ export function toSynthesisJobDetail(response: narrationGrpc.GetJobResponse): Sy
     tasks: response.tasks.map((task) => ({
       id: task.id,
       lang: servedLanguage(task.lang, `synthesis task ${task.id}`),
-      stage: known(synthesisStageProto, task.stage, 'stage'),
-      status: known(synthesisTaskStatusProto, task.status, 'task status'),
+      stage: responseProtoEnum(synthesisStageProto, task.stage, 'narration', 'stage'),
+      status: responseProtoEnum(synthesisTaskStatusProto, task.status, 'narration', 'task status'),
       attempts: task.attempts,
       translationProvider: task.translationProvider ?? null,
       speechProvider: task.speechProvider ?? null,
@@ -76,14 +72,19 @@ export function toSynthesisJobDetail(response: narrationGrpc.GetJobResponse): Sy
       failureReason:
         task.failureReason === undefined
           ? null
-          : known(synthesisFailureReasonProto, task.failureReason, 'failure reason'),
+          : responseProtoEnum(
+              synthesisFailureReasonProto,
+              task.failureReason,
+              'narration',
+              'failure reason',
+            ),
       providerWaits: task.providerWaits,
-      nextAttemptAt: iso(fromOptionalProtoTimestamp(task.nextAttemptAt, 'nextAttemptAt')),
-      providerDownSince: iso(
+      nextAttemptAt: instantOrNull(fromOptionalProtoTimestamp(task.nextAttemptAt, 'nextAttemptAt')),
+      providerDownSince: instantOrNull(
         fromOptionalProtoTimestamp(task.providerDownSince, 'providerDownSince'),
       ),
-      startedAt: iso(fromOptionalProtoTimestamp(task.startedAt, 'startedAt')),
-      finishedAt: iso(fromOptionalProtoTimestamp(task.finishedAt, 'finishedAt')),
+      startedAt: instantOrNull(fromOptionalProtoTimestamp(task.startedAt, 'startedAt')),
+      finishedAt: instantOrNull(fromOptionalProtoTimestamp(task.finishedAt, 'finishedAt')),
     })),
   };
 }
@@ -98,8 +99,8 @@ export function toProviderHealth(provider: narrationGrpc.ProviderHealth): Provid
     consecutiveFailures: provider.consecutiveFailures,
     errorRate: provider.errorRate,
     recentCalls: provider.recentCalls,
-    coolingUntil: iso(fromOptionalProtoTimestamp(provider.coolingUntil, 'coolingUntil')),
-    downSince: iso(fromOptionalProtoTimestamp(provider.downSince, 'downSince')),
+    coolingUntil: instantOrNull(fromOptionalProtoTimestamp(provider.coolingUntil, 'coolingUntil')),
+    downSince: instantOrNull(fromOptionalProtoTimestamp(provider.downSince, 'downSince')),
     scope: 'process',
   };
 }

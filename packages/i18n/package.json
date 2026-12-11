@@ -2,6 +2,7 @@
   "name": "@wayfare/i18n",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "Message bundles and renderers: the server's email templates now, the apps' UI namespaces later (conventions §11.1).",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -9,6 +10,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
     },
     "./generated/*": {
       "types": "./dist/generated/*.d.ts",
@@ -29,6 +34,7 @@
   },
   "dependencies": {
     "@wayfare/contracts": "workspace:*",
+    "intl-messageformat": "12.1.4",
     "zod": "^4.6.6"
   },
   "devDependencies": {

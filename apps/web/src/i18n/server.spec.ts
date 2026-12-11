@@ -1,3 +1,4 @@
+import type * as Client from '@wayfare/api-client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -12,12 +13,21 @@ vi.mock('next/headers', () => ({
   headers: () => Promise.resolve({ get: () => request.accept }),
 }));
 vi.mock('../env', () => ({ GATEWAY_INTERNAL_URL: 'http://gateway', SERVER_CACHE_SECONDS: 60 }));
+// The generated operation's shape (`packages/api-client/src/generated/i18n/i18n.ts`).
+vi.mock('@wayfare/api-client', async (original) => {
+  const client = await original<typeof Client>();
+  return {
+    ...client,
+    i18nBundle: (namespace: string, locale: string, _params: unknown, options: RequestInit) =>
+      client.apiFetch(`/i18n/bundles/${namespace}/${locale}`, { ...options, method: 'GET' }),
+  };
+});
 
 const { messagesFor, requestLanguage, serverTranslator } = await import('./server');
 const { BUNDLED, ENGLISH } = await import('./messages');
 
 const answer = (messages: Record<string, string>, ok = true) =>
-  Promise.resolve({ ok, json: () => Promise.resolve({ data: { messages } }) } as Response);
+  Promise.resolve(Response.json({ data: { messages } }, { status: ok ? 200 : 503 }));
 
 describe('the page’s language and strings on the server (K7)', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -38,17 +48,17 @@ describe('the page’s language and strings on the server (K7)', () => {
   });
 
   it('reads another language from the pipeline, its missing keys in English', async () => {
-    const fetch = vi.fn((url: string) =>
-      url.endsWith('/web/ja')
+    const fetch = vi.fn((url: string, _init?: RequestInit) =>
+      url.endsWith('/web/fr')
         ? answer({ 'fav.undo': '元に戻す' })
         : answer({ 'category.CAFE': 'カフェ', 'player.play': 'not shared' }),
     );
     vi.stubGlobal('fetch', fetch);
-    const messages = await messagesFor('ja');
-    expect(fetch).toHaveBeenCalledWith('http://gateway/api/v1/i18n/bundles/web/ja', {
-      headers: { 'x-wayfare-client': 'web' },
-      next: { revalidate: 60 },
-    });
+    const messages = await messagesFor('fr');
+    const [url, init] = fetch.mock.calls.find(([called]) => called.endsWith('/web/fr'))!;
+    expect(url).toBe('http://gateway/api/v1/i18n/bundles/web/fr');
+    expect(init).toMatchObject({ next: { revalidate: 60 } });
+    expect(new Headers(init?.headers).get('x-wayfare-client')).toBe('web');
     expect(messages['fav.undo']).toBe('元に戻す');
     expect(messages['category.CAFE']).toBe('カフェ');
     expect(messages['player.play']).toBe(ENGLISH['player.play']);
@@ -61,7 +71,7 @@ describe('the page’s language and strings on the server (K7)', () => {
         url.includes('/web/') ? answer({}, false) : Promise.reject(new Error('down')),
       ),
     );
-    expect(await messagesFor('ko')).toEqual(ENGLISH);
+    expect(await messagesFor('th')).toEqual(ENGLISH);
   });
 
   it('gives a server component the translator of the request’s language', async () => {

@@ -4,7 +4,7 @@ import { Platform } from '@wayfare/contracts';
 import { platformProto } from '@wayfare/contracts/grpc';
 import { describe, expect, it, vi } from 'vitest';
 import type { RpcErrorObject } from '../errors/rpc-error';
-import { requireProtoEnum } from './proto-enum';
+import { requireProtoEnum, responseProtoEnum } from './proto-enum';
 
 function rejection(value: number | null | undefined, logger: { warn: () => void }) {
   try {
@@ -37,5 +37,31 @@ describe('requireProtoEnum', () => {
     const logger = { warn: vi.fn() };
     expect(rejection(value, logger).code).toBe(status.INVALID_ARGUMENT);
     expect(logger.warn).toHaveBeenCalledOnce();
+  });
+});
+
+describe('responseProtoEnum', () => {
+  it('reads a known member from a peer’s answer', () => {
+    expect(
+      responseProtoEnum(
+        platformProto,
+        platformProto.toProto(Platform.ANDROID),
+        'identity',
+        'platform',
+      ),
+    ).toBe(Platform.ANDROID);
+  });
+
+  it('throws a plain Error naming the peer, the field and the value it couldn’t read', () => {
+    for (const value of [0, 99, undefined]) {
+      let caught: unknown;
+      try {
+        responseProtoEnum(platformProto, value, 'identity', 'platform');
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(Error);
+      expect((caught as Error).message).toBe(`identity sent an unknown platform: ${String(value)}`);
+    }
   });
 });

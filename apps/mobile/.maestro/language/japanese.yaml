@@ -1,0 +1,44 @@
+# Japanese, a launch language whose words are in the app: chosen at the first run, the app opens in
+# Japanese at once, with no "Getting 日本語 ready · English for now"; then, from English, switched to
+# in Settings. Each time the words a tourist meets first are the app's own Japanese (the tabs,
+# Settings, a Place's play button), and none is the fake translator's "[ja] …". The Places' names
+# and stories are content, machine-translated locally, so they may still read "[ja] …".
+#
+# Run by language/system.sh on a cleared app; needs the local stack (`pnpm mobile:reverse`).
+#   maestro test apps/mobile/.maestro/language/japanese.yaml
+appId: app.wayfare
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Choose your language'
+- tapOn: '日本語'
+- tapOn: 'Continue in 日本語|日本語で続ける'
+# The privacy screen is already Japanese: the words came with the app.
+- assertVisible: 'プライバシー'
+- tapOn: '続ける'
+- assertNotVisible: 'Getting 日本語 ready.*'
+- extendedWaitUntil:
+    visible: 'マップ'
+    timeout: 60000
+- assertNotVisible: 'Getting 日本語 ready.*'
+- runFlow: steps/japanese-words.yaml
+# Back to English, then switched to Japanese in Settings: once the switch completes, the same words.
+- runFlow:
+    file: ../common/language-pick.yaml
+    env:
+      NAME: 'English'
+- extendedWaitUntil:
+    visible: 'Switched to English'
+    timeout: 10000
+- tapOn: 'Back'
+- runFlow:
+    file: ../common/language-pick.yaml
+    env:
+      NAME: '日本語'
+- extendedWaitUntil:
+    visible: '日本語に切り替えました|言語'
+    timeout: 120000
+- tapOn: '戻る'
+- runFlow: steps/japanese-words.yaml
+# The end: English.
+- runFlow: ../common/language-english.yaml

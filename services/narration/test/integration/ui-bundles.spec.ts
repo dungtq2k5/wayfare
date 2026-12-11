@@ -8,7 +8,7 @@ import {
   UiBundleStatus,
 } from '@wayfare/contracts';
 import { uiBundleStatusProto } from '@wayfare/contracts/grpc';
-import { bundleSourceHash, readUiBundle } from '@wayfare/i18n';
+import { bundleSourceHash, committedLocales, readUiBundle } from '@wayfare/i18n';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeTranslationProvider } from '../../src/providers/translation/fake.translation-provider';
 import { seedSystemBundles } from '../../src/scripts/seed-system-bundles';
@@ -50,12 +50,34 @@ describe('a committed locale', () => {
     expect(services.bundleQueue.items).toEqual([]);
   });
 
-  it('is what the seeder writes, in every namespace (tourist, console, web; en and vi), and writing twice changes nothing', async () => {
+  it('is what the seeder writes, per namespace (tourist and web in five, the console in en and vi), and writing twice changes nothing', async () => {
+    const rows = committedLocales('tourist').length + committedLocales('web').length + 2;
+    expect(rows).toBe(12);
     const first = await seedSystemBundles(prisma);
-    expect(first.filter((line) => line.startsWith('created'))).toHaveLength(6);
+    expect(first.filter((line) => line.startsWith('created'))).toHaveLength(rows);
     const second = await seedSystemBundles(prisma);
     expect(second.every((line) => line.startsWith('unchanged'))).toBe(true);
-    expect(await prisma.uiBundle.count()).toBe(6);
+    expect(await prisma.uiBundle.count()).toBe(rows);
+  });
+
+  it('serves a tourist namespace in Japanese from the files, with no translation queued', async () => {
+    const answer = await bundle('ja-JP');
+    expect(answer).toMatchObject({ locale: 'ja', status: READY, failedKeys: [] });
+    expect(answer.messages['nav.explore']).toBe(readUiBundle('ja', 'tourist')['nav.explore']);
+    expect(answer.messages['nav.explore']).not.toMatch(/^\[ja\]/);
+    expect(services.bundleQueue.items).toEqual([]);
+  });
+
+  it('still machine-translates the console in Japanese, which is committed in en and vi only', async () => {
+    const consoleNs = UiBundleNamespace.CONSOLE;
+    const pending = await bundle('ja', consoleNs);
+    expect(pending).toMatchObject({ namespace: consoleNs, locale: 'ja', status: PENDING });
+    // Answered in English at once and queued for translation, as any uncommitted locale is (the
+    // drain itself is the Thai case's, below; the console's 2,600 keys make it slow to repeat).
+    expect(pending.sourceHash).toBe(bundleSourceHash('console'));
+    expect(services.bundleQueue.items.map(({ item }) => item)).toEqual([
+      { namespace: consoleNs, locale: 'ja', sourceHash: bundleSourceHash('console'), attempt: 1 },
+    ]);
   });
 
   it('falls back to English for a tag narration does not serve', async () => {

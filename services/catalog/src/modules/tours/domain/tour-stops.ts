@@ -1,4 +1,4 @@
-import { PlaceStatus } from '@wayfare/contracts';
+import { ACTIVATION_LANGUAGE, PlaceStatus } from '@wayfare/contracts';
 import type { CatalogTx } from '../../sync/sync.service';
 
 /** One stop as staff see it: whatever its Place became. */
@@ -26,7 +26,7 @@ export async function readTourStops(db: CatalogTx, tourId: string): Promise<Tour
     FROM tour_stops s
     JOIN places p ON p.id = s.place_id
     JOIN categories c ON c.id = p.category_id
-    LEFT JOIN place_localizations en ON en.place_id = p.id AND en.lang = 'en'
+    LEFT JOIN place_localizations en ON en.place_id = p.id AND en.lang = ${ACTIVATION_LANGUAGE}
     WHERE s.tour_id = ${tourId}::uuid
     ORDER BY s.position`;
 }

@@ -1,4 +1,4 @@
-import { LegalDocument, LegalParty, zUuidV7 } from '@wayfare/contracts';
+import { LegalDocument, LegalParty, zInstant, zUuidV7 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
@@ -39,7 +39,7 @@ export const legalAcceptanceResponseSchema = z.object({
   party: z.enum(LegalParty),
   document: z.enum(LegalDocument),
   version: z.string(),
-  acceptedAt: z.iso.datetime({ offset: true }),
+  acceptedAt: zInstant,
 });
 
 /** What a legal-acceptance write returns under `data`. */

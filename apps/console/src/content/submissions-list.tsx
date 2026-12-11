@@ -1,5 +1,6 @@
 'use client';
 
+import { SUBMISSION_STATUSES, SubmissionKind, SubmissionStatus } from '@wayfare/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { adminSubmissionsList } from '@wayfare/api-client';
 import type { AdminSubmissionsListParams } from '@wayfare/api-client';
@@ -15,12 +16,12 @@ import { lowerFirst } from '../i18n/format';
 import { useConsole } from '../i18n/provider';
 import { relativeTime } from '../notifications/text';
 import { ErrorView } from '../states/states';
-import { insidePolygon } from './geo';
+import { insidePolygon } from '@wayfare/ui/geo';
 import { useAreas, useNames } from './reference';
 
 const PAGE_SIZE = 20;
-const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'SUPERSEDED'] as const;
-const KINDS = ['UPDATE', 'CREATE'] as const;
+/** The menu's order: changes to live Places first. */
+const KINDS = [SubmissionKind.UPDATE, SubmissionKind.CREATE];
 
 type Row = Awaited<ReturnType<typeof adminSubmissionsList>>['data'][number];
 
@@ -33,15 +34,15 @@ export function SubmissionsList() {
   const { t, tDynamic } = translator;
   const names = useNames();
   const areas = useAreas();
-  const [status, setStatus] = useState<string>('PENDING');
-  const [kind, setKind] = useState<string | null>(null);
+  const [status, setStatus] = useState(SubmissionStatus.PENDING);
+  const [kind, setKind] = useState<SubmissionKind | null>(null);
   const [area, setArea] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const params: AdminSubmissionsListParams = {
     page,
     pageSize: PAGE_SIZE,
-    status: status as (typeof STATUSES)[number],
-    ...(kind === null ? {} : { kind: kind as (typeof KINDS)[number] }),
+    status,
+    ...(kind === null ? {} : { kind }),
     ...(area === null ? {} : { areaId: area }),
   };
   const list = useQuery({
@@ -49,14 +50,16 @@ export function SubmissionsList() {
     queryFn: () => adminSubmissionsList(params),
     placeholderData: keepPreviousData,
   });
-  const filter = (set: (value: string | null) => void) => (value: string | null) => {
-    set(value);
-    setPage(1);
-  };
+  const filter =
+    <V extends string>(set: (value: V | null) => void) =>
+    (value: V | null) => {
+      set(value);
+      setPage(1);
+    };
   const now = new Date();
   const areaOf = (row: Row) => {
     const area = areas.data?.find((candidate) =>
-      insidePolygon(row.payload.location, candidate.boundary.coordinates[0] as [number, number][]),
+      insidePolygon(row.payload.location, candidate.boundary),
     );
     return area === undefined ? '—' : names.area(area.code);
   };
@@ -103,18 +106,18 @@ export function SubmissionsList() {
         <Filter
           name={t('places.status')}
           value={status}
-          options={STATUSES.map((value) => ({
+          options={SUBMISSION_STATUSES.map((value) => ({
             value,
             label: tDynamic(`submissionStatus.${value}`),
           }))}
-          onChange={filter((value) => setStatus(value ?? 'PENDING'))}
+          onChange={filter((value) => setStatus(value ?? SubmissionStatus.PENDING))}
         />
         <Filter
           name={t('places.kind')}
           allLabel={t('places.all')}
           value={kind}
           options={KINDS.map((value) => ({ value, label: tDynamic(`submissionKind.${value}`) }))}
-          onChange={filter(setKind)}
+          onChange={filter<SubmissionKind>(setKind)}
         />
         <Filter
           name={t('places.area')}

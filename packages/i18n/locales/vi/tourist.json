@@ -32,7 +32,7 @@
   "firstRun.language.title": "Chọn ngôn ngữ của bạn",
   "firstRun.language.other": "Ngôn ngữ khác",
   "firstRun.privacy.title": "Quyền riêng tư của bạn",
-  "firstRun.privacy.summary": "Wayfare cấp cho điện thoại này một mã cài đặt ngẫu nhiên để ngôn ngữ và cài đặt của bạn được giữ lại. Bạn không cần tài khoản. Vị trí chỉ được hỏi sau, khi bạn bắt đầu đi bộ, để tìm các địa điểm gần bạn.",
+  "firstRun.privacy.summary": "Wayfare cấp cho điện thoại này một mã cài đặt ngẫu nhiên để ngôn ngữ và cài đặt của bạn được giữ lại. Bạn không cần tài khoản. Bản đồ sẽ hỏi vị trí của bạn vào lần đầu tìm các địa điểm gần bạn.",
   "firstRun.privacy.updated": "Chính sách quyền riêng tư của chúng tôi đã thay đổi. Vui lòng đọc lại để tiếp tục.",
   "firstRun.privacy.link": "Đọc toàn văn chính sách quyền riêng tư",
   "firstRun.privacy.continue": "Tiếp tục",
@@ -44,7 +44,7 @@
   "settings.language": "Ngôn ngữ",
   "settings.version": "Phiên bản {version}",
   "settings.forget": "Quên bản cài đặt này",
-  "settings.forget.body": "Wayfare sẽ quên mọi thứ đã lưu trên điện thoại này và đăng xuất. Tài khoản vẫn còn — hãy đăng nhập lại trên bất kỳ điện thoại nào.",
+  "settings.forget.body": "Các địa điểm đã lưu và mọi thứ Wayfare giữ trên điện thoại này sẽ bị xóa, và bạn sẽ được đăng xuất. Tài khoản vẫn còn — hãy đăng nhập lại trên bất kỳ điện thoại nào. Wayfare chỉ giữ lại bản ghi những gì bản cài đặt này đã chấp nhận.",
   "settings.forget.confirm": "Quên",
   "home.areas.places": "{count, plural, other {# địa điểm}}",
   "settings.data.title": "Dữ liệu",
@@ -765,7 +765,7 @@
   "consent.counted.language": "Ngôn ngữ của bạn, và phiên bản ứng dụng",
   "consent.counted.square": "Ô bạn đang ở — khoảng 150 m, không bao giờ chính xác hơn",
   "consent.never.person": "Không bao giờ có tên, tài khoản hay vị trí chính xác của bạn",
-  "consent.never.linked": "Không bao giờ có gì nối ngày này với ngày khác — mã đổi sau mỗi 30 ngày",
+  "consent.never.linked": "Không dùng mã thiết bị của bạn mà một mã riêng, đổi sau mỗi 30 ngày. Sự kiện bị xóa sau 90 ngày",
   "consent.noThanks": "Không, cảm ơn",
   "consent.allow": "Cho phép",
   "consent.footer": "Bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
@@ -783,5 +783,7 @@
   "settings.diagnostics.analytics": "Phân tích: {state} · chính sách {version} (biết {known}) · đã hỏi {asked}",
   "settings.diagnostics.analyticsId": "Mã {id} · {age} ngày · hàng đợi {queue} · lần gửi cuối {last}",
   "settings.diagnostics.analyticsDue": "Cho câu hỏi đến lượt",
-  "settings.diagnostics.analyticsPolicy": "Giả vờ chính sách đã đổi"
+  "settings.diagnostics.analyticsPolicy": "Giả vờ chính sách đã đổi",
+  "story.notice.voice": "Được đọc bằng giọng máy.",
+  "story.notice.translated": "Được đọc bằng giọng máy từ bản dịch tự động."
 }

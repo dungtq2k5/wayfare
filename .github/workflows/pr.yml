@@ -161,11 +161,11 @@ jobs:
         if: failure()
         run: docker compose logs --no-color --tail=200
 
-  # The services' images build, boot against the stack, and answer.
+  # The services' images build, boot against the stack, and pass the system tests.
   images:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       # Each service's image build reads and writes Buildx's GitHub Actions cache.
       COMPOSE_FILE: compose.yaml:infra/docker/compose.ci.yaml
@@ -192,18 +192,27 @@ jobs:
       - name: Images build and boot
         run: docker compose --profile apps up -d --build --wait
 
-      - name: Smoke-test the running images
-        run: |
-          curl -fsS localhost:13000/health/ready
-          curl -fsS localhost:3101/health/ready
-          curl -fsS localhost:3102/health/ready
-          curl -fsS localhost:3104/health/ready
-          curl -fsS localhost:3105/health/ready
-          curl -fsS localhost:13000/api/v1/categories -H 'x-wayfare-client: web'
-          curl -fsS -X POST localhost:13000/api/v1/devices \
-            -H 'content-type: application/json' -H 'x-wayfare-client: mobile' \
-            -d '{"platform":"ANDROID","appVersion":"0.1.0","contentLocale":"en","privacyPolicyVersion":"2026-09-01"}'
+      # The built images together, over the gateway's HTTP and socket, Mailpit and the NATS
+      # monitor only: every service ready with every consumer, and each path that crosses a
+      # service boundary (packages/system-tests).
+      - name: The super admin the system tests sign in as
+        run: pnpm system:prepare
 
-      - name: Stack logs on failure
+      - name: System tests
+        run: pnpm test:system
+
+      - name: Each service's log on failure
         if: failure()
-        run: docker compose --profile apps logs --no-color --tail=200
+        run: |
+          mkdir -p system-logs
+          for s in identity catalog narration billing analytics gateway; do
+            docker compose --profile apps logs --no-color --timestamps "$s" > "system-logs/$s.log" 2>&1 || true
+          done
+          docker compose logs --no-color --timestamps nats mailpit redis > system-logs/infra.log 2>&1 || true
+
+      - name: Upload the logs on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: system-tests-logs
+          path: system-logs

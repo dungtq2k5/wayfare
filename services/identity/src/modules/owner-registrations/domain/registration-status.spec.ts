@@ -1,10 +1,9 @@
-import { OwnerRegistrationStatus, PII_RETENTION_DAYS } from '@wayfare/contracts';
+import { daysBefore, OwnerRegistrationStatus, PII_RETENTION_DAYS } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import { canTransition, isRedactionDue, redactionCutoff } from './registration-status';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const now = new Date('2027-03-01T00:00:00.000Z');
-const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS);
+const daysAgo = (days: number) => daysBefore(now, days);
 
 describe('canTransition', () => {
   it('moves only a PENDING application', () => {

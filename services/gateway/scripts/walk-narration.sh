@@ -208,7 +208,7 @@ echo "✓ one ON_DEMAND job ($od_job) with one task, every caller 202 with its i
 wait_for 'the on-demand job COMPLETED' 20 job_is "$od_job" COMPLETED
 sleep 1
 call od-status 200 "$BASE/narration/places/$place_id/status?lang=fr" "${mobile[@]}" -H "$(device)"
-grep -qi '^cache-control: private, max-age=2' "$work/od-status.h" || fail 'the status route is not privately cached'
+grep -qi '^cache-control: public, max-age=2' "$work/od-status.h" || fail 'the status route is not cached publicly for 2 s'
 [[ $(json od-status .data.textReady) == true && $(json od-status .data.audioStatus) == FAILED ]] ||
   fail "status is $(jq -c .data "$work/od-status.json")"
 echo '✓ fr: textReady, audioStatus FAILED (no voice)'

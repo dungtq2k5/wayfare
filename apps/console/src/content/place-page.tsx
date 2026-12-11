@@ -1,7 +1,8 @@
 'use client';
 
+import { fromWire, MenuCurrency } from '@wayfare/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, adminPlacesActivate, adminPlacesGet } from '@wayfare/api-client';
+import { adminPlacesActivate, adminPlacesGet, hasErrorCode } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { KindChip } from '@wayfare/ui/content';
 import { FormAlert } from '@wayfare/ui/field';
@@ -35,8 +36,7 @@ import { QrSection } from './qr-section';
 import { RegenerateDialog } from './regenerate-dialog';
 import { narrationRows } from './narration-section';
 import { useAreas, useNames } from './reference';
-import { printedCode, radiusComparison, statusTone, waitKey } from './words';
-import type { InactiveReason } from './words';
+import { dishPrice, printedCode, radiusComparison, statusTone, waitKey } from './words';
 import { formatDate, formatPhone } from '../i18n/format';
 
 /** The map style for the page's theme: the pack's dark one in dark, when it has one. */
@@ -106,7 +106,7 @@ export function PlacePage({ initial }: { initial: PlaceDetail }) {
       () => refetch(),
       (error: unknown) =>
         setGate(
-          error instanceof ApiError && error.code === 'AREA_INACTIVE'
+          hasErrorCode(error, 'AREA_INACTIVE')
             ? t('error.AREA_INACTIVE', { area: names.area(data.areaCode) })
             : errorText(error, translator),
         ),
@@ -122,7 +122,7 @@ export function PlacePage({ initial }: { initial: PlaceDetail }) {
   const deleted = data.deletedAt !== null;
   const radius = draftRadius ?? data.triggerRadiusM;
   // A Place that waits says why (round 34 §2).
-  const wait = waitKey(status, data.inactiveReason as InactiveReason | null);
+  const wait = waitKey(status, data.inactiveReason);
   // X2: a Place processing too long with nothing making its audio says so at the top.
   const stuckList = useStuck();
   const stuck =
@@ -365,7 +365,11 @@ export function PlacePage({ initial }: { initial: PlaceDetail }) {
                       <span className="text-muted-foreground">
                         {item.priceMinor === null
                           ? t('place.none')
-                          : `${new Intl.NumberFormat('vi-VN').format(item.priceMinor)} ₫`}
+                          : dishPrice(
+                              item.priceMinor,
+                              fromWire(MenuCurrency, data.menuCurrency),
+                              translator.locale,
+                            )}
                       </span>
                     </li>
                   ))}

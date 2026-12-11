@@ -306,6 +306,8 @@ export class RolesService {
 
   /** Locks the role row; a system role is `SYSTEM_ROLE_READ_ONLY`. */
   private async lockCustomRole(tx: Prisma.TransactionClient, roleId: string): Promise<LockedRole> {
+    // Inside a gRPC call this waits at most REQUEST_LOCK_TIMEOUT_MS; under contention the call answers
+    // UPSTREAM_UNAVAILABLE, a retryable 503, and nothing commits.
     await tx.$queryRaw`SELECT id FROM roles WHERE id = ${roleId}::uuid FOR UPDATE`;
     const role = await tx.role.findUnique({
       where: { id: roleId },

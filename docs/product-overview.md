@@ -427,7 +427,7 @@ Stripe webhook  →  billing service  →  entitlement record  →  every other 
 ```
 
 - The subscription lifecycle is **webhook-driven**: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created|updated|deleted`, `invoice.paid`, `invoice.payment_failed`. Renewals, card failures, dunning and cancellations all happen *after* checkout and are invisible to anything that only reads the success page.
-- Entitlements are cached (Redis) and read synchronously by `catalog` before allowing a place create, an auto-narration toggle, a discovery boost, or an extra language.
+- Entitlements are read synchronously from billing by `catalog` before allowing a place create, an auto-narration toggle, a discovery boost, or an extra language.
 - Downgrade is graceful: exceeding the new limit does not delete data, it **unpublishes** the excess and tells the owner which places to pick. Losing auto-narration does not delete the audio — it stops the trigger.
 - Dunning: `invoice.payment_failed` → in-app banner + email; after Stripe exhausts retries, fall back to Free-tier entitlements rather than deleting anything.
 

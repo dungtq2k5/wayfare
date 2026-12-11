@@ -145,6 +145,13 @@ describe('request-context middleware', () => {
     expect(state.context).toMatchObject({ kind: 'account', deviceId: claimedDevice });
   });
 
+  it('keeps only the permission codes this build knows', async () => {
+    const state = await resolve('console', {
+      cookie: accountToken({ perms: ['user.read', 'future.thing'] }),
+    });
+    expect(state.context).toMatchObject({ kind: 'account', permissions: ['user.read'] });
+  });
+
   it('rejects a token issued before the cutoff, or of a signed-out family', async () => {
     redis.values.set(tokenCutoffKey(userId), String(now.getTime() + 1));
     expect(await resolve('console', { cookie: accountToken() })).toMatchObject({

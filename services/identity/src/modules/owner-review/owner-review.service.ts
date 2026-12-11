@@ -48,6 +48,7 @@ import {
   toOwnerRegistrationAdminItem,
 } from './owner-review.mapper';
 import type { OwnerRegistrationAdminRow } from './owner-review.mapper';
+import type { PermissionCode } from '@wayfare/contracts';
 
 const PENDING: string = OwnerRegistrationStatus.PENDING;
 const VENUE_OWNER: string = SystemRole.VENUE_OWNER;
@@ -259,9 +260,13 @@ export class OwnerReviewService {
         throw rpcError('RESOURCE_NOT_FOUND', { resource: 'OWNER_REGISTRATION' });
       const applicantId = current.userId;
       if (applicantId === actor.userId) {
-        throw rpcError('PERMISSION_DENIED', { required: ['owner_registration.review'] });
+        throw rpcError('PERMISSION_DENIED', {
+          required: ['owner_registration.review'] satisfies PermissionCode[],
+        });
       }
       // The applicant's row first, as applying does: a deactivation cannot slip in between.
+      // Inside a gRPC call this waits at most REQUEST_LOCK_TIMEOUT_MS; under contention the call answers
+      // UPSTREAM_UNAVAILABLE, a retryable 503, and nothing commits.
       const [applicant] = await tx.$queryRaw<ApplicantLockRow[]>`
         SELECT owner_verified_at, deleted_at, erased_at
         FROM users WHERE id = ${applicantId}::uuid

@@ -1,11 +1,10 @@
 import { useAreasList } from '@wayfare/api-client';
 import type { AreaResponseDto } from '@wayfare/api-client';
-import type { Language } from '@wayfare/contracts';
 import { router } from 'expo-router';
 import { ChevronRight, RefreshCw } from 'lucide-react-native';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LANGUAGE_NAMES } from '../../src/i18n/languages';
+import { LANGUAGE_NAMES, languageName } from '../../src/i18n/languages';
 import { useTourist } from '../../src/i18n/use-tourist';
 import { areaIcon } from '../../src/ui/categories';
 import { packKey, usePackStore } from '../../src/packs/controller';
@@ -39,7 +38,7 @@ function PackRow({ pack, area }: { pack: Pack; area: AreaResponseDto | undefined
   const name = tFamily('area', code, code);
   const date = pack.updatedAt ?? pack.installedAt;
   const meta = [
-    LANGUAGE_NAMES[pack.lang as Language] ?? pack.lang,
+    languageName(pack.lang),
     formatSize(pack.bytes),
     ...(date === null ? [] : [t('pack.screen.updated', { date: shortDate(date, language) })]),
   ].join(' · ');

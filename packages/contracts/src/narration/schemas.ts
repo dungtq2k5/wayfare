@@ -15,8 +15,8 @@ import {
   UiBundleNamespace,
   UiBundleStatus,
 } from './enums';
-
-const zInstant = z.iso.datetime({ offset: true });
+import { zInstant } from '../common/time';
+import { zLatitude, zLongitude } from '../catalog/schemas';
 
 /** What an on-demand request found (api-endpoints-plan §4.1). */
 export enum OnDemandStatus {
@@ -170,8 +170,8 @@ export type VoiceCatalogue = z.output<typeof zVoiceCatalogue>;
 /** `POST /narration/hotset` body — a language switch's warmup (api-endpoints-plan §4.1). */
 export const zHotsetRequest = z
   .object({
-    lat: z.number().min(-90).max(90),
-    lng: z.number().min(-180).max(180),
+    lat: zLatitude,
+    lng: zLongitude,
     lang: zRequestedLanguage,
   })
   .strict();
@@ -222,7 +222,7 @@ export const STREAM_TICKET_TTL_MS = 60_000;
  * place of the device token and the client header, which a media element cannot send.
  */
 export const zStreamTicketResponse = z
-  .object({ ticket: z.string().min(1), expiresAt: z.iso.datetime({ offset: true }) })
+  .object({ ticket: z.string().min(1), expiresAt: zInstant })
   .strict();
 /** A stream ticket. */
 export type StreamTicketResponse = z.output<typeof zStreamTicketResponse>;

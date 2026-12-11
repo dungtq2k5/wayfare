@@ -8,14 +8,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
-import { packageRoot } from '@wayfare/nest-common';
+import { assertNotProduction, packageRoot } from '@wayfare/nest-common';
 import type { AccountContext } from '@wayfare/nest-common';
 import { config } from 'dotenv';
 import { AppModule } from '../../src/app.module';
 import { PlacesService } from '../../src/modules/places/places.service';
 import { PrismaService } from '../../src/modules/prisma/prisma.service';
 import { inside, metres } from './corpus-geo';
-import { assertNotProduction, SEED_EDITOR_CONTEXT } from './pilot-d1.seed';
+import { SEED_EDITOR_CONTEXT } from './pilot-d1.seed';
 import { SAMPLE_MARK } from './pilot-d4.seed';
 
 /** How many Places the load test's catalog holds. */

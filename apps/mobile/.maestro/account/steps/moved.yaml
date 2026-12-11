@@ -17,7 +17,7 @@ appId: app.wayfare
     repeat: 2
     delay: 100
 - extendedWaitUntil:
-    visible: 'Save password to Google\?|This phone moved to your account'
+    visible: 'Save password to Google.*\?|This phone moved to your account'
     timeout: 15000
 - runFlow: ../../common/no-password-save.yaml
 - assertVisible: 'This phone moved to your account'

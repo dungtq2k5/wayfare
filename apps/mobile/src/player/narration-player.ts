@@ -1,6 +1,6 @@
 import { getNarrationStreamUrl, narrationOnDemand, narrationStatus } from '@wayfare/api-client';
 import { APP_VERSION_HEADER, CLIENT_HEADER, NARRATION_CONFIG } from '@wayfare/contracts';
-import { AnalyticsTrigger, AudioTier } from '@wayfare/contracts';
+import { AnalyticsTrigger, AudioTier, OnDemandStatus } from '@wayfare/contracts';
 import type { Language } from '@wayfare/contracts';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import type { AudioPlayer, AudioStatus } from 'expo-audio';
@@ -19,7 +19,7 @@ import { packAudioUri } from '../packs/use-pack-files';
 import { cachedFile, downloadToCache } from '../data/audio-cache';
 import { markStoryFinished } from '../tours/finished';
 import { resolveSource } from './ladder';
-import type { LadderDeps, OnDemandAnswer, Resolution, Rung } from './ladder';
+import type { FileTier, LadderDeps, OnDemandAnswer, Resolution, Rung } from './ladder';
 import { nextPause } from './pause-machine';
 import { afterManualPlay, decideOffer, relanguagePlan } from './queue';
 import type { OfferResult } from './queue';
@@ -41,9 +41,11 @@ const deps: LadderDeps = {
   isOffline: () => useNetworkStore.getState().status === 'offline',
   onDemand: async (placeId, lang): Promise<OnDemandAnswer> => {
     const { data } = await narrationOnDemand({ placeId, lang });
-    if (data.status === 'READY') return { status: 'READY', audio: data.audio };
-    if (data.status === 'PENDING') return { status: 'PENDING', retryAfterMs: data.retryAfterMs };
-    return { status: 'UNAVAILABLE' };
+    // The wire's own literals narrow its union; the answer leaves in the enum.
+    if (data.status === 'READY') return { status: OnDemandStatus.READY, audio: data.audio };
+    if (data.status === 'PENDING')
+      return { status: OnDemandStatus.PENDING, retryAfterMs: data.retryAfterMs };
+    return { status: OnDemandStatus.UNAVAILABLE };
   },
   status: async (placeId, lang) => (await narrationStatus(placeId, { lang })).data.audio ?? null,
   // A downloaded pack's story first, only while it is this record's (K13), then the audio cache.
@@ -298,11 +300,11 @@ class NarrationPlayer {
     token: number,
     uri: string,
     fellBack: boolean,
-    tier: 'T1' | 'T1_5',
+    tier: FileTier,
   ): Promise<void> {
     await this.prepareAudio();
     if (token !== this.sequence) return;
-    this.attach(token, { uri }, 'file', fellBack, tier === 'T1' ? AudioTier.T1 : AudioTier.T1_5);
+    this.attach(token, { uri }, 'file', fellBack, tier);
   }
 
   private async startStream(token: number, fellBack: boolean): Promise<void> {

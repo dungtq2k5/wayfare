@@ -1,20 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ACTIVATION_LANGUAGE,
   businessDay,
   canonicalPublicCode,
   CodeTargetType,
   datasetVersionFromWire,
   MapPackStatus,
   MAX_NEARBY_RADIUS_M,
+  mediaUrl,
   NEARBY_LIMIT_MAX,
   PlaceStatus,
   zCategoryCode,
+  zLatitude,
+  zLongitude,
   zPublicCode,
   zRequestedLanguage,
   zUuidV7,
 } from '@wayfare/contracts';
-import type { ErrorDetails, GeoPoint } from '@wayfare/contracts';
+import type { ErrorDetails, GeoPoint, Language } from '@wayfare/contracts';
 import { codeTargetTypeProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { rankNearby, walkingEtaMinutes } from '@wayfare/core';
@@ -24,8 +28,7 @@ import { z } from 'zod';
 import { Prisma } from '../../../generated/prisma/client';
 import type { Env } from '../../config/env.schema';
 import { objectsOf, packBytes, partsOf } from '../map-packs/domain/map-pack-objects';
-import { mediaUrl } from '../places/domain/media-url';
-import { PrismaService } from '../prisma/prisma.service';
+import { geographyPoint, PrismaService } from '../prisma/prisma.service';
 import { SyncService } from '../sync/sync.service';
 import {
   CATEGORY_SELECT,
@@ -62,8 +65,8 @@ export const zSince = z.string().transform((value, ctx) => {
 const syncFields = z.object({ areaId: zUuidV7, lang: zRequestedLanguage, since: zSince });
 
 const nearbyFields = z.object({
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
+  lat: zLatitude,
+  lng: zLongitude,
   radiusM: z.number().int().min(1).max(MAX_NEARBY_RADIUS_M),
   lang: zRequestedLanguage,
   categoryCode: zCategoryCode.optional(),
@@ -82,8 +85,8 @@ const byCodeFields = z.object({ publicCode: zPublicCode, lang: zRequestedLanguag
 const resolveFields = z.object({ publicCode: z.string().max(64), countScan: z.boolean() });
 
 /** The rows the fallback chain can reach for `requested` (conventions §11.2). */
-function reachableLanguages(requested: string | null): string[] {
-  return [...new Set([...(requested === null ? [] : [requested]), 'en'])];
+function reachableLanguages(requested: Language | null): string[] {
+  return [...new Set([...(requested === null ? [] : [requested]), ACTIVATION_LANGUAGE])];
 }
 
 /** Narrows a select's localizations — Place and menu — to the reachable languages. */
@@ -154,7 +157,7 @@ export class PlaceQueriesService {
       { id: string; discoveryBoost: number; distanceM: number; lat: number; lng: number }[]
     >`
       WITH origin AS (
-        SELECT ST_SetSRID(ST_MakePoint(${fields.lng}, ${fields.lat}), 4326)::geography AS point
+        SELECT ${geographyPoint(fields)} AS point
       )
       SELECT p.id, p.discovery_boost AS "discoveryBoost",
              ST_Distance(p.location, origin.point) AS "distanceM",
@@ -332,7 +335,7 @@ export class PlaceQueriesService {
    */
   async summaries(
     ids: readonly string[],
-    requested: string | null,
+    requested: Language | null,
   ): Promise<Map<string, catalogGrpc.PlaceSummary>> {
     if (ids.length === 0) return new Map();
     const [rows, locations] = await Promise.all([
@@ -363,7 +366,7 @@ export class PlaceQueriesService {
   /** The `/sync/places` records of these Places in `requested`; the offline snapshot reuses them. */
   async syncRecords(
     ids: readonly string[],
-    requested: string | null,
+    requested: Language | null,
   ): Promise<Map<string, catalogGrpc.PlaceSyncRecord>> {
     if (ids.length === 0) return new Map();
     const [rows, locations] = await Promise.all([
@@ -383,7 +386,7 @@ export class PlaceQueriesService {
 
   private async detail(
     where: Prisma.PlaceWhereUniqueInput,
-    requested: string | null,
+    requested: Language | null,
     deviceId: string | null,
     userId: string | null,
   ): Promise<

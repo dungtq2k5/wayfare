@@ -10,13 +10,15 @@ import {
   JobsModule as SchedulerModule,
   NatsClient,
   OpsModule,
+  outboxPruneJob,
   packageRoot,
+  processedEventsPruneJob,
 } from '@wayfare/nest-common';
 import { envSchema } from './config/env.schema';
 import type { CatalogConfig } from './config/env.schema';
 import { AreasModule } from './modules/areas/areas.module';
 import { CategoriesModule } from './modules/categories/categories.module';
-import { JobsModule } from './modules/jobs/jobs.module';
+import { JobsModule, SCHEDULED_JOBS } from './modules/jobs/jobs.module';
 import { MapPacksPruneJob } from './modules/jobs/map-packs-prune.job';
 import { OfflineSnapshotsPruneJob } from './modules/jobs/offline-snapshots-prune.job';
 import { MapPacksModule } from './modules/map-packs/map-packs.module';
@@ -126,7 +128,15 @@ export class AppModule {
             service: SERVICE_NAME,
             redisUrl: config.get('REDIS_URL', { infer: true }),
             db: prisma,
-            jobs: [reap, cleanup, packs, snapshots],
+            jobs: [
+              reap,
+              cleanup,
+              packs,
+              snapshots,
+              outboxPruneJob(prisma),
+              processedEventsPruneJob(prisma),
+            ],
+            expected: SCHEDULED_JOBS,
             enabled: options.jobs ?? true,
           }),
         }),

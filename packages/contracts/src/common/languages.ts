@@ -3,6 +3,9 @@ import { z } from 'zod';
 /** The language every source text is written in (rdm-spec §2.3). */
 export const SOURCE_LANGUAGE = 'vi';
 
+/** The language a Place or tour must have before it can go live (rdm-spec §2.3). */
+export const ACTIVATION_LANGUAGE = 'en';
+
 /** The launch languages, normalized BCP 47 (rdm-spec §2.3). Chinese is `zh-Hans`, never `zh`. */
 export const CONTENT_LANGUAGES = ['vi', 'en', 'zh-Hans', 'ja', 'ko'] as const;
 /** A launch language. */

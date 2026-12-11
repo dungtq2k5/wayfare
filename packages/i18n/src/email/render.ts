@@ -1,6 +1,6 @@
 import { EMAIL_TEMPLATE_DATA } from '@wayfare/contracts';
 import type { EmailLinkSlot, EmailTemplate, EmailTemplateData } from '@wayfare/contracts';
-import type { BundleLocale } from '../locales';
+import type { TouristLocale } from '../client';
 import { emailLayout } from './layout';
 import { emailMessage } from './messages';
 
@@ -50,7 +50,7 @@ function required(message: string, data: Readonly<Record<string, unknown>>, wher
  */
 export function renderEmail<T extends EmailTemplate>(
   template: T,
-  locale: BundleLocale,
+  locale: TouristLocale,
   data: EmailTemplateData<T>,
   links: Partial<Record<EmailLinkSlot, string>>,
 ): RenderedEmail {

@@ -1,5 +1,7 @@
 import {
   BASIC_LANGUAGES,
+  CurrencyCode,
+  fromWire,
   CONTENT_LANGUAGES,
   LONG_TAIL_LANGUAGES,
   MAX_VOUCHER_COMMISSION_BPS,
@@ -7,6 +9,8 @@ import {
   VOUCHERS_AVAILABLE,
 } from '@wayfare/contracts';
 import type { AdminPlanResponseDtoGrants } from '@wayfare/api-client';
+import { formatPrice } from '@wayfare/core';
+import { LIMIT_DIMENSIONS } from '@wayfare/contracts';
 import type { LimitDimension } from '@wayfare/contracts';
 import { languageName } from '../i18n/language-names';
 import type { Translator } from '../i18n/messages';
@@ -25,15 +29,6 @@ export const GRANT_KEYS = [
 ] as const;
 export type GrantKey = (typeof GRANT_KEYS)[number];
 
-/** The numeric grants, each bounded by its platform ceiling. */
-export const LIMITS: readonly LimitDimension[] = [
-  'maxPlaces',
-  'maxPhotosPerPlace',
-  'maxMenuItemsPerPlace',
-  'aiCreditsPerDay',
-  'discoveryBoostSlots',
-];
-
 /** The lowest each limit may be: an owner on any plan has at least one Place. */
 export const LIMIT_MIN: Readonly<Record<LimitDimension, number>> = {
   maxPlaces: 1,
@@ -49,7 +44,8 @@ export const MAX_COMMISSION_PERCENT = MAX_VOUCHER_COMMISSION_BPS / 100;
 /** A grant set as the API carries it. */
 export type Entitlements = AdminPlanResponseDtoGrants;
 
-const isLimit = (key: GrantKey): key is LimitDimension => (LIMITS as string[]).includes(key);
+const isLimit = (key: GrantKey): key is LimitDimension =>
+  (LIMIT_DIMENSIONS as readonly string[]).includes(key);
 
 /** A grant's name, as its row and its field say it. */
 export const grantLabel = (key: GrantKey, { tDynamic }: Translator): string =>
@@ -179,7 +175,7 @@ export function checkGrants(
   const { t, tDynamic } = translator;
   const errors: Record<string, string> = {};
   const numbers: Partial<Record<LimitDimension, number>> = {};
-  for (const key of LIMITS) {
+  for (const key of LIMIT_DIMENSIONS) {
     const text = draft[key].trim();
     const value = Number(text);
     if (text === '') errors[key] = t('issue.required');
@@ -244,8 +240,12 @@ export function typedGrants(draft: GrantsDraft, fallback: Entitlements): Entitle
   };
 }
 
-/** Money as Stripe states it: "$9.00" (K13), in either language. */
-export const formatMoney = (money: { amountMinor: number; currency: string }): string =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: money.currency }).format(
-    money.amountMinor / 100,
+/**
+ * Money on the staff's billing pages: as Stripe states it, "$9.00", whatever the console's language,
+ * so an amount reads the same here as in Stripe's own dashboard.
+ */
+export const formatMoney = (money: { amountMinor: number; currency: `${CurrencyCode}` }): string =>
+  formatPrice(
+    { amountMinor: money.amountMinor, currency: fromWire(CurrencyCode, money.currency) },
+    'en',
   );

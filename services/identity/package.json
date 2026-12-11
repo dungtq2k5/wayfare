@@ -2,6 +2,7 @@
   "name": "@wayfare/identity",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "Accounts, devices, sessions, roles and audit (architecture §2).",
   "main": "dist/src/main.js",
   "scripts": {

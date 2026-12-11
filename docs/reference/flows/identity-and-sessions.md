@@ -106,7 +106,7 @@ flowchart LR
 | Situation | What happens | Why |
 | :---- | :---- | :---- |
 | Two console tabs refresh at once | the second gets `409`; nothing revoked | a race isn't a theft |
-| The phone presents a rotated token | the family is revoked; the app says *You were signed out* | a replay is a theft until proven otherwise |
+| The phone presents a rotated token | within 10 seconds, with its own device token, once: new tokens, and the successor nobody received is revoked ([ADR 0067](../../decisions/0067-a-phone-may-ask-again-for-a-refresh-it-never-received.md)). Otherwise the family is revoked; the app says *You were signed out* | a lost answer is not a theft; anything else is, until proven otherwise |
 | A refresh for a locked or erased account | the family revoked, a plain `401` | a stolen token learns nothing |
 | Signing in on a device another account had | the device moves; the other account's sessions on it end | one person per phone |
 | A Google token replayed, or used on another device | refused (`NONCE`) | the nonce is spent once, by its owner |

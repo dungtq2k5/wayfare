@@ -1,4 +1,4 @@
-import { ApiError } from '@wayfare/api-client';
+import { detailsOf } from '@wayfare/api-client';
 import type { ApiSession } from '@wayfare/api-client';
 
 /**
@@ -6,12 +6,7 @@ import type { ApiSession } from '@wayfare/api-client';
  * grace, nothing was revoked, and the winner's cookie is already in the jar — a success.
  */
 export function isLostRefreshRace(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    error.status === 409 &&
-    error.code === 'INVALID_STATE' &&
-    (error.details as { status?: unknown } | undefined)?.status === 'ROTATED'
-  );
+  return detailsOf(error, 'INVALID_STATE')?.status === 'ROTATED';
 }
 
 /** The console's session: the tokens live in cookies, so it only knows how to refresh them. */

@@ -26,6 +26,7 @@ import {
 import { testPrisma, truncateAll } from '../setup/database';
 import { device, insertPlace, staff, taxonomy } from '../setup/fixtures';
 import { catalogServices } from '../setup/services';
+import type { Language } from '@wayfare/contracts';
 
 const prisma = testPrisma();
 let services: ReturnType<typeof catalogServices>;
@@ -81,7 +82,7 @@ const rowVersion = async (placeId: string, lang: string) =>
   ).syncVersion;
 
 /** The ids a language's delta since `since` lists, with the page's version and completeness. */
-const delta = async (lang: string | null, since: bigint, pageSize?: number) => {
+const delta = async (lang: Language | null, since: bigint, pageSize?: number) => {
   const page = await services.sync.changes({
     areaId: tax.area.id,
     since,
@@ -146,7 +147,7 @@ describe("a language's delta (K3, K4)", () => {
 
     await translated(place, 'fr');
     await settle();
-    for (const lang of ['en', 'ja', 'vi', 'de', null]) {
+    for (const lang of ['en', 'ja', 'vi', 'de', null] as const) {
       const page = await delta(lang, from);
       expect(page, String(lang)).toMatchObject({ ids: [], complete: true });
       expect(page.datasetVersion).toBeGreaterThan(from);
@@ -211,7 +212,7 @@ describe("a language's delta (K3, K4)", () => {
     });
     await withSyncWrite(prisma, (tx) => bumpSyncVersion(tx, place.id));
     await settle();
-    for (const lang of ['en', 'fr', 'ja', 'vi', null]) {
+    for (const lang of ['en', 'fr', 'ja', 'vi', null] as const) {
       expect(await delta(lang, from), String(lang)).toMatchObject({
         ids: [place.id],
         live: [false],
@@ -315,7 +316,7 @@ describe('tours (K3)', () => {
     const from = await services.sync.cap();
     await tourText('fr');
     await settle();
-    const changes = (lang: string) =>
+    const changes = (lang: Language) =>
       services.sync.tourChanges({ areaId: tax.area.id, since: from, lang });
     expect((await changes('en')).changes).toEqual([]);
     expect((await changes('ja')).changes).toEqual([]);
@@ -432,7 +433,8 @@ describe('the migration (K7)', () => {
     expect(await rowVersion(place.id, 'ko')).toBe(await version(place.id));
     await settle();
     const from = await services.sync.cap();
-    for (const lang of ['ko', 'en', null]) expect((await delta(lang, from)).ids).toEqual([]);
+    for (const lang of ['ko', 'en', null] as const)
+      expect((await delta(lang, from)).ids).toEqual([]);
 
     // The previous image during a rolling deploy: its row at 0, and its own bump of the Place.
     await prisma.$executeRaw`

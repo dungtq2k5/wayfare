@@ -1,12 +1,13 @@
 'use client';
 
 import {
-  ApiError,
   adminPlacesCreate,
   adminPlacesReplaceMenu,
   adminPlacesReplaceOpeningHours,
   adminPlacesReplacePhotos,
   adminPlacesUpdate,
+  ApiError,
+  hasErrorCode,
   ownerSubmissionsCreate,
 } from '@wayfare/api-client';
 import {
@@ -21,9 +22,11 @@ import {
   zCreatePlaceInput,
   zPlaceContentInput,
   zPlaceSubmissionPayload,
+  fromWire,
+  NarrationLanguageScope,
 } from '@wayfare/contracts';
 import { MenuCurrency } from '@wayfare/contracts';
-import type { NarrationLanguageScope, PlaceSubmissionPayload } from '@wayfare/contracts';
+import type { PlaceSubmissionPayload } from '@wayfare/contracts';
 import { ChangeChip } from '@wayfare/ui/content';
 import { Button } from '@wayfare/ui/button';
 import { LeaveDialog } from '@wayfare/ui/dialogs';
@@ -50,7 +53,7 @@ import { useConsole } from '../i18n/provider';
 import { useReauthSave } from '../session/reauth';
 import { useMe } from '../shell/me';
 import { SliderField } from './editorial-section';
-import { insidePolygon } from './geo';
+import { insidePolygon } from '@wayfare/ui/geo';
 import { ownerName } from './place-actions';
 import { HoursEditor, MenuEditor, PhotosEditor, rowKey } from './place-form-parts';
 import type { DishRow, HoursRow } from './place-form-parts';
@@ -262,7 +265,7 @@ export function PlaceForm({
             name: billing.data?.plan.name ?? '',
             maxPhotos: current.maxPhotosPerPlace,
             maxDishes: current.maxMenuItemsPerPlace,
-            scope: current.narrationLanguageScope as NarrationLanguageScope,
+            scope: fromWire(NarrationLanguageScope, current.narrationLanguageScope),
             autoNarration: current.autoNarration,
             maxPlaces: current.maxPlaces,
             waiting: current.reservedByPendingSubmissions,
@@ -273,7 +276,7 @@ export function PlaceForm({
                     name: next.name,
                     maxPhotos: next.grants.maxPhotosPerPlace,
                     maxDishes: next.grants.maxMenuItemsPerPlace,
-                    scope: next.grants.narrationLanguageScope as NarrationLanguageScope,
+                    scope: fromWire(NarrationLanguageScope, next.grants.narrationLanguageScope),
                   },
           };
         })();
@@ -292,7 +295,7 @@ export function PlaceForm({
         (row) =>
           validPoint &&
           row.boundary.coordinates[0] !== undefined &&
-          insidePolygon(point, row.boundary.coordinates[0]),
+          insidePolygon(point, row.boundary),
       ) ??
       areas.data?.find((row) => row.id === place?.areaId) ??
       null,
@@ -427,7 +430,7 @@ export function PlaceForm({
       else if (code === 'PHOTO_LIMIT_REACHED') setErrors({ photos: t('ownerForm.photoLimit') });
       else if (code === 'MENU_LIMIT_REACHED') setErrors({ menu: t('ownerForm.menuLimit') });
       else if (code === 'VALIDATION_FAILED' && error instanceof ApiError)
-        setErrors(serverFieldErrors(error.details, payload, translator));
+        setErrors(serverFieldErrors(error, payload, translator));
       else setAlert(errorText(error, translator));
     } finally {
       setBusy(null);
@@ -461,7 +464,7 @@ export function PlaceForm({
       toast.success(editing ? t('placeForm.saved') : t('placeForm.created'));
       router.push(`/places/${outcome.id}`);
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'INVALID_STATE') setStale(true);
+      if (hasErrorCode(error, 'INVALID_STATE')) setStale(true);
       else
         setAlert(
           error instanceof ApiError

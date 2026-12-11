@@ -4,7 +4,7 @@ import { cn } from '@wayfare/ui/cn';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useWeb } from '../i18n/provider';
-import { categoryIcon } from './category-icon';
+import { categoryIcon } from '@wayfare/ui/category-icon';
 
 export interface GalleryPhoto {
   readonly id: string;

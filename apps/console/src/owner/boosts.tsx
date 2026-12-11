@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, ownerBoostsRead, ownerBoostsSet } from '@wayfare/api-client';
+import { detailsOf, hasErrorCode, ownerBoostsRead, ownerBoostsSet } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { cn } from '@wayfare/ui/cn';
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@wayfare/ui/dialog';
@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { errorText } from '../client/errors';
 import { SponsoredChip } from '../components/sponsored-chip';
 import { useNames } from '../content/reference';
-import { formatDate } from '../i18n/format';
+import { formatDate, intlLocale } from '../i18n/format';
 import { useConsole } from '../i18n/provider';
 import { OWNER_KEYS, useBillingOverview, useOwnerPlaces, usePlans } from './queries';
 import type { BillingOverview, OwnerPlaceRow } from './queries';
@@ -108,7 +108,7 @@ export function BoostsCard({ overview }: { overview: BillingOverview }) {
           )
         : t('boosts.endedWhy.OWNER');
   const shortDate = (iso: string) =>
-    new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+    new Intl.DateTimeFormat(intlLocale(locale), {
       day: 'numeric',
       month: 'short',
     }).format(new Date(iso));
@@ -282,9 +282,8 @@ export function BoostChooser({
       },
       (error: unknown) => {
         setBusy(false);
-        if (error instanceof ApiError && error.code === 'BOOST_SLOTS_EXCEEDED') {
-          const details = error.details as { limit?: number } | undefined;
-          setLimit(details?.limit ?? boosts.slots);
+        if (hasErrorCode(error, 'BOOST_SLOTS_EXCEEDED')) {
+          setLimit(detailsOf(error, 'BOOST_SLOTS_EXCEEDED')?.limit ?? boosts.slots);
           return;
         }
         setAlert(errorText(error, translator));

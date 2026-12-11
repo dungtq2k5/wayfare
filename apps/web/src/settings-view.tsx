@@ -22,7 +22,7 @@ import { APP_VERSION } from './env';
 import { useWeb } from './i18n/provider';
 import { HomeScreenSteps } from './prompts/install-prompt';
 import { useLanguagePicker } from './shell/language-picker-state';
-import type { Theme } from './theme';
+import type { Theme } from '@wayfare/ui/theme';
 
 /** Chrome's own install prompt on Android (K13): kept until Settings offers it. */
 interface InstallEvent extends Event {

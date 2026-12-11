@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, authGoogleSignIn } from '@wayfare/api-client';
+import { ApiError, authGoogleSignIn, detailsOf } from '@wayfare/api-client';
 import { useCallback, useState } from 'react';
 import { useWeb } from '../i18n/provider';
 import { completeSignIn, countSavedHere } from './complete-sign-in';
@@ -43,14 +43,13 @@ export function useGoogleContinue(next: string | null) {
         await authGoogleSignIn({ idToken, preferredLocale: locale });
         await completeSignIn(next, savedHere, locale);
       } catch (error) {
-        const details = error instanceof ApiError ? error.details : undefined;
-        const linkTicket = (details as { linkTicket?: unknown } | undefined)?.linkTicket;
-        if (
-          error instanceof ApiError &&
-          error.code === 'GOOGLE_LINK_NEEDS_PASSWORD' &&
-          typeof linkTicket === 'string'
-        ) {
-          setTicket({ linkTicket, email: tokenEmail(idToken), at: Date.now() });
+        const needsPassword = detailsOf(error, 'GOOGLE_LINK_NEEDS_PASSWORD');
+        if (needsPassword !== undefined) {
+          setTicket({
+            linkTicket: needsPassword.linkTicket,
+            email: tokenEmail(idToken),
+            at: Date.now(),
+          });
         } else {
           setAlert(
             error instanceof ApiError ? tDynamic(`error.${error.code}`) : t('error.generic'),

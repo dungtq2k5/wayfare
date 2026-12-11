@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_OBJECT_PATH_LENGTH } from '../limits/objects';
 import { zUuidV7 } from '../common/ids';
 import { zSha256Hex } from '../events/event-definition';
 import { normalizeText } from '../common/text';
@@ -13,6 +14,7 @@ import {
   MAX_OPENING_HOURS_ROWS,
   MAX_PHONE_LENGTH,
   MAX_PLACE_NAME_LENGTH,
+  MAX_PUBLIC_CODE_INPUT_LENGTH,
   MAX_WEBSITE_URL_LENGTH,
   PRICE_BAND_MAX,
   PRICE_BAND_MIN,
@@ -46,12 +48,13 @@ export type ObjectMode = 'strict' | 'strip';
 export const objectOf = <T extends z.ZodRawShape>(mode: ObjectMode, shape: T) =>
   mode === 'strict' ? z.strictObject(shape) : z.object(shape);
 
+/** A WGS 84 latitude and longitude, in degrees: the fields of every point on the wire. */
+export const zLatitude = z.number().min(-90).max(90);
+export const zLongitude = z.number().min(-180).max(180);
+
 /** A WGS 84 point, in the given mode. */
 export const geoPointSchema = (mode: ObjectMode) =>
-  objectOf(mode, {
-    lat: z.number().min(-90).max(90),
-    lng: z.number().min(-180).max(180),
-  });
+  objectOf(mode, { lat: zLatitude, lng: zLongitude });
 
 /** A WGS 84 point (rdm-spec §2.6). Longitude comes second here and first in SQL. */
 export const zGeoPoint = geoPointSchema('strict');
@@ -80,7 +83,7 @@ export function formatPublicCode(code: string): string {
 /** A Place's printed code (rdm-spec C-1), canonicalized: eight Crockford base32 characters. */
 export const zPublicCode = z
   .string()
-  .max(16)
+  .max(MAX_PUBLIC_CODE_INPUT_LENGTH)
   .transform((value, ctx) => {
     const code = canonicalPublicCode(value);
     if (code === null) {
@@ -134,7 +137,7 @@ export const zOpeningHours = z.array(zOpeningHoursRow).max(MAX_OPENING_HOURS_ROW
 /** One stored WebP variant (rdm-spec C-5). */
 export const zPhotoVariant = z
   .object({
-    objectPath: z.string().min(1).max(512),
+    objectPath: z.string().min(1).max(MAX_OBJECT_PATH_LENGTH),
     sha256: zSha256Hex,
     bytes: z.number().int().min(1),
     width: z.number().int().min(1),

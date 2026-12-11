@@ -2,6 +2,7 @@
   "name": "@wayfare/core",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "Pure domain rules shared by the server and the clients: ranking, walking time, the content fallback chain (conventions \u00a73.2).",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

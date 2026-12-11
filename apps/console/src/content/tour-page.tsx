@@ -1,7 +1,8 @@
 'use client';
 
+import { SOURCE_LANGUAGE, AuditResourceType } from '@wayfare/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, adminToursActivate, adminToursGet } from '@wayfare/api-client';
+import { adminToursActivate, adminToursGet, hasErrorCode } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { FormAlert } from '@wayfare/ui/field';
 import { PageHeader } from '@wayfare/ui/list';
@@ -92,7 +93,7 @@ export function TourPage({ initial }: { initial: TourDetail }) {
       },
       (error: unknown) =>
         setGate(
-          error instanceof ApiError && error.code === 'AREA_INACTIVE'
+          hasErrorCode(error, 'AREA_INACTIVE')
             ? t('tour.areaInactive', { area: names.area(data.areaCode) })
             : errorText(error, translator),
         ),
@@ -289,9 +290,9 @@ export function TourPage({ initial }: { initial: TourDetail }) {
           >
             <Facts
               rows={[
-                [t('tour.sourceLang', { language: autonym('vi') }), t('tour.source')],
+                [t('tour.sourceLang', { language: autonym(SOURCE_LANGUAGE) }), t('tour.source')],
                 ...data.localizations
-                  .filter((row) => row.lang !== 'vi')
+                  .filter((row) => row.lang !== SOURCE_LANGUAGE)
                   .map(
                     (row) =>
                       [
@@ -310,13 +311,17 @@ export function TourPage({ initial }: { initial: TourDetail }) {
             placeId={data.id}
             name={data.titleVi}
             code={data.publicCode}
-            src={`/admin/tours/${data.id}/qr`}
+            sticker="tour"
             title={t('tour.linkTitle')}
             body={t('tour.linkBody', { code: printedCode(data.publicCode) })}
             link={tourLink(data.publicCode)}
           />
           {can('audit.read') ? (
-            <RecordHistory resourceType="TOUR" resourceId={data.id} createdAt={data.createdAt} />
+            <RecordHistory
+              resourceType={AuditResourceType.TOUR}
+              resourceId={data.id}
+              createdAt={data.createdAt}
+            />
           ) : null}
         </div>
         <div className="flex flex-col gap-6">

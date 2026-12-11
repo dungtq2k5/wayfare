@@ -1,3 +1,6 @@
+import { NETWORK_ERROR_CODE } from '@wayfare/api-client';
+import { AudioTier, OnDemandStatus } from '@wayfare/contracts';
+
 /** A story's stored audio, as the API serves it. */
 export interface StoredAudio {
   readonly url: string;
@@ -8,9 +11,9 @@ export interface StoredAudio {
 export type Rung = 'file' | 'on-demand' | 'stream' | 'voice';
 
 export type OnDemandAnswer =
-  | { readonly status: 'READY'; readonly audio: StoredAudio }
-  | { readonly status: 'PENDING'; readonly retryAfterMs: number }
-  | { readonly status: 'UNAVAILABLE' };
+  | { readonly status: OnDemandStatus.READY; readonly audio: StoredAudio }
+  | { readonly status: OnDemandStatus.PENDING; readonly retryAfterMs: number }
+  | { readonly status: OnDemandStatus.UNAVAILABLE };
 
 export interface LadderDeps {
   /** True once the tourist moved on (another story, another language): the answer is dropped. */
@@ -32,7 +35,11 @@ export interface LadderDeps {
 
 /** Where the ladder landed. A file names its rung: the Place's own (`T1`) or made on demand (`T1_5`). */
 export type Resolution =
-  | { readonly kind: 'file'; readonly audio: StoredAudio; readonly tier: 'T1' | 'T1_5' }
+  | {
+      readonly kind: 'file';
+      readonly audio: StoredAudio;
+      readonly tier: AudioTier.T1 | AudioTier.T1_5;
+    }
   | { readonly kind: 'stream' }
   | { readonly kind: 'voice'; readonly offline: boolean }
   | { readonly kind: 'unavailable' }
@@ -40,7 +47,7 @@ export type Resolution =
 
 function failureOf(error: unknown): { status: number; code: string } {
   const e = error as { status?: number; code?: string } | null;
-  return { status: e?.status ?? 0, code: e?.code ?? 'NETWORK_ERROR' };
+  return { status: e?.status ?? 0, code: e?.code ?? NETWORK_ERROR_CODE };
 }
 
 /**
@@ -59,7 +66,9 @@ export async function resolveSource(
     switch (rung) {
       case 'file': {
         if (!deps.isOffline() || (await deps.isCached(audio!.url))) {
-          return deps.stale() ? { kind: 'discarded' } : { kind: 'file', audio: audio!, tier: 'T1' };
+          return deps.stale()
+            ? { kind: 'discarded' }
+            : { kind: 'file', audio: audio!, tier: AudioTier.T1 };
         }
         rung = 'voice';
         break;
@@ -81,12 +90,12 @@ export async function resolveSource(
           break;
         }
         if (deps.stale()) return { kind: 'discarded' };
-        if (answer.status === 'UNAVAILABLE') {
+        if (answer.status === OnDemandStatus.UNAVAILABLE) {
           rung = 'voice';
           break;
         }
-        let made: StoredAudio | null = answer.status === 'READY' ? answer.audio : null;
-        if (answer.status === 'PENDING') {
+        let made: StoredAudio | null = answer.status === OnDemandStatus.READY ? answer.audio : null;
+        if (answer.status === OnDemandStatus.PENDING) {
           const deadline = deps.now() + deps.onDemandWaitMs;
           while (made === null && deps.now() < deadline) {
             await deps.sleep(Math.min(answer.retryAfterMs, Math.max(0, deadline - deps.now())));
@@ -103,7 +112,9 @@ export async function resolveSource(
           rung = 'stream';
           break;
         }
-        return deps.stale() ? { kind: 'discarded' } : { kind: 'file', audio: made, tier: 'T1_5' };
+        return deps.stale()
+          ? { kind: 'discarded' }
+          : { kind: 'file', audio: made, tier: AudioTier.T1_5 };
       }
       case 'stream':
         if (deps.isOffline()) {

@@ -2,6 +2,7 @@
   "name": "@wayfare/web",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "The tourist web app: a Place from its sticker, the map, the stories, an account — Next.js, calling the gateway as a browser would (ADR 0060).",
   "scripts": {
     "dev": "next dev --port 5174",

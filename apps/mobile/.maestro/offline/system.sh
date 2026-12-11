@@ -1,8 +1,8 @@
-#!/bin/sh
+#!/bin/bash
 # Offline packs' Maestro run with the parts Maestro cannot do itself: a fresh install, the largest
 # text, the network removed and restored, the app killed mid-download, a damaged file, an update
 # made through the admin API, another language, and the pack used with no network.
-#   sh apps/mobile/.maestro/offline/system.sh
+#   bash apps/mobile/.maestro/offline/system.sh
 # Needs the local stack (`pnpm mobile:reverse`), a Diagnostics build and the super admin of
 # `bootstrap:super-admin`. Each part starts from what the one before left. Restores the network,
 # the font scale, location and the Place it edits, even on a failure.
@@ -10,6 +10,7 @@ set -e
 cd "$(dirname "$0")"
 . ../common/stack-ready.sh
 . ../common/animations.sh
+. ../common/emulator-position.sh
 API=http://localhost:13000/api/v1
 JAR=$(mktemp)
 FONT=$(adb shell settings get system font_scale)
@@ -97,9 +98,14 @@ maestro test steps/other-language.yaml
 
 # The pack in use with no network (edge 9), from a cold start; location on, as a tourist's would
 # be: Explore's offline note belongs to its list by distance.
-adb shell settings put secure location_mode 3
-offline
-adb shell am force-stop app.wayfare
-maestro test steps/in-use.yaml
-online
+# SKIP_IN_USE=1 (the emulator driver): the emulator gives the app no position once location was
+# off, and the note needs one; this part is checked on the phone.
+if [ "${SKIP_IN_USE:-}" != 1 ]; then
+  adb shell settings put secure location_mode 3
+  position_back
+  offline
+  adb shell am force-stop app.wayfare
+  maestro test steps/in-use.yaml
+  online
+fi
 echo "Large-text and in-use screenshots: ~/.maestro/tests/<run>/<flow>/"

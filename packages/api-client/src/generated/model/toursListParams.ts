@@ -16,6 +16,7 @@ areaId: string;
  */
 lang: string;
 /**
+ * @minLength 1
  * @maxLength 512
  */
 cursor?: string;

@@ -1,11 +1,12 @@
 import { ContentTier } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import { contentRows, resolveContentTier } from './content-tier';
+import type { Language } from '@wayfare/contracts';
 
 const CURRENT = 'a'.repeat(64);
 const OLD = 'b'.repeat(64);
 const source = { name: 'Chợ Bến Thành', description: 'Chợ có từ năm 1914.', contentHash: CURRENT };
-const row = (lang: string, hash = CURRENT) => ({
+const row = (lang: Language, hash = CURRENT) => ({
   lang,
   name: `name-${lang}`,
   description: `description-${lang}`,
@@ -71,9 +72,9 @@ describe('resolveContentTier', () => {
 
 describe('contentRows', () => {
   it('names exactly the rows resolveContentTier can serve each language from', () => {
-    const langs = ['en', 'vi', 'ja', 'fr'];
+    const langs: Language[] = ['en', 'vi', 'ja', 'fr'];
     // Every subset of rows, for every requested language: what is served is one of contentRows'.
-    for (const requested of [null, 'en', 'vi', 'ja', 'fr']) {
+    for (const requested of [null, 'en', 'vi', 'ja', 'fr'] as const) {
       const { own, fallback } = contentRows(requested);
       for (let mask = 0; mask < 1 << langs.length; mask++) {
         const localizations = langs.filter((_, bit) => mask & (1 << bit)).map((lang) => row(lang));

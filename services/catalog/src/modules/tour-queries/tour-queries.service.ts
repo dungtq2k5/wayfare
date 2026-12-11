@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ACTIVATION_LANGUAGE,
   canonicalPublicCode,
   PlaceStatus,
   TourStatus,
@@ -29,6 +30,7 @@ import { toPhotoVariantViews, toPhotoView } from '../places/place.mapper';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncService } from '../sync/sync.service';
 import { isLiveStop, readTourStops } from '../tours/domain/tour-stops';
+import type { Language } from '@wayfare/contracts';
 
 // Widened: statuses are read from the database as plain strings.
 const ACTIVE: string = TourStatus.ACTIVE;
@@ -52,8 +54,8 @@ const syncFields = z.object({
 });
 
 /** The rows the fallback chain can reach for `requested`. */
-const reachable = (requested: string | null): string[] => [
-  ...new Set([...(requested === null ? [] : [requested]), 'en']),
+const reachable = (requested: Language | null): string[] => [
+  ...new Set([...(requested === null ? [] : [requested]), ACTIVATION_LANGUAGE]),
 ];
 
 /** A tour as the tourist reads load it. */
@@ -213,7 +215,7 @@ export class TourQueriesService {
 
   // ─── Helpers ──────────────────────────────────────────────────────────────────────────────
 
-  private withLanguages(requested: string | null) {
+  private withLanguages(requested: Language | null) {
     return {
       ...TOUR_SELECT,
       localizations: {
@@ -229,7 +231,7 @@ export class TourQueriesService {
    */
   private async detail(
     where: { id: string } | { publicCode: string },
-    requested: string | null,
+    requested: Language | null,
   ): Promise<catalogGrpc.TourDetail> {
     const row = await this.prisma.tour.findUnique({
       where,
@@ -321,7 +323,10 @@ export class TourQueriesService {
     };
   }
 
-  private async summary(row: TourRow, requested: string | null): Promise<catalogGrpc.TourSummary> {
+  private async summary(
+    row: TourRow,
+    requested: Language | null,
+  ): Promise<catalogGrpc.TourSummary> {
     const [counted] = await this.prisma.$queryRaw<{ live: number }[]>`
       SELECT count(*)::int AS live FROM tour_stops s JOIN places p ON p.id = s.place_id
       WHERE s.tour_id = ${row.id}::uuid AND p.status = ${PlaceStatus.ACTIVE}
@@ -340,7 +345,7 @@ export class TourQueriesService {
   }
 
   /** The tour's text in `requested`, through the one fallback chain (rdm-spec §1.5). */
-  private text(row: TourRow, requested: string | null): catalogGrpc.TourText {
+  private text(row: TourRow, requested: Language | null): catalogGrpc.TourText {
     const resolved = resolveContentTier({
       requested,
       localizations: row.localizations.map((l) => ({

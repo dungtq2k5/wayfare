@@ -1,10 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { businessDayStart, nextBusinessDay } from '@wayfare/contracts';
+import {
+  AnalyticsEventType,
+  AnalyticsTrigger,
+  AudioTier,
+  businessDayStart,
+  dateOf,
+  DAY_MS,
+  nextBusinessDay,
+} from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { PrismaService } from '../prisma/prisma.service';
 import { rebuildable, rebuildWindow } from './domain/rollup-window';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Rebuilds whole business days from A-2 into A-4 and A-6 (rdm-spec A-4, A-6) — yesterday and
@@ -33,7 +39,7 @@ export class DailyRollupJob implements ScheduledJob {
       );
     const start = businessDayStart(day);
     const end = businessDayStart(nextBusinessDay(day));
-    const date = new Date(`${day}T00:00:00Z`);
+    const date = dateOf(day);
     await this.prisma.$transaction(async (tx) => {
       await tx.placeDailyStats.deleteMany({ where: { day: date } });
       await tx.activityDailyStats.deleteMany({ where: { day: date } });
@@ -42,15 +48,15 @@ export class DailyRollupJob implements ScheduledJob {
           narrations_abandoned, geofence_started, tap_started, qr_started, listen_ms_sum,
           listen_count, opens, computed_at)
         SELECT place_id, ${date}::date,
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_COMPLETED'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_ABANDONED'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND trigger = 'GEOFENCE'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND trigger = 'TAP'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND trigger = 'QR'),
-          COALESCE(sum(listen_ms) FILTER (WHERE event_type IN ('NARRATION_COMPLETED', 'NARRATION_ABANDONED')), 0),
-          count(listen_ms) FILTER (WHERE event_type IN ('NARRATION_COMPLETED', 'NARRATION_ABANDONED')),
-          count(*) FILTER (WHERE event_type = 'PLACE_OPENED'),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_COMPLETED}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_ABANDONED}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND trigger = ${AnalyticsTrigger.GEOFENCE}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND trigger = ${AnalyticsTrigger.TAP}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND trigger = ${AnalyticsTrigger.QR}),
+          COALESCE(sum(listen_ms) FILTER (WHERE event_type IN (${AnalyticsEventType.NARRATION_COMPLETED}, ${AnalyticsEventType.NARRATION_ABANDONED})), 0),
+          count(listen_ms) FILTER (WHERE event_type IN (${AnalyticsEventType.NARRATION_COMPLETED}, ${AnalyticsEventType.NARRATION_ABANDONED})),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.PLACE_OPENED}),
           ${now}
         FROM events
         WHERE place_id IS NOT NULL AND occurred_at >= ${start} AND occurred_at < ${end}
@@ -61,16 +67,16 @@ export class DailyRollupJob implements ScheduledJob {
           narrations_started, narrations_completed, tier1_narrations, tier1_5_narrations,
           tier2_narrations, tier3_narrations, pack_installs, searches, computed_at)
         SELECT ${date}::date, '*', platform,
-          count(*) FILTER (WHERE event_type = 'APP_OPENED'),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.APP_OPENED}),
           count(DISTINCT analytics_device_id),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_COMPLETED'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND audio_tier = 'T1'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND audio_tier = 'T1_5'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND audio_tier = 'T2'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND audio_tier = 'T3'),
-          count(*) FILTER (WHERE event_type = 'PACK_INSTALLED'),
-          count(*) FILTER (WHERE event_type = 'SEARCH_PERFORMED'),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_COMPLETED}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND audio_tier = ${AudioTier.T1}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND audio_tier = ${AudioTier.T1_5}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND audio_tier = ${AudioTier.T2}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND audio_tier = ${AudioTier.T3}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.PACK_INSTALLED}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.SEARCH_PERFORMED}),
           ${now}
         FROM events
         WHERE occurred_at >= ${start} AND occurred_at < ${end}
@@ -81,16 +87,16 @@ export class DailyRollupJob implements ScheduledJob {
           narrations_completed, tier1_narrations, tier1_5_narrations, tier2_narrations,
           tier3_narrations, computed_at)
         SELECT ${date}::date, lang, platform,
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_COMPLETED'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND audio_tier = 'T1'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND audio_tier = 'T1_5'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND audio_tier = 'T2'),
-          count(*) FILTER (WHERE event_type = 'NARRATION_STARTED' AND audio_tier = 'T3'),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_COMPLETED}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND audio_tier = ${AudioTier.T1}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND audio_tier = ${AudioTier.T1_5}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND audio_tier = ${AudioTier.T2}),
+          count(*) FILTER (WHERE event_type = ${AnalyticsEventType.NARRATION_STARTED} AND audio_tier = ${AudioTier.T3}),
           ${now}
         FROM events
         WHERE lang IS NOT NULL AND lang <> '*'
-          AND event_type IN ('NARRATION_STARTED', 'NARRATION_COMPLETED')
+          AND event_type IN (${AnalyticsEventType.NARRATION_STARTED}, ${AnalyticsEventType.NARRATION_COMPLETED})
           AND occurred_at >= ${start} AND occurred_at < ${end}
         GROUP BY lang, platform`;
       await tx.rollupDay.upsert({

@@ -46124,6 +46124,7 @@
             "required": false,
             "in": "query",
             "schema": {
+              "minLength": 1,
               "maxLength": 512,
               "type": "string"
             }
@@ -47198,8 +47199,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "minLength": 1,
-              "maxLength": 64,
+              "maxLength": 16,
               "type": "string"
             }
           },
@@ -81213,8 +81213,7 @@
             "required": true,
             "in": "query",
             "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
               "type": "string"
             }
           },
@@ -81654,8 +81653,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
               "type": "string"
             }
           },
@@ -81675,12 +81673,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "default": "false",
-              "type": "string",
-              "enum": [
-                "true",
-                "false"
-              ]
+              "type": "string"
             }
           },
           {

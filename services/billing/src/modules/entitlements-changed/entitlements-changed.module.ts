@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
-import { SocketEmitter } from '@wayfare/nest-common';
+import { REDIS, SocketEmitter } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
-import { REDIS } from '../redis/redis.module';
 import { EntitlementsChangedConsumer, SOCKET_EMITTER } from './entitlements-changed.consumer';
 
 /**

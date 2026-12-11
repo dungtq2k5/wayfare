@@ -12,13 +12,19 @@ import {
   adminLocalizationsPut,
   adminLocalizationsRevert,
   adminPlacesList,
-  ApiError,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import type {
   CorrectionListItemResponseDto,
   LocalizationOverviewResponseDto,
 } from '@wayfare/api-client';
-import { MAX_DESCRIPTION_CHARS, MAX_PLACE_NAME_LENGTH, zCorrectionInput } from '@wayfare/contracts';
+import {
+  CORRECTIONS_SHOW,
+  MAX_DESCRIPTION_CHARS,
+  MAX_PLACE_NAME_LENGTH,
+  zCorrectionInput,
+  SOURCE_LANGUAGE,
+} from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { ConfirmDialog, LeaveDialog } from '@wayfare/ui/dialogs';
 import { Field, FormAlert, Input, Textarea } from '@wayfare/ui/field';
@@ -55,7 +61,6 @@ type Language = Overview['languages'][number];
 type Item = CorrectionListItemResponseDto;
 export type TargetType = Overview['targetType'];
 
-const SHOWS = ['REVIEW_FIRST', 'RECENT'] as const;
 const PAGE_SIZE = 20;
 const targetHref = (type: string, id: string) => `/narration/corrections/${type}/${id}`;
 
@@ -81,7 +86,7 @@ export function Corrections() {
   const { t, tDynamic, locale } = translator;
   const who = useWho();
   const [search, setSearch] = useState('');
-  const [show, setShow] = useState<(typeof SHOWS)[number]>('REVIEW_FIRST');
+  const [show, setShow] = useState<(typeof CORRECTIONS_SHOW)[number]>('REVIEW_FIRST');
   const query = search.trim();
   const places = useQuery({
     queryKey: ['correction-places', query],
@@ -144,8 +149,11 @@ export function Corrections() {
         <Filter
           name={t('corr.shows')}
           value={show}
-          options={SHOWS.map((value) => ({ value, label: tDynamic(`corr.show.${value}`) }))}
-          onChange={(value) => setShow((value ?? 'REVIEW_FIRST') as (typeof SHOWS)[number])}
+          options={CORRECTIONS_SHOW.map((value) => ({
+            value,
+            label: tDynamic(`corr.show.${value}`),
+          }))}
+          onChange={(value) => setShow(value ?? 'REVIEW_FIRST')}
         />
       </div>
       {query === '' ? null : (
@@ -255,12 +263,13 @@ export function TargetLanguages({ initial }: { initial: Overview }) {
   const overview = useOverview(initial).data;
   const place = placeHref(overview);
   const rows = [...overview.languages].sort((a, b) =>
-    a.lang === 'vi' ? -1 : b.lang === 'vi' ? 1 : 0,
+    a.lang === SOURCE_LANGUAGE ? -1 : b.lang === SOURCE_LANGUAGE ? 1 : 0,
   );
   const base = targetHref(overview.targetType, overview.targetId);
 
   const text = (row: Language) => {
-    if (row.lang === 'vi') return <span className="text-muted-foreground">{t('corr.source')}</span>;
+    if (row.lang === SOURCE_LANGUAGE)
+      return <span className="text-muted-foreground">{t('corr.source')}</span>;
     if (row.correction !== null && row.needsReview)
       return (
         <span className="flex flex-col items-start gap-1">
@@ -288,7 +297,7 @@ export function TargetLanguages({ initial }: { initial: Overview }) {
     );
   };
   const action = (row: Language) => {
-    if (row.lang === 'vi')
+    if (row.lang === SOURCE_LANGUAGE)
       return place === null ? null : (
         <Button asChild variant="link" size="sm">
           <Link href={`${place}/edit`}>{t('corr.editOnPlace')}</Link>
@@ -311,7 +320,9 @@ export function TargetLanguages({ initial }: { initial: Overview }) {
   };
   const language = (row: Language) => (
     <span lang={row.lang} className="font-medium whitespace-nowrap text-foreground">
-      {row.lang === 'vi' ? t('corr.sourceLabel', { language: autonym('vi') }) : autonym(row.lang)}
+      {row.lang === SOURCE_LANGUAGE
+        ? t('corr.sourceLabel', { language: autonym(SOURCE_LANGUAGE) })
+        : autonym(row.lang)}
     </span>
   );
 
@@ -431,8 +442,7 @@ export function CorrectionEditor({ initial, lang }: { initial: Overview; lang: s
       },
       (error: unknown) => {
         setBusy(false);
-        if (error instanceof ApiError && error.code === 'LOCALIZATION_SOURCE_CHANGED')
-          setChanged(true);
+        if (hasErrorCode(error, 'LOCALIZATION_SOURCE_CHANGED')) setChanged(true);
         else setAlert(errorText(error, translator));
       },
     );
@@ -510,7 +520,7 @@ export function CorrectionEditor({ initial, lang }: { initial: Overview; lang: s
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Card className="flex flex-col gap-4" aria-labelledby="correction-source" lang="vi">
             <h2 id="correction-source" className="text-lg font-semibold text-foreground">
-              {t('corr.sourceLabel', { language: autonym('vi') })}
+              {t('corr.sourceLabel', { language: autonym(SOURCE_LANGUAGE) })}
             </h2>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
               <dt className="text-muted-foreground">{t('corrEdit.name')}</dt>

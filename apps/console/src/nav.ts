@@ -217,7 +217,7 @@ export function ownershipOf(me: {
  * applicant has their registration in its place.
  */
 export function navigationFor(
-  permissions: readonly string[],
+  permissions: readonly PermissionCode[],
   ownership: Ownership = null,
 ): NavGroup[] {
   const held = new Set(permissions);
@@ -239,6 +239,6 @@ export function navItemFor(path: string): NavItem | undefined {
 }
 
 /** Whether a permission set may open an item (K5). */
-export function mayOpen(item: NavItem, permissions: readonly string[]): boolean {
+export function mayOpen(item: NavItem, permissions: readonly PermissionCode[]): boolean {
   return item.anyOf.length === 0 || item.anyOf.some((code) => permissions.includes(code));
 }

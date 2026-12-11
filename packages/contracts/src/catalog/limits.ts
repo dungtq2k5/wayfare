@@ -68,6 +68,9 @@ export const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 /** The length of a Place's public code (rdm-spec C-1). */
 export const PUBLIC_CODE_LENGTH = 8;
 
+/** The longest a typed or printed code may be before it is canonicalized: `K7M2 Q9XA` and the like. */
+export const MAX_PUBLIC_CODE_INPUT_LENGTH = 16;
+
 /** A public code: `PUBLIC_CODE_LENGTH` Crockford characters. */
 export const PUBLIC_CODE_PATTERN = new RegExp(`^[${CROCKFORD_ALPHABET}]{${PUBLIC_CODE_LENGTH}}$`);
 

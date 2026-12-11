@@ -16,8 +16,10 @@ import { EVENT_DEFINITIONS, EVENT_REGISTRY, SENSITIVE_SUBJECTS } from './registr
 import { streamsForSubject } from './streams';
 
 const definitions: readonly EventDefinition[] = EVENT_DEFINITIONS;
+/** Every fixture, looked up by any subject: one without a fixture must fail, not fail to compile. */
+const fixtures: Readonly<Record<string, EventFixture | undefined>> = EVENT_FIXTURES;
 function fixtureFor(subject: string): EventFixture {
-  const fixture = EVENT_FIXTURES[subject];
+  const fixture = fixtures[subject];
   if (!fixture) throw new Error(`No fixture for ${subject}`);
   return fixture;
 }

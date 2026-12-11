@@ -6,7 +6,8 @@ import {
   adminAreasList,
   adminAreasUpdate,
   adminPlacesList,
-  ApiError,
+  detailsOf,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import type { AdminAreaResponseDto, CreateAreaDto } from '@wayfare/api-client';
 import { AREA_ZOOM_MAX, AREA_ZOOM_MIN, zAreaCode } from '@wayfare/contracts';
@@ -139,10 +140,8 @@ export function AreaForm({ area }: { area: Area | null }) {
   };
 
   const refused = (error: unknown): boolean => {
-    if (!(error instanceof ApiError)) return false;
-    const details = error.details as Record<string, unknown> | undefined;
-    if (error.code === 'AREA_OVERLAPS') {
-      const codes = (details?.codes as string[] | undefined) ?? [];
+    if (hasErrorCode(error, 'AREA_OVERLAPS')) {
+      const codes = detailsOf(error, 'AREA_OVERLAPS')?.codes ?? [];
       const other = others.data?.find((row) => row.code === codes[0]);
       setRefusal({
         kind: 'overlap',
@@ -154,23 +153,24 @@ export function AreaForm({ area }: { area: Area | null }) {
       });
       return true;
     }
-    if (error.code === 'AREA_EXCLUDES_PLACES') {
-      const ids = (details?.placeIds as string[] | undefined) ?? [];
+    if (hasErrorCode(error, 'AREA_EXCLUDES_PLACES')) {
+      const details = detailsOf(error, 'AREA_EXCLUDES_PLACES');
+      const ids: readonly string[] = details?.placeIds ?? [];
       // The API names the first 20; the count says them all.
       const rows = (places.data ?? []).filter((row) => ids.includes(row.id));
       setRefusal({
         kind: 'outside',
-        count: Number(details?.count ?? ids.length),
+        count: details?.count ?? ids.length,
         names: rows.map((row) => row.nameVi),
         points: rows.map((row) => [row.location.lng, row.location.lat] as const),
       });
       return true;
     }
-    if (error.code === 'VALIDATION_FAILED') {
-      const issues = (details?.issues as { path?: string; code?: string }[] | undefined) ?? [];
+    if (hasErrorCode(error, 'VALIDATION_FAILED')) {
+      const issues = detailsOf(error, 'VALIDATION_FAILED')?.issues ?? [];
       const found: FieldErrors = {};
       for (const issue of issues) {
-        const field = (issue.path ?? '').split('/')[1] ?? '';
+        const field = issue.path.split('/')[1] ?? '';
         if (field === 'code' && issue.code === 'taken')
           found.code = t('areaForm.codeTaken', { code });
         else if (field === 'boundary') found.boundary = t('geojson.crossing');

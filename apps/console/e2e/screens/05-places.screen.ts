@@ -134,7 +134,7 @@ test('L1 the Places list', async ({ page }) => {
       if (row.nameVi === 'Bến Bạch Đằng') row.status = 'PROCESSING';
       if (row.nameVi.startsWith('Cà Phê Mẫu K')) {
         row.status = 'INACTIVE';
-        row.inactiveReason = 'ENTITLEMENT';
+        row.inactiveReason = 'ENTITLEMENT_LIMIT';
       }
     }
     return route.fulfill({ response, json: answer });

@@ -10,6 +10,8 @@ import {
   JobsModule as SchedulerModule,
   OpsModule,
   packageRoot,
+  RedisLifecycle,
+  RedisModule,
 } from '@wayfare/nest-common';
 import { envSchema } from './config/env.schema';
 import type { AnalyticsConfig } from './config/env.schema';
@@ -17,12 +19,11 @@ import { EventsModule } from './modules/events/events.module';
 import { PrismaModule } from './modules/prisma/prisma.module';
 import { PrismaService } from './modules/prisma/prisma.service';
 import { ReadsModule } from './modules/reads/reads.module';
-import { RedisLifecycle, RedisModule } from './modules/redis/redis.module';
 import { DailyRollupJob } from './modules/scheduled/daily-rollup.job';
 import { HeatmapFlushJob } from './modules/scheduled/heatmap-flush.job';
 import { RawPruneJob } from './modules/scheduled/raw-prune.job';
 import { RuntimeFlushJob } from './modules/scheduled/runtime-flush.job';
-import { ScheduledModule } from './modules/scheduled/scheduled.module';
+import { SCHEDULED_JOBS, ScheduledModule } from './modules/scheduled/scheduled.module';
 
 const ROOT = packageRoot(__dirname);
 
@@ -53,7 +54,8 @@ export class AppModule {
         createConfigModule('analytics', envSchema, { source: options.env }),
         createLoggerModuleAsync(),
         PrismaModule,
-        RedisModule,
+        // Redis: the heatmap's cell-hour counters and the runtime lane's Area-hour counters (rdm-spec A-3, A-5).
+        RedisModule.forService('analytics'),
         EventsModule,
         ReadsModule,
         SchedulerModule.forRootAsync({
@@ -78,6 +80,7 @@ export class AppModule {
             redisUrl: config.get('REDIS_URL', { infer: true }),
             db: prisma,
             jobs: [heatmap, runtime, rollup, prune],
+            expected: SCHEDULED_JOBS,
             enabled: jobs && config.get('JOBS_ENABLED', { infer: true }),
           }),
         }),

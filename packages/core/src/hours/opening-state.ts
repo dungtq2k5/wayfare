@@ -1,3 +1,5 @@
+import { DAY_MS, MINUTE_MS } from '@wayfare/contracts';
+import type { OpeningHoursRow } from '@wayfare/contracts';
 /**
  * Whether a Place is open, from its opening-hours rows (rdm-spec C-16), in the business time zone.
  * Pure: it takes the instant as an argument and never reads the phone's zone, so a tourist's
@@ -14,24 +16,17 @@ export const BUSINESS_UTC_OFFSET_MS = 7 * 3_600_000;
 /** "Closes soon" starts this many minutes before closing. */
 export const CLOSES_SOON_MINUTES = 60;
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 86_400_000;
 const DAY_MINUTES = 1_440;
 /** How far ahead to look for the next opening, in days. */
 const LOOKAHEAD_DAYS = 8;
 
-/** One row of `place_opening_hours` as the app holds it. */
-export interface OpeningHoursRowInput {
-  /** ISO weekday, 1 = Monday … 7 = Sunday; exactly one of this and `specificDate`. */
-  readonly weekday?: number | undefined;
-  /** An exception day, `YYYY-MM-DD`. */
-  readonly specificDate?: string | undefined;
-  /** `HH:MM`, local business time. */
-  readonly opensAt?: string | undefined;
-  /** `HH:MM`; earlier than `opensAt` means the interval ends the next day. */
-  readonly closesAt?: string | undefined;
-  readonly isClosed?: boolean | undefined;
-}
+/**
+ * One row of `place_opening_hours` as the app holds it: contracts' row, with every field optional
+ * (the app reads rows it did not validate).
+ */
+export type OpeningHoursRowInput = {
+  readonly [K in keyof OpeningHoursRow]?: OpeningHoursRow[K] | undefined;
+};
 
 /** The business-zone calendar at an instant. */
 export interface BusinessClock {

@@ -10,6 +10,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MAX_POLICY_VERSION_LENGTH,
   MAX_REFRESH_TOKEN_LENGTH,
+  REFRESH_RACE_GRACE_MS,
   normalizeText,
   parseEnum,
   SessionClient,
@@ -89,6 +90,17 @@ const LOGIN_USER_SELECT_WITH_ERASURE = {
 } as const satisfies Prisma.UserSelect;
 
 /** Signing in and out, refresh rotation and revocation (api-endpoints-plan §1.2, rdm-spec I-1, I-3). */
+/** The session row a refresh reads first. */
+interface RefreshedRow {
+  readonly id: string;
+  readonly userId: string;
+  readonly familyId: string;
+  readonly deviceId: string | null;
+  readonly expiresAt: Date;
+  readonly rotatedAt: Date | null;
+  readonly revokedAt: Date | null;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -285,16 +297,24 @@ export class AuthService {
           expiresAt: true,
           rotatedAt: true,
           revokedAt: true,
+          revokedReason: true,
         },
       });
       if (row === null) throw rpcError('UNAUTHENTICATED');
       const rowClient = parseEnum(SessionClient, row.client);
-      const decision = decideRefresh({ ...row, client: rowClient }, client, now);
+      // A successor revoked because the phone asked again is a replay when it comes back: the
+      // install that holds it is not the one the session lives on (ADR 0067).
+      const decision =
+        row.revokedReason === SessionRevokedReason.REISSUED
+          ? 'REPLAY'
+          : decideRefresh({ ...row, client: rowClient }, client, now);
       if (decision === 'UNKNOWN' || decision === 'REVOKED' || decision === 'EXPIRED') {
         throw rpcError('UNAUTHENTICATED');
       }
       if (decision === 'RACE') throw rpcError('INVALID_STATE', { status: 'ROTATED' });
       if (decision === 'REPLAY') {
+        const reissued = await this.reissue(row, rowClient, context, now);
+        if (reissued !== null) return reissued;
         await this.prisma.$transaction(async (tx) => {
           const revoked = await this.sessions.revokeFamilies(
             tx,
@@ -325,43 +345,123 @@ export class AuthService {
           data: { rotatedAt: now },
         });
         if (rotated.count === 0) return { kind: 'retry' } as const; // a concurrent refresh won
-        const user = await tx.user.findUniqueOrThrow({
-          where: { id: row.userId },
-          select: LOGIN_USER_SELECT_WITH_ERASURE,
-        });
-        const reason =
-          user.erasedAt !== null
-            ? SessionRevokedReason.ERASED
-            : user.deletedAt !== null
-              ? SessionRevokedReason.ADMIN
-              : isLockActive(user, now)
-                ? SessionRevokedReason.LOCKED
-                : null;
-        if (reason !== null) {
-          await this.sessions.revokeFamilies(tx, row.userId, [row.familyId], reason, now);
-          return { kind: 'revoked' } as const;
-        }
-        const session = await this.sessions.open(tx, {
-          user,
-          client: rowClient,
-          deviceId: row.deviceId,
-          tokenDeviceId: row.deviceId,
-          origin: context.origin,
-          now,
-          lineage: {
-            familyId: row.familyId,
-            client: rowClient,
-            deviceId: row.deviceId,
-            expiresAt: row.expiresAt,
-          },
-        });
-        return { kind: 'rotated', session } as const;
+        return this.openSuccessor(tx, row, rowClient, context, now);
       });
       // Never ACCOUNT_LOCKED here: that would confirm a lock to whoever holds a stolen token.
       if (outcome.kind === 'revoked') throw rpcError('UNAUTHENTICATED');
       if (outcome.kind === 'rotated') return { session: toSession(outcome.session) };
     }
     throw rpcError('INVALID_STATE', { status: 'ROTATED' });
+  }
+
+  /**
+   * A phone asking again, once, for a rotation whose answer it never received (ADR 0067): a mobile
+   * token rotated under `REFRESH_RACE_GRACE_MS` ago, presented with the device token of the install
+   * the session lives on, while its successor is live and was never rotated. The successor is
+   * revoked as `REISSUED` and another opened in the family, its expiry unchanged. Null when it is
+   * not that case, and the caller treats the token as a replay.
+   */
+  private async reissue(
+    row: RefreshedRow,
+    rowClient: SessionClient,
+    context: RequestContext,
+    now: Date,
+  ): Promise<identityGrpc.RefreshResponse | null> {
+    if (rowClient !== SessionClient.MOBILE || row.rotatedAt === null || row.revokedAt !== null) {
+      return null;
+    }
+    const sinceRotationMs = now.getTime() - row.rotatedAt.getTime();
+    const deviceId = deviceIdOf(context);
+    if (
+      sinceRotationMs >= REFRESH_RACE_GRACE_MS ||
+      deviceId === null ||
+      deviceId !== row.deviceId
+    ) {
+      return null;
+    }
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      // The family's rows after this one, oldest first: ids are time-ordered (uuid v7).
+      const later = await tx.session.findMany({
+        where: { familyId: row.familyId, id: { gt: row.id } },
+        orderBy: { id: 'asc' },
+        select: { id: true, rotatedAt: true, revokedAt: true, revokedReason: true },
+      });
+      // Once per rotation: a successor already reissued means this is the second ask.
+      if (later.some((next) => next.revokedReason === SessionRevokedReason.REISSUED)) return null;
+      const successor = later[0];
+      if (successor === undefined || successor.rotatedAt !== null || successor.revokedAt !== null) {
+        return null; // the phone did receive it, and used it
+      }
+      const revoked = await tx.session.updateMany({
+        where: { id: successor.id, rotatedAt: null, revokedAt: null },
+        data: { revokedAt: now, revokedReason: SessionRevokedReason.REISSUED },
+      });
+      if (revoked.count === 0) return null;
+      const opened = await this.openSuccessor(tx, row, rowClient, context, now);
+      if (opened.kind === 'rotated') {
+        await this.outbox.add(
+          tx,
+          AUDIT_RECORD,
+          auditRecord({
+            actor: { type: AuditActorType.DEVICE, deviceId },
+            action: AuditAction.REFRESH_TOKEN_REISSUED,
+            resource: { type: AuditResourceType.USER, id: row.userId },
+            metadata: { after: { client: rowClient, sinceRotationMs, deviceId } },
+            origin: context.origin,
+            now,
+          }),
+        );
+      }
+      return opened;
+    });
+    if (outcome === null) return null;
+    if (outcome.kind === 'revoked') throw rpcError('UNAUTHENTICATED');
+    return { session: toSession(outcome.session) };
+  }
+
+  /**
+   * The rest of a rotation, once the old row is claimed: the user re-checked — an erased, deleted
+   * or locked one loses the family instead — and a successor opened in the same family, its expiry
+   * the family's own (rdm-spec I-3).
+   */
+  private async openSuccessor(
+    tx: Prisma.TransactionClient,
+    row: RefreshedRow,
+    rowClient: SessionClient,
+    context: RequestContext,
+    now: Date,
+  ): Promise<{ kind: 'revoked' } | { kind: 'rotated'; session: OpenedSession }> {
+    const user = await tx.user.findUniqueOrThrow({
+      where: { id: row.userId },
+      select: LOGIN_USER_SELECT_WITH_ERASURE,
+    });
+    const reason =
+      user.erasedAt !== null
+        ? SessionRevokedReason.ERASED
+        : user.deletedAt !== null
+          ? SessionRevokedReason.ADMIN
+          : isLockActive(user, now)
+            ? SessionRevokedReason.LOCKED
+            : null;
+    if (reason !== null) {
+      await this.sessions.revokeFamilies(tx, row.userId, [row.familyId], reason, now);
+      return { kind: 'revoked' } as const;
+    }
+    const session = await this.sessions.open(tx, {
+      user,
+      client: rowClient,
+      deviceId: row.deviceId,
+      tokenDeviceId: row.deviceId,
+      origin: context.origin,
+      now,
+      lineage: {
+        familyId: row.familyId,
+        client: rowClient,
+        deviceId: row.deviceId,
+        expiresAt: row.expiresAt,
+      },
+    });
+    return { kind: 'rotated', session } as const;
   }
 
   /**

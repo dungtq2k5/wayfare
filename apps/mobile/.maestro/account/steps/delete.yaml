@@ -14,6 +14,12 @@ appId: app.wayfare
 - tapOn:
     id: 'delete-password'
 - inputText: 'not-the-password'
+# The keyboard can cover the word's field (how much depends on the keyboard and the screen):
+# closed, then scrolled to.
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'delete-word'
 - tapOn:
     id: 'delete-word'
 - inputText: 'DELETE'

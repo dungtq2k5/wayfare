@@ -40,3 +40,21 @@ export function outdatedDocuments<D extends string>(
     .filter((row) => !row.current && wanted.includes(row.document as D))
     .map((row) => row.document as D);
 }
+
+/**
+ * How an account is named at the top of its screens: the name as the title and the address under
+ * it, or, with no name, the address as the title, said once (frame E3).
+ */
+export function accountHeading(user: {
+  readonly fullName: string | null;
+  readonly email: string;
+}): {
+  readonly title: string;
+  readonly address: string | null;
+  /** An address as the title stays on one line, cut in the middle; a name wraps. */
+  readonly oneLine: boolean;
+} {
+  return user.fullName === null
+    ? { title: user.email, address: null, oneLine: true }
+    : { title: user.fullName, address: user.email, oneLine: false };
+}

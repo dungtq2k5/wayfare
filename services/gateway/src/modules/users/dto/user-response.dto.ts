@@ -1,4 +1,4 @@
-import { zBillingSummary, zPendingRegistration, zUuidV7 } from '@wayfare/contracts';
+import { zBillingSummary, zInstant, zPendingRegistration, zUuidV7 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
@@ -11,7 +11,7 @@ export const userResponseSchema = z.object({
   isEmailVerified: z.boolean(),
   /** A hard bounce was recorded since the address was last verified — the console's banner. */
   emailBounced: z.boolean(),
-  createdAt: z.iso.datetime({ offset: true }),
+  createdAt: zInstant,
 });
 
 /** The account, as every session and account response carries it. */

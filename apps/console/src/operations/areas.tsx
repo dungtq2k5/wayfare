@@ -1,5 +1,7 @@
 'use client';
 
+import { MAP_PACK_RETENTION_DAYS, AuditResourceType } from '@wayfare/contracts';
+import { DAY_MS } from './audit-dates';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   adminAreasGet,
@@ -8,7 +10,7 @@ import {
   adminMapPacksList,
   adminMapPacksPublish,
   adminPlacesList,
-  ApiError,
+  detailsOf,
 } from '@wayfare/api-client';
 import type { AdminAreaResponseDto, MapPackResponseDto } from '@wayfare/api-client';
 import { BoundaryMap } from '@wayfare/ui/boundary-map';
@@ -306,7 +308,9 @@ export function AreaPage({ initial }: { initial: Area }) {
             </p>
           </Section>
           {can('map_pack.manage') ? <MapPacks area={area} /> : null}
-          {can('audit.read') ? <RecordHistory resourceType="AREA" resourceId={area.id} /> : null}
+          {can('audit.read') ? (
+            <RecordHistory resourceType={AuditResourceType.AREA} resourceId={area.id} />
+          ) : null}
         </div>
         <div className="flex flex-col gap-6">
           <Card className="flex flex-col gap-3" aria-labelledby="area-places">
@@ -406,8 +410,6 @@ export function AreaPage({ initial }: { initial: Area }) {
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 
 const PACK_TONE = { BUILDING: 'processing', PUBLISHED: 'active', RETIRED: 'inactive' } as const;
-/** How long a retired pack's files are kept for downloads in progress (api §3.6). */
-const RETIRED_FILES_DAYS = 30;
 
 /** Map packs (A5): newest first; only a building version has *Publish* (K14). */
 function MapPacks({ area }: { area: Area }) {
@@ -436,10 +438,9 @@ function MapPacks({ area }: { area: Area }) {
         setBusy(false);
         setPublishing(null);
         // Published or retired elsewhere: say where it is, and show it (A5's 409).
-        const status = (error instanceof ApiError &&
-          (error.details as { status?: string } | undefined)?.status) as string | undefined;
+        const status = detailsOf(error, 'INVALID_STATE')?.status;
         toast.error(
-          error instanceof ApiError && error.code === 'INVALID_STATE' && status !== undefined
+          status !== undefined
             ? tDynamic(
                 `packs.already${status}`,
                 { version: pack.version },
@@ -466,7 +467,7 @@ function MapPacks({ area }: { area: Area }) {
       </StatusBadge>
       {pack.status === 'RETIRED' && pack.retiredAt !== null ? (
         <span className="text-xs text-muted-foreground">
-          {now - Date.parse(pack.retiredAt) > RETIRED_FILES_DAYS * 86_400_000
+          {now - Date.parse(pack.retiredAt) > MAP_PACK_RETENTION_DAYS * DAY_MS
             ? t('packs.filesDeleted')
             : t('packs.kept')}
         </span>

@@ -1,4 +1,4 @@
-import { PlaceStatus } from '@wayfare/contracts';
+import { PlaceStatus, TOP_METRICS } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
@@ -55,7 +55,7 @@ export class AdminAnalyticsOverviewResponseDto extends createZodDto(
 /** `GET /admin/analytics/places/top`: deleted Places dropped, the list still `limit` long. */
 export const adminTopPlacesResponseSchema = z
   .object({
-    metric: z.enum(['completed', 'started', 'listenMs']),
+    metric: z.enum(TOP_METRICS),
     dataThrough: z.iso.date().nullable(),
     places: z.array(
       z

@@ -7,5 +7,5 @@
     "checkJs": false,
     "types": ["node"]
   },
-  "include": ["guards/**/*.ts", "markdownlint/**/*.ts", "markdownlint/**/*.mjs"]
+  "include": ["guards/**/*.ts", "markdownlint/**/*.ts", "markdownlint/**/*.mjs", "scripts/erd.mjs"]
 }

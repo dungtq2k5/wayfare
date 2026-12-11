@@ -143,6 +143,13 @@ describe('the tourist’s tours', () => {
     expect(gateway.catalog.tourQueries.calls[0]!.request).toMatchObject({ page: { limit: 20 } });
   });
 
+  it('refuses an empty cursor, as every cursor list does, without asking catalog', async () => {
+    const response = await device(`/tours?areaId=${areaId}&lang=en&cursor=`);
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_FAILED');
+    expect(gateway.catalog.tourQueries.calls).toHaveLength(0);
+  });
+
   it('draws a tour’s stops at their positions, a stop whose Place isn’t live as a gap', async () => {
     const detail = {
       summary: summary(true),

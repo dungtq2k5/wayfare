@@ -9,9 +9,10 @@ import { formatDate, formatTime } from '../i18n/format';
 import type { ConsoleLocale } from '../i18n/messages';
 import { useConsole } from '../i18n/provider';
 import { useCan } from '../shell/can';
+import type { BillingEventStatus, SubscriptionStatus } from '@wayfare/contracts';
 
 /** A subscription's status, as Stripe reports it (the handoff's component map). */
-const SUBSCRIPTION_TONES: Record<string, StatusTone> = {
+const SUBSCRIPTION_TONES: Record<`${SubscriptionStatus}`, StatusTone> = {
   ACTIVE: 'active',
   TRIALING: 'active',
   PAST_DUE: 'pending',
@@ -24,16 +25,20 @@ const SUBSCRIPTION_TONES: Record<string, StatusTone> = {
 };
 
 /** The subscription's status in words, with its tone. */
-export function SubscriptionBadge({ status }: { status: string }) {
+export function SubscriptionBadge({ status }: { status: `${SubscriptionStatus}` }) {
   const { tDynamic } = useConsole();
   return (
-    <StatusBadge tone={SUBSCRIPTION_TONES[status] ?? 'draft'}>
+    <StatusBadge tone={SUBSCRIPTION_TONES[status]}>
       {tDynamic(`subscription.${status}`)}
     </StatusBadge>
   );
 }
 
-const EVENT_TONES: Record<string, StatusTone> = {
+/** The statuses with a badge; the two skipped ones are an info chip. */
+const EVENT_TONES: Record<
+  Exclude<`${BillingEventStatus}`, 'SKIPPED_STALE' | 'SKIPPED_DUPLICATE'>,
+  StatusTone
+> = {
   RECEIVED: 'processing',
   PROCESSED: 'active',
   IGNORED: 'inactive',
@@ -44,7 +49,7 @@ const EVENT_TONES: Record<string, StatusTone> = {
  * An event's status in words (E1). *Skipped as stale* — and as a duplicate — is an info chip, never
  * red: a newer event got there first, which is normal.
  */
-export function EventBadge({ status }: { status: string }) {
+export function EventBadge({ status }: { status: `${BillingEventStatus}` }) {
   const { tDynamic } = useConsole();
   const label = tDynamic(`eventStatus.${status}`);
   if (status === 'SKIPPED_STALE' || status === 'SKIPPED_DUPLICATE')
@@ -54,7 +59,7 @@ export function EventBadge({ status }: { status: string }) {
         {label}
       </span>
     );
-  return <StatusBadge tone={EVENT_TONES[status] ?? 'draft'}>{label}</StatusBadge>;
+  return <StatusBadge tone={EVENT_TONES[status]}>{label}</StatusBadge>;
 }
 
 /** A moment as the billing pages give it: "2 Oct 2026, 08:14". */

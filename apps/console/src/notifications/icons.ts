@@ -1,4 +1,5 @@
-import { NotificationType } from '@wayfare/contracts';
+import { NOTIFICATION_TYPES, NotificationType } from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 import {
   Bell,
   CircleCheck,
@@ -39,5 +40,7 @@ const ICONS: Partial<Record<NotificationType, LucideIcon>> = {
 };
 
 /** A notification's type icon (the *Notification item*'s `Icon`); the bell for a type it doesn't know. */
-export const notificationIcon = (type: string): LucideIcon =>
-  ICONS[type as NotificationType] ?? Bell;
+export function notificationIcon(type: string): LucideIcon {
+  const known = oneOf(NOTIFICATION_TYPES, type);
+  return (known === null ? undefined : ICONS[known]) ?? Bell;
+}

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ACTIVATION_LANGUAGE,
   AUDIT_RECORD,
   AuditAction,
   AuditActorType,
@@ -10,6 +11,8 @@ import {
   CONTENT_LANGUAGES,
   MIN_TOUR_STOPS_TO_ACTIVATE,
   newId,
+  parseEnum,
+  PlaceInactiveReason,
   PlaceStatus,
   TOUR_STATUSES,
   TourStatus,
@@ -20,7 +23,7 @@ import {
   zTourStops,
   zUuidV7,
 } from '@wayfare/contracts';
-import type { AuditRecordPayload } from '@wayfare/contracts';
+import type { AuditRecordPayload, TourGateMissing } from '@wayfare/contracts';
 import { tourStatusProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { tourDistanceM } from '@wayfare/core';
@@ -32,6 +35,7 @@ import {
   requireAccountContext,
   rpcError,
   SYSTEM_ORIGIN,
+  validationIssue,
 } from '@wayfare/nest-common';
 import type { AccountContext, RequestContext } from '@wayfare/nest-common';
 import { z } from 'zod';
@@ -55,7 +59,6 @@ import { bumpTourSyncVersion, withSyncWrite } from '../sync/sync.service';
 import type { CatalogTx } from '../sync/sync.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { tourGate } from './domain/tour-gate';
-import type { TourGateMissing } from './domain/tour-gate';
 import { readTourStops } from './domain/tour-stops';
 import { toAdminTour, toAdminTourListItem } from './tour.mapper';
 import type { AdminTourListRow } from './tour.mapper';
@@ -121,9 +124,6 @@ const listFields = z.object({
   includeDeleted: z.boolean(),
 });
 
-const issue = (path: string, code = 'invalid_value') =>
-  rpcError('VALIDATION_FAILED', { issues: [{ path, code }] });
-
 const DELETED = 'DELETED';
 
 /** A tour's columns as a write locks them. */
@@ -180,7 +180,7 @@ export class ToursService {
     }
     if (fields.status !== undefined) {
       const status = tourStatusProto.fromProto(fields.status);
-      if (status === null || !TOUR_STATUSES.includes(status)) throw issue('/status');
+      if (status === null || !TOUR_STATUSES.includes(status)) throw validationIssue('/status');
       conditions.push(Prisma.sql`t.status = ${status}`);
     }
     if (fields.areaId !== undefined) {
@@ -432,7 +432,7 @@ export class ToursService {
       const status = this.next(current.status, PlaceLifecycleEvent.DEACTIVATED);
       await tx.tour.update({
         where: { id: current.id },
-        data: { status, inactiveReason: 'ADMIN' },
+        data: { status, inactiveReason: PlaceInactiveReason.ADMIN },
         select: { id: true },
       });
       await this.audit(tx, actor, AuditAction.TOUR_DEACTIVATED, current.id, now, {
@@ -589,7 +589,8 @@ export class ToursService {
 
   /** The Place machine's transition, which a tour runs too (rdm-spec C-8). */
   private next(from: TourStatus, event: PlaceLifecycleEvent): TourStatus {
-    return transition(from as string as PlaceStatus, event) as string as TourStatus;
+    // The two enums share the machine's values; parsed, so a value one lacks fails here.
+    return parseEnum(TourStatus, transition(parseEnum(PlaceStatus, from), event));
   }
 
   /**
@@ -604,7 +605,7 @@ export class ToursService {
   ): Promise<{ lat: number; lng: number }[]> {
     const seen = new Set<string>();
     for (const [index, id] of placeIds.entries()) {
-      if (seen.has(id)) throw issue(`/placeIds/${index}`, 'duplicate');
+      if (seen.has(id)) throw validationIssue(`/placeIds/${index}`, 'duplicate');
       seen.add(id);
     }
     if (placeIds.length === 0) return [];
@@ -617,10 +618,10 @@ export class ToursService {
     const byId = new Map(rows.map((row) => [row.id, row]));
     return placeIds.map((id, index) => {
       const place = byId.get(id);
-      if (place === undefined) throw issue(`/placeIds/${index}`, 'not_found');
+      if (place === undefined) throw validationIssue(`/placeIds/${index}`, 'not_found');
       if (!kept.has(id)) {
-        if (place.deleted) throw issue(`/placeIds/${index}`, 'not_found');
-        if (place.areaId !== areaId) throw issue(`/placeIds/${index}`, 'outside_area');
+        if (place.deleted) throw validationIssue(`/placeIds/${index}`, 'not_found');
+        if (place.areaId !== areaId) throw validationIssue(`/placeIds/${index}`, 'outside_area');
       }
       return { lat: place.lat, lng: place.lng };
     });
@@ -687,7 +688,7 @@ export class ToursService {
 
   private async enHash(db: CatalogTx, tourId: string): Promise<string | null> {
     const en = await db.tourLocalization.findUnique({
-      where: { tourId_lang: { tourId, lang: 'en' } },
+      where: { tourId_lang: { tourId, lang: ACTIVATION_LANGUAGE } },
       select: { sourceContentHash: true },
     });
     return en?.sourceContentHash ?? null;
@@ -765,7 +766,7 @@ export class ToursService {
     });
     if (tour === null) throw rpcError('RESOURCE_NOT_FOUND', { resource: 'TOUR' });
     const stops = await readTourStops(db, tourId);
-    const en = tour.localizations.find((row) => row.lang === 'en');
+    const en = tour.localizations.find((row) => row.lang === ACTIVATION_LANGUAGE);
     const gate = tourGate({
       contentHash: tour.contentHash,
       activationRequestedAt: tour.activationRequestedAt,

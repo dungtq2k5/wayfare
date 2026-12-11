@@ -42,6 +42,8 @@ export class AccessService {
    * role change, lock or deactivation, and a super admin's own erasure. Taken before any user row.
    */
   async lockSuperAdmins(tx: Prisma.TransactionClient): Promise<void> {
+    // Inside a gRPC call this waits at most REQUEST_LOCK_TIMEOUT_MS; under contention the call answers
+    // UPSTREAM_UNAVAILABLE, a retryable 503, and nothing commits.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${SUPER_ADMIN_LOCK_KEY}))`;
   }
 

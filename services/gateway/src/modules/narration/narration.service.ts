@@ -1,16 +1,14 @@
-import { randomBytes } from 'node:crypto';
 import { Inject, Injectable, StreamableFile } from '@nestjs/common';
-import { STREAM_TICKET_TTL_MS } from '@wayfare/contracts';
+import { STREAM_TICKET_TTL_MS, TTS_STREAM_TIMEOUT_MS } from '@wayfare/contracts';
 import type {
   HotsetResponse,
   PrefetchResponse,
   RequestedLanguage,
   StreamTicketResponse,
 } from '@wayfare/contracts';
-import { AppHttpException, deviceIdOf } from '@wayfare/nest-common';
+import { AppHttpException, deviceIdOf, generateToken, REDIS } from '@wayfare/nest-common';
 import type { RequestContext, RequestOrigin } from '@wayfare/nest-common';
 import { Redis } from 'ioredis';
-import { REDIS } from '../ops/redis.module';
 import { NarrationServiceGrpcClient } from '../narration-client/narration-service-grpc.client';
 import type { NarrationStatusResponseDto, OnDemandAnswer } from './dto/narration-response.dto';
 import type { HotsetDto, OnDemandDto, PrefetchDto, StreamQueryDto } from './dto/narration.dto';
@@ -20,7 +18,7 @@ import { toNarrationStatusResponseDto, toOnDemandAnswer } from './narration.mapp
  * A live stream is a speech call, not a database read: it gets the time one takes, and narration's
  * own budget is shorter still, so the service answers before this deadline passes.
  */
-export const STREAM_DEADLINE_MS = 30_000;
+export const STREAM_DEADLINE_MS = TTS_STREAM_TIMEOUT_MS + 5_000;
 
 /** Where a stream ticket waits for its one use. */
 const ticketKey = (ticket: string): string => `stream-ticket:${ticket}`;
@@ -102,7 +100,7 @@ export class NarrationService {
   ): Promise<StreamTicketResponse> {
     const deviceId = deviceIdOf(context);
     if (deviceId === null) throw new AppHttpException('UNAUTHENTICATED');
-    const ticket = randomBytes(32).toString('base64url');
+    const ticket = generateToken();
     const expiresAt = now + STREAM_TICKET_TTL_MS;
     const value: StreamTicket = { deviceId, placeId: body.placeId, lang: body.lang.tag, expiresAt };
     await this.redis.set(ticketKey(ticket), JSON.stringify(value), 'PX', STREAM_TICKET_TTL_MS);

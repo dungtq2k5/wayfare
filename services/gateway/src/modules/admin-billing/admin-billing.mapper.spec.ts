@@ -159,9 +159,10 @@ describe('an account’s detail', () => {
           subscribedPlanCode: 'PRO',
           subscribedPrice: {
             amountMinor: 900,
+            currency: 'USD',
             billingInterval: billingIntervalProto.toProto(BillingInterval.YEAR),
           },
-        } as never),
+        }),
         ownerOf,
       ),
     ).toMatchObject({
@@ -172,6 +173,17 @@ describe('an account’s detail', () => {
         billingInterval: BillingInterval.YEAR,
       },
     });
+  });
+
+  it('subscribed: refuses a currency this build doesn’t know', () => {
+    const subscribed = detail({
+      subscribedPrice: {
+        amountMinor: 900,
+        currency: 'EUR',
+        billingInterval: billingIntervalProto.toProto(BillingInterval.YEAR),
+      },
+    });
+    expect(() => toBillingAccountDetail(subscribed, ownerOf)).toThrow('Unknown enum value "EUR"');
   });
 
   it('refuses no account', () => {

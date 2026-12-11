@@ -3,7 +3,7 @@ import {
   newId,
   NOTIFICATION_DATA,
   NOTIFICATION_RETENTION_DAYS,
-  NotificationType as NotificationTypes,
+  NOTIFICATION_TYPES,
   SOCKET_ROOMS,
   zCursorQuery,
   zNotification,
@@ -25,7 +25,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NOTIFICATION_SELECT, toNotificationItem } from './notification.mapper';
 import type { NotificationRow } from './notification.mapper';
 
-const TYPES: readonly string[] = Object.values(NotificationTypes);
+const TYPES: readonly string[] = NOTIFICATION_TYPES;
 
 /**
  * Whether a stored row still matches its type's data. One that does not is left out of the feed

@@ -1,11 +1,11 @@
 import { AnalyticsEventType } from '@wayfare/contracts';
-import type { AnalyticsTrigger, AudioTier } from '@wayfare/contracts';
+import type { AnalyticsTrigger, AudioTier, Language } from '@wayfare/contracts';
 import type { AnalyticsClient } from './client';
 import { ListenClock } from './listen-clock';
 
 interface Tracked {
   readonly placeId: string;
-  readonly lang: string;
+  readonly lang: Language;
   readonly trigger: AnalyticsTrigger;
   readonly clock: ListenClock;
 }
@@ -25,7 +25,7 @@ export class NarrationTracker {
   ) {}
 
   /** A narration was asked for; one that was playing ends as abandoned. */
-  begin(placeId: string, lang: string, trigger: AnalyticsTrigger): void {
+  begin(placeId: string, lang: Language, trigger: AnalyticsTrigger): void {
     this.end(false);
     this.current = { placeId, lang, trigger, clock: new ListenClock() };
   }

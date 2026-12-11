@@ -1,7 +1,7 @@
+import { parseEnum, SubmissionKind, SubmissionStatus } from '@wayfare/contracts';
 import { submissionKindProto, submissionStatusProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { toProtoTimestamp } from '@wayfare/nest-common';
-import type { SubmissionKind, SubmissionStatus } from '@wayfare/contracts';
 
 /** The columns a submission view reads. */
 export const SUBMISSION_SELECT = {
@@ -37,8 +37,8 @@ export interface SubmissionRow {
 export function toSubmission(row: SubmissionRow): catalogGrpc.Submission {
   return {
     id: row.id,
-    kind: submissionKindProto.toProto(row.kind as SubmissionKind),
-    status: submissionStatusProto.toProto(row.status as SubmissionStatus),
+    kind: submissionKindProto.toProto(parseEnum(SubmissionKind, row.kind)),
+    status: submissionStatusProto.toProto(parseEnum(SubmissionStatus, row.status)),
     placeId: row.placeId ?? undefined,
     ownerUserId: row.ownerUserId,
     payloadJson: JSON.stringify(row.payload),

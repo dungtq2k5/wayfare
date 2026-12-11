@@ -1,9 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { LocalizationTargetType, SYNC_PAGE_SIZE, SYNC_SAFETY_LAG_MS } from '@wayfare/contracts';
+import {
+  LocalizationTargetType,
+  PlaceStatus,
+  SYNC_PAGE_SIZE,
+  SYNC_SAFETY_LAG_MS,
+} from '@wayfare/contracts';
 import { contentRows } from '@wayfare/core';
 import { rpcError } from '@wayfare/nest-common';
 import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Language } from '@wayfare/contracts';
 
 /** A catalog transaction. */
 export type CatalogTx = Prisma.TransactionClient;
@@ -148,7 +154,7 @@ function languageVersion(cap: bigint): Prisma.Sql {
 }
 
 /** The joins `languageVersion` reads: `o`, the language's own row, and `f`, its fallback's. */
-function languageJoins(source: VersionedSource, lang: string | null): Prisma.Sql {
+function languageJoins(source: VersionedSource, lang: Language | null): Prisma.Sql {
   const { own, fallback } = contentRows(lang);
   const localizations = Prisma.raw(source.localizations);
   const parent = Prisma.raw(source.parent);
@@ -208,7 +214,7 @@ export class SyncService {
     readonly areaId: string;
     readonly since: bigint;
     /** The served language; null for one Wayfare doesn't serve (it reads English). */
-    readonly lang: string | null;
+    readonly lang: Language | null;
     readonly pageSize?: number;
   }): Promise<SyncChanges> {
     return this.languageChanges(PLACES, input);
@@ -218,7 +224,7 @@ export class SyncService {
   tourChanges(input: {
     readonly areaId: string;
     readonly since: bigint;
-    readonly lang: string | null;
+    readonly lang: Language | null;
     readonly pageSize?: number;
   }): Promise<SyncChanges> {
     return this.languageChanges(TOURS, input);
@@ -231,12 +237,12 @@ export class SyncService {
    */
   async areaSnapshot(input: {
     readonly areaId: string;
-    readonly lang: string | null;
+    readonly lang: Language | null;
     readonly cap: bigint;
   }): Promise<{ readonly live: readonly string[]; readonly version: bigint }> {
     const rows = await this.prisma.$queryRaw<{ id: string; live: boolean; version: bigint }[]>`
       SELECT t.id,
-             (t.status = 'ACTIVE' AND t.deleted_at IS NULL) AS live,
+             (t.status = ${PlaceStatus.ACTIVE} AND t.deleted_at IS NULL) AS live,
              ${languageVersion(input.cap)} AS version
       FROM places t
       ${languageJoins(PLACES, input.lang)}
@@ -263,7 +269,7 @@ export class SyncService {
     input: {
       readonly areaId: string;
       readonly since: bigint;
-      readonly lang: string | null;
+      readonly lang: Language | null;
       readonly pageSize?: number;
     },
   ): Promise<SyncChanges> {
@@ -285,7 +291,7 @@ export class SyncService {
       ),
       versions AS (
         SELECT t.id,
-               (t.status = 'ACTIVE' AND t.deleted_at IS NULL
+               (t.status = ${PlaceStatus.ACTIVE} AND t.deleted_at IS NULL
                 AND t.area_id = ${input.areaId}::uuid) AS live,
                ${languageVersion(cap)} AS version
         FROM candidates c

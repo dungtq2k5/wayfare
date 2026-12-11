@@ -1,5 +1,6 @@
 'use client';
 
+import { SOURCE_LANGUAGE } from '@wayfare/contracts';
 import { adminNarrationCreate } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@wayfare/ui/dialog';
@@ -17,7 +18,7 @@ export const outOfDate = (row: LocalizationState): boolean =>
 
 /** A language's state, said beside it in the list. */
 function stateKey(row: LocalizationState) {
-  if (row.lang !== 'vi' && !row.textReady) return 'narration.notMade' as const;
+  if (row.lang !== SOURCE_LANGUAGE && !row.textReady) return 'narration.notMade' as const;
   if (row.stale || row.audioStale) return 'narration.outOfDate' as const;
   if (row.audioStatus === 'PENDING') return 'wait.PROCESSING' as const;
   if (row.audioStatus === 'FAILED') return 'narration.failed' as const;
@@ -104,8 +105,8 @@ export function RegenerateDialog({
                 }
               />
               <span lang={row.lang}>
-                {row.lang === 'vi'
-                  ? t('narration.sourceLabel', { language: autonym('vi') })
+                {row.lang === SOURCE_LANGUAGE
+                  ? t('narration.sourceLabel', { language: autonym(SOURCE_LANGUAGE) })
                   : autonym(row.lang)}
               </span>
               <span className="text-muted-foreground">· {t(stateKey(row))}</span>

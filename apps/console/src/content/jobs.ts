@@ -1,15 +1,9 @@
+import { SynthesisJobStatus } from '@wayfare/contracts';
+import type { SynthesisTaskStatus } from '@wayfare/contracts';
 import type { JobTone } from '@wayfare/ui/content';
 
-/** A job's status, as the API names it. */
-export type JobStatus =
-  | 'QUEUED'
-  | 'RUNNING'
-  | 'PAUSED'
-  | 'COMPLETED'
-  | 'PARTIALLY_FAILED'
-  | 'FAILED'
-  | 'CANCELLED'
-  | 'SUPERSEDED';
+/** A job's status as the API sends it: the contracts enum's values. */
+type JobStatus = `${SynthesisJobStatus}`;
 
 const JOB_TONES: Record<JobStatus, JobTone> = {
   QUEUED: 'queued',
@@ -22,15 +16,22 @@ const JOB_TONES: Record<JobStatus, JobTone> = {
   SUPERSEDED: 'superseded',
 };
 
-export const jobTone = (status: string): JobTone => JOB_TONES[status as JobStatus] ?? 'queued';
+export const jobTone = (status: JobStatus): JobTone => JOB_TONES[status];
+
+const FINISHED: ReadonlySet<string> = new Set([
+  SynthesisJobStatus.COMPLETED,
+  SynthesisJobStatus.PARTIALLY_FAILED,
+  SynthesisJobStatus.FAILED,
+  SynthesisJobStatus.CANCELLED,
+  SynthesisJobStatus.SUPERSEDED,
+]);
 
 /** A job that has finished one way or another: no control applies any more. */
-export const isFinished = (status: string): boolean =>
-  ['COMPLETED', 'PARTIALLY_FAILED', 'FAILED', 'CANCELLED', 'SUPERSEDED'].includes(status);
+export const isFinished = (status: JobStatus): boolean => FINISHED.has(status);
 
 /** The controls a job's state allows (J3): each shown only when it applies. */
 export function controlsFor(
-  status: string,
+  status: JobStatus,
   failedTasks: number,
 ): ('pause' | 'resume' | 'retry' | 'cancel')[] {
   const controls: ('pause' | 'resume' | 'retry' | 'cancel')[] = [];
@@ -42,7 +43,7 @@ export function controlsFor(
 }
 
 /** A task's tone: a queued task waiting for a provider is *Waiting*, never stuck (J2). */
-export function taskTone(status: string, waitingForProvider: boolean): JobTone {
+export function taskTone(status: `${SynthesisTaskStatus}`, waitingForProvider: boolean): JobTone {
   if (status === 'QUEUED') return waitingForProvider ? 'waiting' : 'queued';
   if (status === 'SUCCEEDED') return 'done';
   if (status === 'COALESCED') return 'superseded';

@@ -1,10 +1,11 @@
+import { z } from 'zod';
 import type {
   BillingAccountDetail,
   BillingAccountSummary,
   BillingEvent,
   UnpinPreview,
 } from '@wayfare/contracts';
-import { CurrencyCode } from '@wayfare/contracts';
+import { CurrencyCode, parseEnum } from '@wayfare/contracts';
 import {
   billingEventStatusProto,
   billingIntervalProto,
@@ -12,15 +13,16 @@ import {
   subscriptionStatusProto,
 } from '@wayfare/contracts/grpc';
 import type { billingGrpc } from '@wayfare/contracts/grpc';
-import { fromOptionalProtoTimestamp, fromProtoTimestamp } from '@wayfare/nest-common';
+import {
+  fromOptionalProtoTimestamp,
+  fromProtoTimestamp,
+  responseProtoEnum,
+} from '@wayfare/nest-common';
 import { toAccountBoost, toEntitlements } from '../billing/billing.mapper';
 import type { OwnerOf } from '../people-names/people-names.service';
 
-/** An enum this build cannot read is a server fault, never a client's. */
-function known<T>(value: T | null, what: string): T {
-  if (value === null) throw new Error(`billing sent an unknown ${what}`);
-  return value;
-}
+/** A Stripe event's payload: an object, never a bare value. */
+const zJsonObject = z.record(z.string(), z.unknown());
 
 /** An account row, its owner named; an absent optional becomes `null` (conventions §6.3). */
 export function toBillingAccountSummary(
@@ -33,8 +35,10 @@ export function toBillingAccountSummary(
     ownerUserId: account.ownerUserId,
     owner: ownerOf(account.ownerUserId),
     planCode: account.planCode,
-    subscriptionStatus: known(
-      subscriptionStatusProto.fromProto(account.subscriptionStatus),
+    subscriptionStatus: responseProtoEnum(
+      subscriptionStatusProto,
+      account.subscriptionStatus,
+      'billing',
       'subscription status',
     ),
     pinned: account.pinned,
@@ -57,19 +61,18 @@ export function toBillingEvent(
   return {
     id: event.id,
     stripeEventId: event.stripeEventId,
-    endpoint: known(stripeEndpointProto.fromProto(event.endpoint), 'endpoint'),
+    endpoint: responseProtoEnum(stripeEndpointProto, event.endpoint, 'billing', 'endpoint'),
     livemode: event.livemode,
     eventType: event.eventType,
     stripeCreatedAt: fromProtoTimestamp(event.stripeCreatedAt, 'stripeCreatedAt').toISOString(),
     billingAccountId: event.billingAccountId ?? null,
-    status: known(billingEventStatusProto.fromProto(event.status), 'event status'),
+    status: responseProtoEnum(billingEventStatusProto, event.status, 'billing', 'event status'),
     errorLog: event.errorLog ?? null,
     receivedAt: fromProtoTimestamp(event.receivedAt, 'receivedAt').toISOString(),
     processedAt:
       fromOptionalProtoTimestamp(event.processedAt, 'processedAt')?.toISOString() ?? null,
     owner: event.ownerUserId === undefined ? null : ownerOf(event.ownerUserId),
-    payload:
-      event.payloadJson === '' ? null : (JSON.parse(event.payloadJson) as Record<string, unknown>),
+    payload: event.payloadJson === '' ? null : zJsonObject.parse(JSON.parse(event.payloadJson)),
   };
 }
 
@@ -90,10 +93,15 @@ export function toBillingAccountDetail(
       price === undefined
         ? null
         : {
-            // A registered price is USD (rdm-spec B-2), as every plan price the gateway reads.
-            amount: { amountMinor: price.amountMinor, currency: CurrencyCode.USD },
-            billingInterval: known(
-              billingIntervalProto.fromProto(price.billingInterval),
+            // The currency billing sends: a registered price is USD (rdm-spec B-2).
+            amount: {
+              amountMinor: price.amountMinor,
+              currency: parseEnum(CurrencyCode, price.currency),
+            },
+            billingInterval: responseProtoEnum(
+              billingIntervalProto,
+              price.billingInterval,
+              'billing',
               'billing interval',
             ),
           },

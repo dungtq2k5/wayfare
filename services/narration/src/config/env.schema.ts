@@ -1,11 +1,7 @@
 import { MAX_CONCURRENT_TTS_JOBS, trimTrailingSlashes } from '@wayfare/contracts';
-import { isProductionEnv, zLogLevel, zNodeEnv, zPort } from '@wayfare/nest-common';
+import { isProductionEnv, serviceEnvBase, zOptionalEnv } from '@wayfare/nest-common';
 import type { TypedConfigService } from '@wayfare/nest-common';
 import { z } from 'zod';
-
-/** An optional variable; the empty value `.env.example` ships counts as unset. */
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
 /** The translation providers narration can run (architecture §8). */
 export const TRANSLATION_PROVIDER_NAMES = ['fake', 'google', 'free'] as const;
@@ -37,33 +33,26 @@ const zOrder = <const N extends readonly [string, ...string[]]>(names: N) =>
 /** narration's environment, parsed once at boot (conventions §13). */
 export const envSchema = z
   .object({
-    NODE_ENV: zNodeEnv,
-    LOG_LEVEL: zLogLevel,
-    DATABASE_URL: z.url(),
+    // The base's REDIS_URL: BullMQ and the socket emitter — the same Redis as the gateway's adapter (conventions §7.4).
+    ...serviceEnvBase,
     NATS_URL: z.url(),
-    // BullMQ and the socket emitter — the same Redis as the gateway's adapter (conventions §7.4).
-    REDIS_URL: z.url(),
-    GRPC_URL: z.string().min(1),
-    OPS_PORT: zPort,
-    METRICS_PORT: zPort,
     CATALOG_GRPC_URL: z.string().min(1),
     // billing's gRPC address: a Venue's languages, for on-demand (api-endpoints-plan §12.2).
     BILLING_GRPC_URL: z.string().min(1),
-    APP_VERSION: z.string().default('0.0.0-dev'),
-    GIT_SHA: z.string().default('unknown'),
-    BUILT_AT: z.string().default('unknown'),
     // Audio storage: the media bucket (architecture §3.6).
     GCS_BUCKET_MEDIA: z.string().min(3).max(222),
-    GCS_API_ENDPOINT: optional(z.url()),
-    GOOGLE_APPLICATION_CREDENTIALS: optional(z.string().min(1)),
+    GCS_API_ENDPOINT: zOptionalEnv(z.url()),
+    GOOGLE_APPLICATION_CREDENTIALS: zOptionalEnv(z.string().min(1)),
     GCS_PUBLIC_BASE_URL: z.url().transform((value) => trimTrailingSlashes(value)),
     // Providers (conventions §11.5): a fallback is configuration, not an `if`.
     TRANSLATION_PROVIDER_ORDER: zOrder(TRANSLATION_PROVIDER_NAMES),
     TTS_PROVIDER_ORDER: zOrder(SPEECH_PROVIDER_NAMES),
-    GOOGLE_CLOUD_PROJECT: optional(z.string().min(1)),
-    SYNTHESIS_CONCURRENCY: optional(z.coerce.number().int().min(1).max(MAX_CONCURRENT_TTS_JOBS)),
+    GOOGLE_CLOUD_PROJECT: zOptionalEnv(z.string().min(1)),
+    SYNTHESIS_CONCURRENCY: zOptionalEnv(
+      z.coerce.number().int().min(1).max(MAX_CONCURRENT_TTS_JOBS),
+    ),
     // Local and test only.
-    FAKE_PROVIDER_FAILURES: optional(
+    FAKE_PROVIDER_FAILURES: zOptionalEnv(
       z
         .string()
         .transform((value) =>

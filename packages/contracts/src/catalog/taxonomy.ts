@@ -2,8 +2,7 @@ import { z } from 'zod';
 import { zUuidV7 } from '../common/ids';
 import { CategoryAppliesTo, PlaceStatus } from './enums';
 import { zCategoryCode, zGeoPoint } from './schemas';
-
-const zInstant = z.iso.datetime({ offset: true });
+import { zInstant } from '../common/time';
 
 /** The most vertices an area's boundary may have (rdm-spec C-3), the closing repeat not counted. */
 export const MAX_AREA_VERTICES = 500;

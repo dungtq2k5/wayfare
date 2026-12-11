@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminNarrationCreate, adminNarrationList } from '@wayfare/api-client';
-import { CONTENT_LANGUAGES } from '@wayfare/contracts';
+import { CONTENT_LANGUAGES, SOURCE_LANGUAGE } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { JobStatusBadge, Progress } from '@wayfare/ui/content';
 import {
@@ -117,12 +117,12 @@ export function NarrationSection({
     );
   // The source's text is the Place's own: regenerating it remakes its audio only.
   const made = (row: LocalizationState) =>
-    row.lang === 'vi' ? row.audioStatus === 'READY' : row.textReady;
+    row.lang === SOURCE_LANGUAGE ? row.audioStatus === 'READY' : row.textReady;
   const making = (lang: string) =>
     latest !== null && !isFinished(latest.status) && latest.requestedLangs.includes(lang);
 
   const text = (row: LocalizationState) => {
-    if (row.lang === 'vi')
+    if (row.lang === SOURCE_LANGUAGE)
       return (
         <State icon={<CircleCheck aria-hidden className="text-primary" />}>
           {t('narration.source')}
@@ -260,15 +260,15 @@ export function NarrationSection({
                   className="py-3 pr-3 font-medium whitespace-nowrap text-foreground"
                   lang={row.lang}
                 >
-                  {row.lang === 'vi'
-                    ? t('narration.sourceLabel', { language: autonym('vi') })
+                  {row.lang === SOURCE_LANGUAGE
+                    ? t('narration.sourceLabel', { language: autonym(SOURCE_LANGUAGE) })
                     : autonym(row.lang)}
                 </th>
                 <td className="py-3 pr-3">{text(row)}</td>
                 <td className="py-3 pr-3">{audio(row)}</td>
                 <td className="py-3 pr-3 text-muted-foreground">{gets(row)}</td>
                 <td className="py-3 text-right">
-                  {correct && row.lang !== 'vi' ? (
+                  {correct && row.lang !== SOURCE_LANGUAGE ? (
                     // T1b: a translated row's menu adds *Correct the translation* (K18).
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

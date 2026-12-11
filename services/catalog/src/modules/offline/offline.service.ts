@@ -1,11 +1,12 @@
-import { createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AuditResourceType,
   datasetVersionFromWire,
+  IMMUTABLE_CACHE_CONTROL,
   MapPackStatus,
+  mediaUrl,
   TourStatus,
   zOfflineManifest,
   zOfflineManifestDiff,
@@ -22,7 +23,7 @@ import type {
   RequestedLanguage,
 } from '@wayfare/contracts';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
-import { parseRpcRequest, requireDeviceContext, rpcError } from '@wayfare/nest-common';
+import { parseRpcRequest, requireDeviceContext, rpcError, sha256Hex } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import { STORAGE_PROVIDER } from '@wayfare/nest-common/storage';
 import type { StorageProvider } from '@wayfare/nest-common/storage';
@@ -312,14 +313,14 @@ export class OfflineService {
           data = gzipSync(Buffer.from(ndjson, 'utf8'));
           await this.storage.upload(path, data, {
             contentType: 'application/x-ndjson',
-            cacheControl: 'public, max-age=31536000, immutable',
+            cacheControl: IMMUTABLE_CACHE_CONTROL,
           });
         }
         return {
           asset: {
             path,
-            url: `${this.mediaBase}/${path}`,
-            sha256: createHash('sha256').update(data).digest('hex'),
+            url: mediaUrl(this.mediaBase, path),
+            sha256: sha256Hex(data),
             bytes: data.length,
           },
           records,

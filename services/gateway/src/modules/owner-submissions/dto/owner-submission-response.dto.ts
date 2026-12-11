@@ -2,14 +2,13 @@ import {
   SubmissionKind,
   SubmissionStatus,
   zCategoryCode,
+  zInstant,
   zPlaceSubmissionPayload,
   zSubmissionDiffEntry,
   zUuidV7,
 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-
-const zInstant = z.iso.datetime({ offset: true });
 
 /** A submission as its owner sees it: never the internal note (api-endpoints-plan §3.3). */
 export const submissionResponseSchema = z.object({

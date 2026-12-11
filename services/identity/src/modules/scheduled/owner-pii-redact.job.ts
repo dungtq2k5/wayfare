@@ -4,6 +4,7 @@ import {
   AuditAction,
   AuditActorType,
   AuditResourceType,
+  DAY_MS,
   OwnerRegistrationStatus,
 } from '@wayfare/contracts';
 import { OutboxService } from '@wayfare/nest-common';
@@ -11,8 +12,6 @@ import type { ScheduledJob } from '@wayfare/nest-common';
 import { auditRecord } from '../audit/domain/audit-record';
 import { redactionCutoff } from '../owner-registrations/domain/registration-status';
 import { PrismaService } from '../prisma/prisma.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Rows one transaction redacts; a run repeats until none is left. */
 export const OWNER_PII_REDACT_BATCH = 200;

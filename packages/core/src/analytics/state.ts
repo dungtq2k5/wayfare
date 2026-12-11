@@ -1,6 +1,5 @@
-import { ANALYTICS_ID_ROTATION_DAYS, RAW_EVENT_RETENTION_DAYS } from '@wayfare/contracts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { ANALYTICS_ID_ROTATION_DAYS, DAY_MS, RAW_EVENT_RETENTION_DAYS } from '@wayfare/contracts';
+import type { ConsentState } from '@wayfare/contracts';
 
 /** How long an id is used before the next event replaces it (ADR 0042). */
 export const ANALYTICS_ID_ROTATION_MS = ANALYTICS_ID_ROTATION_DAYS * DAY_MS;
@@ -18,7 +17,7 @@ export const STORY_HEARD_MS = 1_000;
 export const ASK_LIMIT = 2;
 
 /** The tourist's decision: none yet, yes, or no. */
-export type ConsentChoice = 'GRANTED' | 'WITHDRAWN' | null;
+export type ConsentChoice = `${ConsentState}` | null;
 
 /** An analytics id, when it was made, and when it was last used. */
 export interface AnalyticsId {

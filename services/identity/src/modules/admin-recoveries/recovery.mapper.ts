@@ -1,4 +1,4 @@
-import { RECOVERY_HOLD_HOURS } from '@wayfare/contracts';
+import { HOUR_MS, RECOVERY_HOLD_HOURS } from '@wayfare/contracts';
 import type { AccountRecoveryStatus, RecoveryEvidenceCode } from '@wayfare/contracts';
 import { accountRecoveryStatusProto, recoveryEvidenceCodeProto } from '@wayfare/contracts/grpc';
 import type { identityGrpc } from '@wayfare/contracts/grpc';
@@ -6,7 +6,6 @@ import { toProtoTimestamp } from '@wayfare/nest-common';
 import type { Prisma } from '../../../generated/prisma/client';
 import { nameOf } from '../users/domain/name-of';
 
-const HOUR_MS = 3_600_000;
 const PERSON = { select: { fullName: true, email: true, erasedAt: true } } as const;
 
 /** Every column a case's staff view needs. */

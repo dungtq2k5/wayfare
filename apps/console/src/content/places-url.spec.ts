@@ -22,6 +22,11 @@ describe("the Places list's URL", () => {
     const filters = filtersFrom(new URLSearchParams('kind=VENUE&ownerUserId=u1'));
     expect(queryOf(filters)).toBe('kind=VENUE&ownerUserId=u1');
     expect(queryOf(filtersFrom(new URLSearchParams()))).toBe('');
+    // A value no filter offers is dropped, not sent on to the API.
+    expect(filtersFrom(new URLSearchParams('status=LIVE&kind=venue'))).toMatchObject({
+      status: null,
+      kind: null,
+    });
     expect(filtersFrom(new URLSearchParams(queryOf({ ...filters, status: 'STUCK' })))).toEqual({
       ...filters,
       status: 'STUCK',

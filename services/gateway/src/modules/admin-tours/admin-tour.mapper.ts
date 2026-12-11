@@ -1,7 +1,10 @@
-import type { ProtoEnumBridge } from '@wayfare/contracts';
 import { placeStatusProto, tourStatusProto, translationSourceProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
-import { fromOptionalProtoTimestamp, fromProtoTimestamp } from '@wayfare/nest-common';
+import {
+  fromOptionalProtoTimestamp,
+  fromProtoTimestamp,
+  responseProtoEnum,
+} from '@wayfare/nest-common';
 import { toGeoPoint, toPhotoView } from '../catalog/catalog.mapper';
 import type {
   AdminTourListItemResponseDto,
@@ -9,21 +12,10 @@ import type {
   TourActivationResultResponseDto,
 } from './dto/admin-tour-response.dto';
 import type { CreateTourDto, ListToursQueryDto, UpdateTourDto } from './dto/admin-tour.dto';
+import { instantOrNull, servedLanguage, TOUR_GATE_MISSING } from '@wayfare/contracts';
 
 type GateMissing = TourActivationResultResponseDto['missing'][number];
-const GATE_MISSING: readonly string[] = ['en.text', 'activation'];
-
-function known<D extends string>(
-  bridge: ProtoEnumBridge<D, number>,
-  value: number | undefined,
-  field: string,
-): D {
-  const member = bridge.fromProto(value);
-  if (member === null) throw new Error(`catalog sent an unknown ${field}: ${String(value)}`);
-  return member;
-}
-
-const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
+const GATE_MISSING: readonly string[] = TOUR_GATE_MISSING;
 
 const gateMissing = (values: readonly string[]): GateMissing[] =>
   values.filter((value): value is GateMissing => GATE_MISSING.includes(value));
@@ -38,7 +30,7 @@ export function toAdminTourListItemResponseDto(
     titleVi: row.titleVi,
     areaId: row.areaId,
     areaCode: row.areaCode,
-    status: known(tourStatusProto, row.status, 'status'),
+    status: responseProtoEnum(tourStatusProto, row.status, 'catalog', 'status'),
     inactiveByAdmin: row.inactiveByAdmin,
     activationRequested: row.activationRequested,
     estimatedMinutes: row.estimatedMinutes,
@@ -48,7 +40,7 @@ export function toAdminTourListItemResponseDto(
     hiddenFromTourists: row.hiddenFromTourists,
     cover: row.cover === undefined || row.cover === null ? null : toPhotoView(row.cover),
     updatedAt: fromProtoTimestamp(row.updatedAt, 'updatedAt').toISOString(),
-    deletedAt: iso(fromOptionalProtoTimestamp(row.deletedAt, 'deletedAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(row.deletedAt, 'deletedAt')),
   };
 }
 
@@ -75,16 +67,16 @@ export function toAdminTourResponseDto(
             card: toPhotoView(tour.cover.card),
             full: toPhotoView(tour.cover.full),
           },
-    status: known(tourStatusProto, tour.status, 'status'),
+    status: responseProtoEnum(tourStatusProto, tour.status, 'catalog', 'status'),
     inactiveByAdmin: tour.inactiveByAdmin,
-    activationRequestedAt: iso(
+    activationRequestedAt: instantOrNull(
       fromOptionalProtoTimestamp(tour.activationRequestedAt, 'activationRequestedAt'),
     ),
     syncVersion: tour.syncVersion,
     createdById: tour.createdById,
     createdAt: fromProtoTimestamp(tour.createdAt, 'createdAt').toISOString(),
     updatedAt: fromProtoTimestamp(tour.updatedAt, 'updatedAt').toISOString(),
-    deletedAt: iso(fromOptionalProtoTimestamp(tour.deletedAt, 'deletedAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(tour.deletedAt, 'deletedAt')),
     stops: tour.stops.map((stop) => ({
       position: stop.position,
       placeId: stop.placeId,
@@ -92,17 +84,22 @@ export function toAdminTourResponseDto(
       nameVi: stop.nameVi,
       nameEn: stop.nameEn ?? null,
       categoryCode: stop.categoryCode,
-      status: known(placeStatusProto, stop.status, 'stop status'),
+      status: responseProtoEnum(placeStatusProto, stop.status, 'catalog', 'stop status'),
       deleted: stop.deleted,
       outsideArea: stop.outsideArea,
       location: toGeoPoint(stop.location),
       legM: stop.legM,
     })),
     localizations: tour.localizations.map((row) => ({
-      lang: row.lang,
+      lang: servedLanguage(row.lang, 'a tour localization'),
       textReady: row.textReady,
       stale: row.stale,
-      translationSource: known(translationSourceProto, row.translationSource, 'translationSource'),
+      translationSource: responseProtoEnum(
+        translationSourceProto,
+        row.translationSource,
+        'catalog',
+        'translationSource',
+      ),
     })),
     activationMissing: gateMissing(tour.activationMissing),
     liveStops: tour.liveStops,
@@ -114,7 +111,7 @@ export function toTourActivationResultResponseDto(
   response: catalogGrpc.RequestTourActivationResponse,
 ): TourActivationResultResponseDto {
   return {
-    status: known(tourStatusProto, response.status, 'status'),
+    status: responseProtoEnum(tourStatusProto, response.status, 'catalog', 'status'),
     missing: gateMissing(response.missing),
   };
 }

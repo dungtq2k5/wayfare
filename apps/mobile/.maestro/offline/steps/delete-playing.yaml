@@ -25,6 +25,11 @@ appId: app.wayfare
 - scrollUntilVisible:
     element: 'Preferences'
     direction: UP
+# Below Preferences: how far depends on the screen's height and the text size. Centred: at the
+# bottom edge the row sits under the mini player, which takes the tap.
+- scrollUntilVisible:
+    element: 'Offline downloads'
+    centerElement: true
 - tapOn: 'Offline downloads'
 - tapOn: 'District 1 centre'
 - scrollUntilVisible:
@@ -40,5 +45,7 @@ appId: app.wayfare
 - assertNotVisible: 'Open the player.*'
 - assertNotVisible: 'Close'
 - tapOn: 'Map'
+# The run started from a fresh install, so the first story heard owes the analytics question.
+- runFlow: ../../common/no-analytics-question.yaml
 - assertVisible: 'District 1 centre'
 - assertNotVisible: ".*this area's streets need its download.*"

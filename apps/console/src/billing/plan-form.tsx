@@ -1,6 +1,6 @@
 'use client';
 
-import { adminPlansCreate, adminPlansUpdate, ApiError } from '@wayfare/api-client';
+import { adminPlansCreate, adminPlansUpdate, detailsOf, hasErrorCode } from '@wayfare/api-client';
 import type { AdminPlanResponseDto } from '@wayfare/api-client';
 import { PLATFORM_CEILINGS, zPlanCode } from '@wayfare/contracts';
 import type { LimitDimension } from '@wayfare/contracts';
@@ -201,13 +201,11 @@ export function PlanForm({ plan }: { plan: Plan | null }) {
       },
       (error: unknown) => {
         setBusy(false);
-        if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
-          const issues =
-            (error.details as { issues?: { path?: string; code?: string }[] } | undefined)
-              ?.issues ?? [];
+        if (hasErrorCode(error, 'VALIDATION_FAILED')) {
+          const issues = detailsOf(error, 'VALIDATION_FAILED')?.issues ?? [];
           const server: FieldErrors = {};
           for (const issue of issues) {
-            const [, top, grant] = (issue.path ?? '').split('/');
+            const [, top, grant] = issue.path.split('/');
             if (top === 'code')
               server.code =
                 issue.code === 'taken' ? t('planForm.codeTaken', { code }) : t('issue.generic');

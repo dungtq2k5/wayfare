@@ -61,6 +61,9 @@ export const EVENT_DEFINITIONS = [
   NOTIFICATION_CREATE,
 ] as const satisfies readonly EventDefinition[];
 
+/** A declared subject: the closed set of `EVENT_DEFINITIONS`. */
+export type EventSubject = (typeof EVENT_DEFINITIONS)[number]['subject'];
+
 /** Every declared event, by subject. A subject missing here does not exist (api-endpoints-plan §10). */
 export const EVENT_REGISTRY: Readonly<Record<string, EventDefinition>> = Object.fromEntries(
   EVENT_DEFINITIONS.map((definition) => [definition.subject, definition as EventDefinition]),

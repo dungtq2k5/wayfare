@@ -17,8 +17,8 @@ const systemUi = vi.hoisted(() => ({ setBackgroundColorAsync: vi.fn(() => Promis
 vi.mock('expo-system-ui', () => systemUi);
 vi.mock('expo-sqlite/kv-store', () => ({ default: memoryKv() }));
 
-const { APPEARANCES, applyAppearance, useAppearance, useTheme } = await import('./appearance');
-const { useAppStore } = await import('../state/app-store');
+const { applyAppearance, useAppearance, useTheme } = await import('./appearance');
+const { APPEARANCES, useAppStore } = await import('../state/app-store');
 
 describe('the app’s appearance', () => {
   beforeEach(() => vi.clearAllMocks());

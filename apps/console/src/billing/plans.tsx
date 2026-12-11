@@ -1,15 +1,16 @@
 'use client';
 
+import type { BillingInterval } from '@wayfare/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   adminPlansApply,
   adminPlansGet,
   adminPlansList,
   adminPlansRetire,
-  ApiError,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import type { AdminPlanResponseDto, ApplyResultResponseDto } from '@wayfare/api-client';
-import { FREE_PLAN_CODE } from '@wayfare/contracts';
+import { FREE_PLAN_CODE, AuditResourceType } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { DestructiveDialog } from '@wayfare/ui/dialogs';
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@wayfare/ui/dialog';
@@ -39,7 +40,8 @@ import { formatMoney } from './grants';
 import { RegisterPriceDialog } from './register-price-dialog';
 
 type Plan = AdminPlanResponseDto;
-type Interval = 'MONTH' | 'YEAR';
+/** A price's interval, as the API sends it. */
+type Interval = `${BillingInterval}`;
 
 /** The interval's price in force, as Stripe states it, or "—". */
 const priceIn = (plan: Plan, interval: Interval) => {
@@ -350,7 +352,11 @@ export function PlanPage({ initial }: { initial: Plan }) {
             )}
           </Section>
           {can('audit.read') ? (
-            <RecordHistory resourceType="PLAN" resourceId={plan.id} createdAt={plan.createdAt} />
+            <RecordHistory
+              resourceType={AuditResourceType.PLAN}
+              resourceId={plan.id}
+              createdAt={plan.createdAt}
+            />
           ) : null}
         </div>
         <div className="flex flex-col gap-6">
@@ -599,7 +605,7 @@ function RetireDialog({
       (error: unknown) => {
         setBusy(false);
         // Someone subscribed meanwhile: the refusal, in place of the typed dialog.
-        if (error instanceof ApiError && error.code === 'PLAN_HAS_SUBSCRIBERS') {
+        if (hasErrorCode(error, 'PLAN_HAS_SUBSCRIBERS')) {
           const n = Number((error.details as { count?: unknown } | undefined)?.count);
           setRefusedCount(Number.isFinite(n) && n > 0 ? n : Math.max(1, plan.subscribers.total));
           return;

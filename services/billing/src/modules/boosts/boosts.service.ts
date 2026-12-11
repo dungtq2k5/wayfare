@@ -4,8 +4,10 @@ import {
   AuditAction,
   AuditActorType,
   AuditResourceType,
-  BOOSTS_ENDED_WINDOW_DAYS,
   BoostEndedReason,
+  BOOSTS_ENDED_WINDOW_DAYS,
+  daysBefore,
+  parseEnum,
   PlaceKind,
   PlaceStatus,
   zOwnerBoostsInput,
@@ -30,7 +32,6 @@ import { boostSetChange } from '../boosts-ledger/domain/boosts';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PrismaService } from '../prisma/prisma.service';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const placeField = z.object({ placeId: zUuidV7 });
 
 /** A boost row as the reads answer it. */
@@ -53,7 +54,7 @@ export function toAccountBoost(row: BoostRow): billingGrpc.AccountBoost {
     endedReason:
       row.endedReason === null
         ? boostEndedReasonProto.toProto(undefined)
-        : boostEndedReasonProto.toProto(row.endedReason as BoostEndedReason),
+        : boostEndedReasonProto.toProto(parseEnum(BoostEndedReason, row.endedReason)),
   };
 }
 
@@ -168,10 +169,7 @@ export class BoostsService {
     const rows = await db.discoveryBoost.findMany({
       where: {
         billingAccountId,
-        OR: [
-          { endsAt: null },
-          { endsAt: { gte: new Date(now.getTime() - BOOSTS_ENDED_WINDOW_DAYS * DAY_MS) } },
-        ],
+        OR: [{ endsAt: null }, { endsAt: { gte: daysBefore(now, BOOSTS_ENDED_WINDOW_DAYS) } }],
       },
       orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
       select: BOOST_SELECT,

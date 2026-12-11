@@ -23,7 +23,7 @@ import { useTheme } from '../app/providers';
 import { LANGUAGE_COOKIE } from '../i18n/language';
 import { CONSOLE_LOCALES } from '../i18n/messages';
 import { useConsole } from '../i18n/provider';
-import { THEMES, themeOf } from '../theme';
+import { THEMES, themeOf } from '@wayfare/ui/theme';
 import { initialOf, useMe } from './me';
 
 /** Signs this browser out (C11a): the session's cookies go, and so does the marker. */

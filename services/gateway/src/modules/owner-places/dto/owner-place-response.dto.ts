@@ -3,16 +3,16 @@ import {
   PlaceInactiveReason,
   PlaceStatus,
   SubmissionKind,
+  zInstant,
   zOwnerLimits,
   zPhotoView,
+  zSha256Hex,
   zUuidV7,
 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { adminPlaceResponseSchema } from '../../admin-places/dto/admin-place-response.dto';
 import { submissionResponseSchema } from '../../owner-submissions/dto/owner-submission-response.dto';
-
-const zInstant = z.iso.datetime({ offset: true });
 
 /** A Venue's live boost (api-endpoints-plan §3.1): null for none, absent when unknown. */
 const zBoosted = z.object({ since: zInstant }).nullable().optional();
@@ -57,7 +57,7 @@ export class OwnerPlaceResponseDto extends createZodDto(ownerPlaceResponseSchema
 export const ownerPlaceDetailResponseSchema = z.object({
   place: adminPlaceResponseSchema,
   boosted: zBoosted,
-  editableHash: z.string().regex(/^[0-9a-f]{64}$/),
+  editableHash: zSha256Hex,
   pendingSubmission: submissionResponseSchema.nullable(),
 });
 

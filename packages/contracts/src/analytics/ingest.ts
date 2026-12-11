@@ -1,5 +1,8 @@
 import { z } from 'zod';
+import { CodeTargetType } from '../catalog/enums';
+import { MAX_LANGUAGE_CODE_LENGTH } from '../common/languages';
 import { AnalyticsEventType, AnalyticsTrigger, AudioTier, ConsentState } from './enums';
+import { HOUR_MS, zInstant } from '../common/time';
 
 /** A heatmap cell with fewer devices is never written (rdm-spec A-3): at low counts it's a person. */
 export const HEATMAP_MIN_DEVICES = 5;
@@ -24,8 +27,6 @@ export const ANALYTICS_RANGE_MAX_DAYS = 93;
 
 /** The most finished hours one runtime-activity read covers: a week (api-endpoints-plan §7). */
 export const RUNTIME_HOURS_MAX = 168;
-
-const HOUR_MS = 60 * 60 * 1000;
 
 /** The start of the UTC hour an instant falls in. */
 export const hourStart = (instant: Date): Date =>
@@ -100,7 +101,7 @@ export const ANALYTICS_EVENT_PROPS = {
   [AnalyticsEventType.NARRATION_COMPLETED]: empty,
   [AnalyticsEventType.NARRATION_ABANDONED]: empty,
   [AnalyticsEventType.PLACE_OPENED]: empty,
-  [AnalyticsEventType.QR_SCANNED]: z.strictObject({ target: z.enum(['PLACE', 'TOUR']).optional() }),
+  [AnalyticsEventType.QR_SCANNED]: z.strictObject({ target: z.enum(CodeTargetType).optional() }),
   [AnalyticsEventType.LANGUAGE_SELECTED]: empty,
   [AnalyticsEventType.PACK_INSTALLED]: z.strictObject({ areaId: z.uuid() }),
   [AnalyticsEventType.SEARCH_PERFORMED]: z.strictObject({
@@ -127,9 +128,9 @@ export const zAnalyticsEvent = z
     id: z.uuid(),
     sessionId: z.uuid(),
     type: z.enum(AnalyticsEventType),
-    occurredAt: z.iso.datetime({ offset: true }),
+    occurredAt: zInstant,
     placeId: z.uuid().optional(),
-    lang: z.string().min(2).max(16).optional(),
+    lang: z.string().min(2).max(MAX_LANGUAGE_CODE_LENGTH).optional(),
     trigger: z.enum(AnalyticsTrigger).optional(),
     audioTier: z.enum(AudioTier).optional(),
     listenMs: z
@@ -250,3 +251,17 @@ export function utcHoursOfBand([start, end]: readonly [number, number]): number[
   for (let hour = start; hour < end; hour++) hours.push((hour - 7 + 24) % 24);
   return hours;
 }
+
+/** What `GET /admin/analytics/places/top` can rank by. */
+export const TOP_METRICS = ['completed', 'started', 'listenMs'] as const;
+
+/** One of `TOP_METRICS`. */
+export type TopMetric = (typeof TOP_METRICS)[number];
+
+/** The gateway's answer to an analytics send, as much as a client's sender needs of it. */
+export type AnalyticsSendResult =
+  | { readonly status: 202 | 204 }
+  | { readonly status: 400 | 403 }
+  | { readonly status: 409; readonly currentVersion: string | null }
+  | { readonly status: 429; readonly retryAfterMs: number }
+  | { readonly status: 'failed' };
