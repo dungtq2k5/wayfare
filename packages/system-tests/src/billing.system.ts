@@ -16,8 +16,9 @@ interface Plan {
 }
 
 /**
- * A plan an owner can buy. A fresh stack has only FREE, so one is made with a fake Stripe price; a
- * stack that already sells one (the dev seed's) is used as it is, since a price belongs to one plan.
+ * A plan an owner can buy. A fresh stack has only FREE, so one is made with a price the stack's fake
+ * Stripe knows, its id in Stripe's own form as the API checks; a stack that already sells one (the
+ * dev seed's) is used as it is, since a price belongs to one plan.
  */
 async function planOnSale(admin: Client): Promise<{ code: string; maxPlaces: number | null }> {
   const plans = await admin.data<Plan[]>('billing setup: list the plans', 'GET', '/admin/plans');
@@ -58,7 +59,7 @@ async function planOnSale(admin: Client): Promise<{ code: string; maxPlaces: num
       `/admin/plans/${plan.id}/prices`,
       {
         status: 201,
-        body: { stripePriceId: 'price_dev_growth_month', billingInterval: 'MONTH' },
+        body: { stripePriceId: 'price_testGrowthMonthly2', billingInterval: 'MONTH' },
       },
     );
   }
