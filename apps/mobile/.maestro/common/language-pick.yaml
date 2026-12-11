@@ -29,9 +29,14 @@ appId: app.wayfare
     text: '${NAME}'
     retryTapIfNoChange: false
 # Back to the top of the list, where the switch's card shows: a long-tail language is picked
-# from further down, which scrolls the card out of sight.
-- repeat:
-    times: 3
+# from further down, which scrolls the card out of sight. Only then, and decided from NAME without
+# reading the screen: on a slow phone a screen read or three swipes outlast the switch's toast.
+- runFlow:
+    when:
+      true: ${!['Tiếng Việt', 'English', '简体中文', '日本語', '한국어'].includes(NAME)}
     commands:
-      - swipe:
-          direction: DOWN
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                direction: DOWN
