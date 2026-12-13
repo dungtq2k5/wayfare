@@ -2,6 +2,7 @@
   "name": "@wayfare/contracts",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "Values shared by services and clients: ids, error codes, audit values, the event registry and the gRPC contracts.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

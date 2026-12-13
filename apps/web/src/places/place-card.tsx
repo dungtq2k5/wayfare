@@ -6,7 +6,7 @@ import { Footprints } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useWeb } from '../i18n/provider';
-import { categoryIcon } from './category-icon';
+import { categoryIcon } from '@wayfare/ui/category-icon';
 import { distance, linkCode } from './format';
 
 /** "120 m" or "1,5 km" in the page's numbers. */

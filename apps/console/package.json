@@ -2,6 +2,7 @@
   "name": "@wayfare/console",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "The console for staff and venue owners: Next.js, calling the gateway as a browser would (ADR 0060).",
   "scripts": {
     "dev": "next dev --port 5173",

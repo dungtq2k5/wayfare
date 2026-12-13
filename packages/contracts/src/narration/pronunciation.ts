@@ -4,6 +4,7 @@ import { zUuidV7 } from '../common/ids';
 import { zLanguage, zRequestedLanguage } from '../common/languages';
 import { ReplacementType } from './enums';
 import { MAX_PREVIEW_CHARS, MAX_PRONUNCIATION_TERM_LENGTH } from './limits';
+import { zInstant } from '../common/time';
 
 /** The alphabets a `PHONEME` entry may name (rdm-spec N-5). */
 export const PHONEME_ALPHABETS = ['ipa', 'x-sampa'] as const;
@@ -73,7 +74,7 @@ export const zPronunciationEntry = z
     alphabet: z.string().nullable(),
     note: z.string().nullable(),
     isActive: z.boolean(),
-    updatedAt: z.iso.datetime({ offset: true }),
+    updatedAt: zInstant,
     updatedById: zUuidV7,
     /** Who last changed it; `name` is `null` unless the caller may see names (api §0's rule). */
     updatedBy: z.object({ id: zUuidV7, name: z.string().nullable() }).strict(),

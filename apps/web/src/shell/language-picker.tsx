@@ -1,5 +1,6 @@
 'use client';
 
+import { textComparer } from '@wayfare/i18n/client';
 import { LANGUAGE_ENGLISH_NAMES, LANGUAGE_NAMES } from '@wayfare/contracts';
 import type { Language } from '@wayfare/contracts';
 import { cn } from '@wayfare/ui/cn';
@@ -12,8 +13,9 @@ import { useChooseLanguage } from '../i18n/use-language';
 import { TABLET, useMediaQuery } from '../ui/use-media-query';
 
 /** The rest after the launch languages, by English name (WL1). */
+const byEnglishName = textComparer('en');
 const MORE_BY_NAME = [...MORE_LANGUAGES].sort((a, b) =>
-  LANGUAGE_ENGLISH_NAMES[a].localeCompare(LANGUAGE_ENGLISH_NAMES[b]),
+  byEnglishName(LANGUAGE_ENGLISH_NAMES[a], LANGUAGE_ENGLISH_NAMES[b]),
 );
 
 /** One language, written in itself, its English name under it; a radio-like option. */

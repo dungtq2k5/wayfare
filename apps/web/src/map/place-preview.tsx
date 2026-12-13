@@ -10,7 +10,7 @@ import { FavouriteToggle } from '../favourites/favourite-toggle';
 import { useWeb } from '../i18n/provider';
 import { PlayStory } from '../player/play-story';
 import type { Track } from '../player/track';
-import { categoryIcon } from '../places/category-icon';
+import { categoryIcon } from '@wayfare/ui/category-icon';
 import { linkCode } from '../places/format';
 import { OpeningBadge, openingLabel } from '../places/opening-hours';
 import { useDistanceText } from '../places/place-card';

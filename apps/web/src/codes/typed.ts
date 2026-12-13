@@ -22,6 +22,7 @@ export function checkTypedCode(value: string): TypedCheck {
 
 /** The field's value as typed (WQ5): upper case, two groups of four, at most eight. */
 export function formatTyping(value: string): string {
-  const bare = value.replace(/[\s-]/g, '').toUpperCase().slice(0, 8);
-  return bare.length > 4 ? `${bare.slice(0, 4)} ${bare.slice(4)}` : bare;
+  const bare = value.replace(/[\s-]/g, '').toUpperCase().slice(0, PUBLIC_CODE_LENGTH);
+  const half = PUBLIC_CODE_LENGTH / 2;
+  return bare.length > half ? `${bare.slice(0, half)} ${bare.slice(half)}` : bare;
 }

@@ -54,7 +54,7 @@ export function NotificationBell() {
       notificationsList({
         limit: PAGE,
         ...(pageParam === undefined ? {} : { cursor: pageParam }),
-      }) as Promise<FeedPage>,
+      }),
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
   });
   // The owner's Place names, for the text; never stored in a notification (K10).

@@ -1,9 +1,6 @@
 import { ActionTokenPurpose } from './enums';
 import { SessionClient } from '../access/clients';
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../common/time';
 
 /** Upper bound of `devices.app_version` / `os_version` (rdm-spec I-2). */
 export const MAX_VERSION_LENGTH = 32;

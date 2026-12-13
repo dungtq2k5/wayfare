@@ -1,4 +1,4 @@
-const MINUTE_MS = 60_000;
+import { MINUTE_MS } from '../common/time';
 
 /** Smallest trigger radius an admin may set, in metres (rdm-spec C-1 CHECK). */
 export const MIN_TRIGGER_RADIUS_M = 10;

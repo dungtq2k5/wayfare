@@ -1,4 +1,4 @@
-import { ApiError, useDevicesForget } from '@wayfare/api-client';
+import { hasErrorCode, useDevicesForget } from '@wayfare/api-client';
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
 import {
@@ -304,7 +304,7 @@ export default function SettingsScreen() {
       await forgetCall.mutateAsync();
     } catch (error) {
       // An install the gateway already revoked is forgotten all the same.
-      if (!(error instanceof ApiError && error.code === 'DEVICE_REVOKED')) {
+      if (!hasErrorCode(error, 'DEVICE_REVOKED')) {
         routeApiError(error, useAppStore.getState());
         setFailure(errorMessage(error));
         return;

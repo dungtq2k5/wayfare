@@ -19,7 +19,7 @@ import type {
 import { sessionClientProto } from '@wayfare/contracts/grpc';
 import type { identityGrpc } from '@wayfare/contracts/grpc';
 import { renderEmail, resolveLocale } from '@wayfare/i18n';
-import type { BundleLocale } from '@wayfare/i18n';
+import type { TouristLocale } from '@wayfare/i18n';
 import { keyedHash } from '@wayfare/nest-common';
 import type { Prisma } from '../../../generated/prisma/client';
 import type { Env } from '../../config/env.schema';
@@ -64,7 +64,7 @@ export interface PendingEmail {
   readonly deliveryId: string;
   readonly template: EmailTemplate;
   readonly address: string;
-  readonly locale: BundleLocale;
+  readonly locale: TouristLocale;
   readonly data: unknown;
   readonly links: Readonly<Partial<Record<EmailLinkSlot, EmailLink>>>;
   readonly linkBase: string;
@@ -263,7 +263,7 @@ export class EmailService {
   ): Promise<{
     userId: string | null;
     address: string;
-    locale: BundleLocale;
+    locale: TouristLocale;
     bounced: boolean;
     erased: boolean;
     linkBase: string;

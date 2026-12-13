@@ -1,0 +1,20 @@
+{
+  "name": "@wayfare/system-tests",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "The system tests: the built services, running together, driven only through the gateway's HTTP and socket, Mailpit and the NATS monitor (pnpm test:system).",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@wayfare/contracts": "workspace:*",
+    "socket.io-client": "4.8.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.5",
+    "@wayfare/config": "workspace:*",
+    "vitest": "^4.1.11"
+  }
+}

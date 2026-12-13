@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { LOCALIZATION_OVERRIDE_RETENTION_DAYS, OverrideStatus } from '@wayfare/contracts';
+import {
+  DAY_MS,
+  daysBefore,
+  LOCALIZATION_OVERRIDE_RETENTION_DAYS,
+  OverrideStatus,
+} from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { PrismaService } from '../prisma/prisma.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Deletes retired corrections older than `LOCALIZATION_OVERRIDE_RETENTION_DAYS` (rdm-spec N-7) —
@@ -21,7 +24,7 @@ export class LocalizationOverridesPruneJob implements ScheduledJob {
     const { count } = await this.prisma.localizationOverride.deleteMany({
       where: {
         status: OverrideStatus.REVERTED,
-        updatedAt: { lt: new Date(now.getTime() - LOCALIZATION_OVERRIDE_RETENTION_DAYS * DAY_MS) },
+        updatedAt: { lt: daysBefore(now, LOCALIZATION_OVERRIDE_RETENTION_DAYS) },
       },
     });
     return { deleted: count };

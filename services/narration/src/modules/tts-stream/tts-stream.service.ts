@@ -15,6 +15,7 @@ import type { catalogGrpc, narrationGrpc } from '@wayfare/contracts/grpc';
 import {
   OutboxService,
   parseRpcRequest,
+  REDIS,
   requireDeviceContext,
   rpcError,
 } from '@wayfare/nest-common';
@@ -27,7 +28,6 @@ import { z } from 'zod';
 import { BillingServiceGrpcClient } from '../billing/billing-service-grpc.client';
 import { CatalogServiceGrpcClient } from '../catalog/catalog-service-grpc.client';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
 import { SynthesisService } from '../synthesis/synthesis.service';
 import type { FoundAudio, LocalizedText, Speaker } from '../synthesis/synthesis.service';
 import { audioCacheKey } from '../tasks/domain/cache-keys';

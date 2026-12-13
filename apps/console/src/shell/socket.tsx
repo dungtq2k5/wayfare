@@ -1,6 +1,6 @@
 'use client';
 
-import { SOCKET_EVENTS } from '@wayfare/contracts';
+import { SOCKET_EVENTS, SOCKET_NAMESPACE } from '@wayfare/contracts';
 import type { SocketEventKey, SocketPayload } from '@wayfare/contracts';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -20,12 +20,12 @@ const SocketContext = createContext<Socket | null>(null);
 export function SocketProvider({ children }: { children: ReactNode }) {
   const [socket, setSocket] = useState<Socket | null>(null);
   useEffect(() => {
-    const next = io(`${API_ORIGIN}/ws`, {
+    const next = io(`${API_ORIGIN}${SOCKET_NAMESPACE}`, {
       transports: ['websocket'],
       withCredentials: true,
       auth: { client: 'console' },
     });
-    next.on(SOCKET_EVENTS.error, ({ code }: { code: string }) => {
+    next.on(SOCKET_EVENTS.error, ({ code }: SocketPayload<'error'>) => {
       if (code !== 'UNAUTHENTICATED') return;
       void session.refresh().then((fresh) => {
         if (fresh) next.connect();

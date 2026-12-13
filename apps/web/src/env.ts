@@ -34,6 +34,13 @@ export const PLAY_STORE_URL =
   process.env.NEXT_PUBLIC_PLAY_STORE_URL ??
   'https://play.google.com/store/apps/details?id=app.wayfare';
 
+/**
+ * The Android app's signing certificates, comma-separated SHA-256 fingerprints, for
+ * `/.well-known/assetlinks.json`: a debug key's locally, the release key's live. Server-only and
+ * read at start. Empty, the file is a 404 and the app's links open the browser.
+ */
+export const ANDROID_APP_CERT_SHA256 = process.env.ANDROID_APP_CERT_SHA256 ?? '';
+
 /** This build's version, as Settings shows it and a device registers with. */
 export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.0';
 

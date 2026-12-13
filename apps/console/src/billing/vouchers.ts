@@ -1,11 +1,17 @@
-import { AUDIT_ACTION_RESOURCE, AuditResourceType, VOUCHERS_AVAILABLE } from '@wayfare/contracts';
-import type { AuditAction } from '@wayfare/contracts';
+import {
+  AUDIT_ACTION_RESOURCE,
+  AUDIT_ACTIONS,
+  AuditResourceType,
+  VOUCHERS_AVAILABLE,
+} from '@wayfare/contracts';
+import type { PermissionCode } from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 
 /** The permissions only the voucher chain uses. */
 const VOUCHER_PERMISSIONS: ReadonlySet<string> = new Set([
   'billing.order.read',
   'voucher_offer.review',
-]);
+] satisfies PermissionCode[]);
 
 /** The audit resources only the voucher chain writes: offers, their orders, the vouchers. */
 const VOUCHER_RESOURCES: ReadonlySet<string> = new Set([
@@ -26,5 +32,7 @@ export const auditResourceShown = (type: string, available = VOUCHERS_AVAILABLE)
   available || !VOUCHER_RESOURCES.has(type);
 
 /** Whether the audit log's *Action* filter lists an action: not the voucher resources' ones. */
-export const auditActionShown = (code: string, available = VOUCHERS_AVAILABLE): boolean =>
-  auditResourceShown(AUDIT_ACTION_RESOURCE[code as AuditAction] ?? '', available);
+export function auditActionShown(code: string, available = VOUCHERS_AVAILABLE): boolean {
+  const action = oneOf(AUDIT_ACTIONS, code);
+  return auditResourceShown(action === null ? '' : AUDIT_ACTION_RESOURCE[action], available);
+}

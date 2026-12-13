@@ -5,7 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { newId, TOKEN_TYPES } from '@wayfare/contracts';
 import type { identityGrpc } from '@wayfare/contracts/grpc';
-import { signJws, toProtoTimestamp, zPrivateKeyEnv } from '@wayfare/nest-common';
+import { REDIS, signJws, toProtoTimestamp, zPrivateKeyEnv } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import {
   FakeRedis,
@@ -22,7 +22,6 @@ import { AnalyticsServiceGrpcClient } from '../../src/modules/analytics-client/a
 import { BillingServiceGrpcClient } from '../../src/modules/billing/billing-service-grpc.client';
 import { NarrationServiceGrpcClient } from '../../src/modules/narration-client/narration-service-grpc.client';
 import { SOCKET_REVALIDATE_INTERVAL } from '../../src/modules/events/events.gateway';
-import { REDIS } from '../../src/modules/ops/redis.module';
 import { RedisIoAdapter } from '../../src/redis-io.adapter';
 
 const keys = generateTestSigningKeys('e2e-key');
@@ -331,10 +330,10 @@ export async function bootGateway(
 const now = () => new Date();
 
 /** A device token, as identity would sign it. */
-export function deviceToken(deviceId: string = newId()): string {
+export function deviceToken(deviceId: string = newId(), issuedAt: Date = now()): string {
   return signJws(
     { typ: TOKEN_TYPES.device, sub: deviceId },
-    { privateKey, keyId: keys.keyId, ttlMs: 900_000, now: now() },
+    { privateKey, keyId: keys.keyId, ttlMs: 900_000, now: issuedAt },
   ).token;
 }
 

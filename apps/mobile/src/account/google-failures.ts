@@ -1,4 +1,4 @@
-import { ApiError } from '@wayfare/api-client';
+import { ApiError, detailsOf } from '@wayfare/api-client';
 
 /** Why Continue with Google ended without a session; each has its screen (frames K7, K8). */
 export type GoogleFailure =
@@ -17,7 +17,7 @@ export function failureOf(error: unknown): GoogleFailure | null {
     case 'GOOGLE_UNAVAILABLE':
       return 'unreachable';
     case 'INVALID_GOOGLE_TOKEN':
-      return (error.details as { reason?: string } | undefined)?.reason === 'EMAIL_NOT_VERIFIED'
+      return detailsOf(error, 'INVALID_GOOGLE_TOKEN')?.reason === 'EMAIL_NOT_VERIFIED'
         ? 'not-verified'
         : 'unreachable';
     case 'GOOGLE_SIGN_IN_NOT_ALLOWED':

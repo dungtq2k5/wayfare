@@ -1,8 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  businessDayStart,
   businessDaysBetween,
+  businessDayStart,
+  compareStrings,
+  dateOf,
+  dayOf,
   geohashCentre,
+  HOUR_MS,
   hourStart,
   nextBusinessDay,
   RUNTIME_HOURS_MAX,
@@ -10,16 +14,9 @@ import {
   zAnalyticsRange,
 } from '@wayfare/contracts';
 import { analyticsGrpc } from '@wayfare/contracts/grpc';
-import { rpcError, toProtoTimestamp } from '@wayfare/nest-common';
+import { REDIS, rpcError, toProtoTimestamp } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
-
-const HOUR_MS = 60 * 60 * 1000;
-
-/** A `DATE` column's value as the business day it holds. */
-const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
-const dateOf = (day: string): Date => new Date(`${day}T00:00:00Z`);
 
 /** The range, checked as the gateway checked it: business days, at most 93 (api-endpoints-plan §7). */
 function rangeOf(range: analyticsGrpc.DayRange | undefined): { from: string; to: string } {
@@ -159,7 +156,7 @@ export class ReadsService {
           narrationsCompleted: row._sum.narrationsCompleted ?? 0,
         }))
         .toSorted(
-          (a, b) => b.narrationsStarted - a.narrationsStarted || (a.lang < b.lang ? -1 : 1),
+          (a, b) => b.narrationsStarted - a.narrationsStarted || compareStrings(a.lang, b.lang),
         ),
       dataThrough: await this.dataThrough(),
     };
@@ -224,7 +221,7 @@ export class ReadsService {
     return {
       cells: inside
         .map((row) => ({ cell: row.cell, estimate: Number(row.estimate) }))
-        .toSorted((a, b) => b.estimate - a.estimate || (a.cell < b.cell ? -1 : 1)),
+        .toSorted((a, b) => b.estimate - a.estimate || compareStrings(a.cell, b.cell)),
       computedThrough: newest === null ? undefined : toProtoTimestamp(newest),
     };
   }
@@ -265,7 +262,7 @@ export class ReadsService {
       hourStart: toProtoTimestamp(hourStart(now)),
       areas: counts
         .filter((area) => area.estimate > 0)
-        .toSorted((a, b) => b.estimate - a.estimate || (a.areaId < b.areaId ? -1 : 1)),
+        .toSorted((a, b) => b.estimate - a.estimate || compareStrings(a.areaId, b.areaId)),
     };
   }
 }

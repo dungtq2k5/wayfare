@@ -1,6 +1,7 @@
 import { ApiError, NETWORK_ERROR_CODE } from '@wayfare/api-client';
 import en from '@wayfare/i18n/locales/en/tourist.json';
 import vi from '@wayfare/i18n/locales/vi/tourist.json';
+import { storyNoticeKey } from '@wayfare/i18n/client';
 import { beforeEach, describe, expect, it, vi as mock } from 'vitest';
 
 mock.mock('expo-sqlite/kv-store', async () => ({
@@ -73,17 +74,18 @@ describe('the app’s words (i18next, K1)', () => {
     files.written.clear();
     files.dirs.clear();
     useSwitchHolds.setState({ holdBundle: false });
-    useAppStore.setState({ language: 'ja', pendingLanguage: null });
+    useAppStore.setState({ language: 'fr', pendingLanguage: null });
   });
 
   it('starts in the phone’s own language when the app ships it', () => {
     expect(i18next.language).toBe('vi');
     expect(i18n.isBundled('vi')).toBe(true);
-    expect(i18n.isBundled('ja')).toBe(false);
+    for (const lang of ['ja', 'zh-Hans', 'ko']) expect(i18n.isBundled(lang)).toBe(true);
+    expect(i18n.isBundled('fr')).toBe(false);
   });
 
   it('starts in English when the phone’s language isn’t shipped, or it has none', async () => {
-    for (const locales of [[{ languageTag: 'ja-JP' }], []]) {
+    for (const locales of [[{ languageTag: 'fr-FR' }], []]) {
       files.locales = locales;
       mock.resetModules();
       const fresh = await import('./index');
@@ -93,18 +95,18 @@ describe('the app’s words (i18next, K1)', () => {
   });
 
   it('brings a language’s words from the server, keeping them on the phone for next time', async () => {
-    api.i18nBundle.mockResolvedValue(ready({ 'fav.empty': 'お気に入りなし' }));
-    expect(await i18n.loadUi('ja')).toBe('ready');
-    expect(api.i18nBundle).toHaveBeenCalledWith('tourist', 'ja', undefined);
-    expect(i18next.getResource('ja', 'tourist', 'fav.empty')).toBe('お気に入りなし');
+    api.i18nBundle.mockResolvedValue(ready({ 'fav.empty': 'Aucun favori' }));
+    expect(await i18n.loadUi('fr')).toBe('ready');
+    expect(api.i18nBundle).toHaveBeenCalledWith('tourist', 'fr', undefined);
+    expect(i18next.getResource('fr', 'tourist', 'fav.empty')).toBe('Aucun favori');
     expect(files.dirs.has('doc/ui-bundles')).toBe(true);
-    expect(JSON.parse(files.written.get('doc/ui-bundles/tourist.ja.json')!)).toEqual({
+    expect(JSON.parse(files.written.get('doc/ui-bundles/tourist.fr.json')!)).toEqual({
       sourceHash: 'h1',
-      messages: { 'fav.empty': 'お気に入りなし' },
+      messages: { 'fav.empty': 'Aucun favori' },
     });
     api.i18nBundle.mockResolvedValue(ready({ 'fav.empty': 'x' }, 'h2'));
-    await i18n.loadUi('ja');
-    expect(api.i18nBundle).toHaveBeenLastCalledWith('tourist', 'ja', { sourceHash: 'h1' });
+    await i18n.loadUi('fr');
+    expect(api.i18nBundle).toHaveBeenLastCalledWith('tourist', 'fr', { sourceHash: 'h1' });
   });
 
   it('answers as still translating while Diagnostics holds the bundle', async () => {
@@ -113,14 +115,14 @@ describe('the app’s words (i18next, K1)', () => {
       useSwitchHolds.setState({ holdBundle: true });
       api.i18nBundle.mockResolvedValue(ready({ 'fav.empty': 'held' }));
       const pending = mock.fn();
-      const outcome = i18n.loadUi('ja', {
+      const outcome = i18n.loadUi('fr', {
         onPending: pending,
         isWanted: () => pending.mock.calls.length === 0,
       });
       await mock.advanceTimersByTimeAsync(5_000);
       expect(await outcome).toBe('pending');
-      expect(pending).toHaveBeenCalledWith('ja');
-      expect(i18next.getResource('ja', 'tourist', 'fav.empty')).not.toBe('held');
+      expect(pending).toHaveBeenCalledWith('fr');
+      expect(i18next.getResource('fr', 'tourist', 'fav.empty')).not.toBe('held');
     } finally {
       mock.useRealTimers();
     }
@@ -130,7 +132,7 @@ describe('the app’s words (i18next, K1)', () => {
     api.i18nBundle.mockResolvedValue({
       data: { status: 'PENDING', sourceHash: 'h', messages: {}, retryAfterMs: 1 },
     });
-    useAppStore.setState({ language: 'ja' });
+    useAppStore.setState({ language: 'fr' });
     const outcome = i18n.loadUi('ko');
     expect(await outcome).toBe('pending');
     expect(api.i18nBundle).not.toHaveBeenCalled();
@@ -169,12 +171,12 @@ describe('the app’s words (i18next, K1)', () => {
   });
 
   it('redraws a long tail’s screens when its words land, and says so', async () => {
-    useAppStore.setState({ language: 'ja' });
+    useAppStore.setState({ language: 'fr' });
     api.i18nBundle.mockResolvedValue(ready({ 'fav.empty': 'なし' }));
     const landed = mock.fn();
-    await i18n.showLanguage('ja', landed);
-    expect(i18next.language).toBe('ja');
-    expect(landed).toHaveBeenCalledWith('ja');
+    await i18n.showLanguage('fr', landed);
+    expect(i18next.language).toBe('fr');
+    expect(landed).toHaveBeenCalledWith('fr');
   });
 
   it('says nothing landed when the words can’t be fetched, or the language moved on meanwhile', async () => {
@@ -200,5 +202,17 @@ describe('the app’s words (i18next, K1)', () => {
     expect(i18n.errorMessage(new Error('boom'))).toBe(en['error.generic']);
     await i18next.changeLanguage('vi');
     expect(i18n.tourist().t('error.generic')).toBe(vi['error.generic']);
+  });
+});
+
+describe('the line under a story (Terms §3)', () => {
+  it('follows the language of the text shown, a fallback included, in the app’s language', () => {
+    const ko = i18next.getFixedT('ko', 'tourist');
+    expect(ko(storyNoticeKey('ko'))).toBe('자동 번역된 내용을 합성 음성으로 읽어 드려요.');
+    // A Korean reader shown the Vietnamese text: only the voice is said.
+    expect(ko(storyNoticeKey('vi'))).toBe('합성 음성으로 읽어 드려요.');
+    expect(i18next.getFixedT('en', 'tourist')(storyNoticeKey('en'))).toBe(
+      'Read by a computer voice from an automatic translation.',
+    );
   });
 });

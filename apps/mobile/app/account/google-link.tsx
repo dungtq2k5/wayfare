@@ -3,7 +3,7 @@ import { CloudOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ApiError } from '@wayfare/api-client';
+import { hasErrorCode } from '@wayfare/api-client';
 import { ErrorBanner, FormBody, LinkButton } from '../../src/account/components';
 import { formErrorOf } from '../../src/account/form-errors';
 import type { FormError } from '../../src/account/form-errors';
@@ -43,7 +43,7 @@ export default function GoogleLinkScreen() {
       } catch (caught) {
         // The ticket lapsed after the password was right: signed in, not linked — continue with
         // Google again to link.
-        if (caught instanceof ApiError && caught.code === 'CONFIRMATION_EXPIRED') {
+        if (hasErrorCode(caught, 'CONFIRMATION_EXPIRED')) {
           showToast(t('account.googleLink.expired'));
           router.back();
           return;

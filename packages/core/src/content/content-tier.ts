@@ -1,4 +1,5 @@
 import { ContentTier, SOURCE_LANGUAGE } from '@wayfare/contracts';
+import type { Language } from '@wayfare/contracts';
 
 /** A stored localization of some record (rdm-spec C-4, C-7, C-9). */
 export interface LocalizedText {
@@ -35,7 +36,7 @@ const ENGLISH = 'en';
  * (null when it falls back to the source alone). A record in that language changes only when one
  * of these rows or the source does, so delta sync versions it by them (rdm-spec §1.7).
  */
-export function contentRows(requested: string | null): {
+export function contentRows(requested: Language | null): {
   readonly own: string;
   readonly fallback: string | null;
 } {
@@ -50,12 +51,12 @@ export function contentRows(requested: string | null): {
  * Vietnamese asked for and not yet stored is the source itself — it is already Vietnamese.
  */
 export function resolveContentTier<L extends LocalizedText>(input: {
-  readonly requested: string | null;
+  readonly requested: Language | null;
   readonly localizations: readonly L[];
   readonly source: SourceText;
 }): ResolvedContent<L> {
   const { requested, localizations, source } = input;
-  const row = (lang: string) => localizations.find((candidate) => candidate.lang === lang);
+  const row = (lang: Language) => localizations.find((candidate) => candidate.lang === lang);
   const served = (tier: ContentTier, localization: L): ResolvedContent<L> => ({
     tier,
     name: localization.name,

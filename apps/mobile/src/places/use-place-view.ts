@@ -1,4 +1,4 @@
-import { ApiError, usePlacesGet } from '@wayfare/api-client';
+import { hasErrorCode, usePlacesGet } from '@wayfare/api-client';
 import { useLocalPlace } from '../data/hooks';
 import { useNetworkStore } from '../network/network-store';
 import { useAppStore } from '../state/app-store';
@@ -20,8 +20,8 @@ export function usePlaceView(placeId: string): PlaceViewState {
   const local = useLocalPlace(placeId);
 
   const removed =
-    online.error instanceof ApiError &&
-    (online.error.code === 'PLACE_UNAVAILABLE' || online.error.code === 'RESOURCE_NOT_FOUND');
+    hasErrorCode(online.error, 'PLACE_UNAVAILABLE') ||
+    hasErrorCode(online.error, 'RESOURCE_NOT_FOUND');
   if (removed) return { kind: 'removed' };
   if (online.data !== undefined && !offline) {
     return { kind: 'ready', view: viewFromDetail(online.data.data) };

@@ -1,6 +1,7 @@
 export * from './categories';
 export * from './category-icons';
 export * from './enums';
+export * from './gates';
 export * from './limits';
 export * from './localization';
 export * from './offline';

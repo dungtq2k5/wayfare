@@ -10,8 +10,7 @@ import {
   MAX_SUPPORT_REFERENCE_LENGTH,
   MIN_PASSWORD_LENGTH,
 } from './limits';
-
-const zInstant = z.iso.datetime({ offset: true });
+import { zInstant } from '../common/time';
 
 /** The ticket the request came through; there is no public "I lost access" form (rdm-spec I-14). */
 const zSupportReference = z

@@ -1,3 +1,4 @@
+import { isPermissionCode } from '@wayfare/contracts';
 import { ApiError, usersAcceptances } from '@wayfare/api-client';
 import type { ReactNode } from 'react';
 import { failureOf, isUnreachable } from '../../client/errors';
@@ -22,7 +23,7 @@ function shellMe(me: Me): ShellMe {
       isEmailVerified: me.user.isEmailVerified,
       emailBounced: me.user.emailBounced,
     },
-    permissions: me.permissions,
+    permissions: me.permissions.filter(isPermissionCode),
     ownership: ownershipOf(me),
     dunningSince: me.owner?.billingSummary?.dunningSince ?? null,
     signIn: me.signIn,

@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, configureApiClient, NETWORK_ERROR_CODE } from './fetch';
+import {
+  ApiError,
+  apiFetch,
+  configureApiClient,
+  detailsOf,
+  hasErrorCode,
+  NETWORK_ERROR_CODE,
+} from './fetch';
 import type { ApiSession } from './fetch';
 
 const json = (status: number, body: unknown): Response =>
@@ -233,5 +240,52 @@ describe('apiFetch', () => {
         expect(recover).not.toHaveBeenCalled();
       },
     );
+  });
+});
+
+describe('hasErrorCode and detailsOf', () => {
+  const limit = new ApiError(409, 'PLACE_LIMIT_REACHED', 'limit', { limit: 3 });
+
+  it('match an ApiError by its code, and nothing else', () => {
+    expect(hasErrorCode(limit, 'PLACE_LIMIT_REACHED')).toBe(true);
+    expect(hasErrorCode(limit, 'RESOURCE_NOT_FOUND')).toBe(false);
+    expect(hasErrorCode(new Error('PLACE_LIMIT_REACHED'), 'PLACE_LIMIT_REACHED')).toBe(false);
+    expect(hasErrorCode({ code: 'PLACE_LIMIT_REACHED' }, 'PLACE_LIMIT_REACHED')).toBe(false);
+  });
+
+  it('parse the details with the code’s schema', () => {
+    expect(detailsOf(limit, 'PLACE_LIMIT_REACHED')).toEqual({ limit: 3 });
+  });
+
+  it('answer undefined for another code, a code without details, or details that don’t parse', () => {
+    expect(detailsOf(limit, 'RESOURCE_NOT_FOUND')).toBeUndefined();
+    expect(
+      detailsOf(new ApiError(401, 'UNAUTHENTICATED', 'no'), 'UNAUTHENTICATED'),
+    ).toBeUndefined();
+    expect(
+      detailsOf(
+        new ApiError(409, 'PLACE_LIMIT_REACHED', 'limit', { limit: -1 }),
+        'PLACE_LIMIT_REACHED',
+      ),
+    ).toBeUndefined();
+    expect(
+      detailsOf(new ApiError(409, 'PLACE_LIMIT_REACHED', 'limit'), 'PLACE_LIMIT_REACHED'),
+    ).toBeUndefined();
+  });
+
+  it('drop a field a newer peer added, and still refuse a missing or mistyped one', () => {
+    const newer = new ApiError(426, 'APP_VERSION_UNSUPPORTED', 'update', {
+      minimumVersion: '2.4.0',
+      storeUrl: 'https://play.example/wayfare',
+    });
+    expect(detailsOf(newer, 'APP_VERSION_UNSUPPORTED')).toEqual({ minimumVersion: '2.4.0' });
+    expect(newer.details).toHaveProperty('storeUrl');
+    const missing = new ApiError(426, 'APP_VERSION_UNSUPPORTED', 'update', { storeUrl: 'x' });
+    expect(detailsOf(missing, 'APP_VERSION_UNSUPPORTED')).toBeUndefined();
+    const mistyped = new ApiError(429, 'RATE_LIMITED', 'wait', {
+      retryAfterSeconds: '30',
+      extra: 1,
+    });
+    expect(detailsOf(mistyped, 'RATE_LIMITED')).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { businessDaysBetween, PlaceStatus, zBusinessDay } from '@wayfare/contracts';
+import { businessDaysBetween, dateOf, dayOf, PlaceStatus, zBusinessDay } from '@wayfare/contracts';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { rpcError } from '@wayfare/nest-common';
 import { Prisma } from '../../../generated/prisma/client';
@@ -13,8 +13,6 @@ const MAX_POINTS = 50;
 
 /** The widest radius a label looks in, metres. */
 const MAX_RADIUS_M = 1_000;
-
-const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
 
 /** What the analytics dashboards read from catalog (api-endpoints-plan §7). */
 @Injectable()
@@ -35,7 +33,7 @@ export class InsightsService {
     ) {
       throw rpcError('VALIDATION_FAILED', { issues: [{ path: '/fromDay', code: 'invalid' }] });
     }
-    const day = { gte: new Date(`${from.data}T00:00:00Z`), lte: new Date(`${to.data}T00:00:00Z`) };
+    const day = { gte: dateOf(from.data), lte: dateOf(to.data) };
     if (request.placeIds.length === 0) {
       const rows = await this.prisma.placeQrScanDaily.groupBy({
         by: ['day'],

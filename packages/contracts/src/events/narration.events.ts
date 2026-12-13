@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_OBJECT_PATH_LENGTH } from '../limits/objects';
 import { MAX_OFFER_TEXT_LENGTH, MAX_OFFER_TITLE_LENGTH } from '../billing/limits';
 import {
   MAX_MENU_ITEM_DESCRIPTION_LENGTH,
@@ -18,9 +19,6 @@ import { defineEvent, eventSchema, zSha256Hex } from './event-definition';
 
 /** Upper bound of a localized long text — a translation may run longer than its 4000-character source. */
 export const MAX_LOCALIZED_TEXT_LENGTH = 16_000;
-
-/** Upper bound of an audio object's storage path. */
-export const MAX_OBJECT_PATH_LENGTH = 512;
 
 /** The targets whose localizations other services store. */
 export const LOCALIZED_TARGET_TYPES = [

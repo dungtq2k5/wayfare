@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Res, VERSION_NEUTRAL } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { CLIENT_HEADER, MAX_SEARCH_LENGTH } from '@wayfare/contracts';
+import { CLIENT_HEADER, MAX_PUBLIC_CODE_INPUT_LENGTH } from '@wayfare/contracts';
 import { Auth, Ctx, RateLimit, SkipClientHeader, SkipEnvelope } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import type { Response } from 'express';
@@ -28,7 +28,7 @@ export class QrController {
     @Param('publicCode') publicCode: string,
     @Res() res: Response,
   ): Promise<void> {
-    const url = await this.qr.resolve(context, publicCode.slice(0, MAX_SEARCH_LENGTH));
+    const url = await this.qr.resolve(context, publicCode.slice(0, MAX_PUBLIC_CODE_INPUT_LENGTH));
     res.setHeader('Cache-Control', 'no-store');
     if (res.req.headers[CLIENT_HEADER] !== undefined) res.status(204).end();
     else res.redirect(302, url);

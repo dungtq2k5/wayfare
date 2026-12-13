@@ -1,12 +1,14 @@
-/** The account pages an emailed link opens in the app (K8), by their path on `wayfare.app`. */
-export const LINK_PAGES = {
-  'verify-email': 'verify',
-  'reset-password': 'reset',
-  'confirm-email-change': 'confirm',
-  'revert-email-change': 'revert',
-} as const;
+import { ACCOUNT_LINK_PATHS } from '@wayfare/contracts';
 
-export type LinkPage = (typeof LINK_PAGES)[keyof typeof LINK_PAGES];
+/** The account pages an emailed link opens in the app (K8), by their path on `wayfare.app`. */
+const LINK_PAGES: Readonly<Record<string, 'verify' | 'reset' | 'confirm' | 'revert'>> = {
+  [ACCOUNT_LINK_PATHS.verifyEmail]: 'verify',
+  [ACCOUNT_LINK_PATHS.resetPassword]: 'reset',
+  [ACCOUNT_LINK_PATHS.confirmEmailChange]: 'confirm',
+  [ACCOUNT_LINK_PATHS.revertEmailChange]: 'revert',
+};
+
+export type LinkPage = (typeof LINK_PAGES)[string];
 
 /** An account link: its page and the token from its fragment (`#token=…`). */
 export interface AccountLink {
@@ -19,9 +21,9 @@ export interface AccountLink {
  * travels in the fragment, so it never reaches a server log through the URL.
  */
 export function accountLinkOf(url: string): AccountLink | null {
-  const match = /^https:\/\/wayfare\.app\/([a-z-]+)\/?#(.*)$/.exec(url.trim());
+  const match = /^https:\/\/wayfare\.app(\/[a-z-]+)\/?#(.*)$/.exec(url.trim());
   if (match === null) return null;
-  const page = LINK_PAGES[match[1] as keyof typeof LINK_PAGES];
+  const page = LINK_PAGES[match[1]!];
   if (page === undefined) return null;
   const token = new URLSearchParams(match[2]).get('token');
   return token === null || token === '' ? null : { page, token };

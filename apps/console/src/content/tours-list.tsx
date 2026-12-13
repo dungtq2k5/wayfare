@@ -1,5 +1,6 @@
 'use client';
 
+import { TourStatus } from '@wayfare/contracts';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminToursList, adminToursRestore } from '@wayfare/api-client';
 import type { AdminToursListParams } from '@wayfare/api-client';
@@ -33,10 +34,10 @@ import { ErrorView } from '../states/states';
 import { useAreas, useNames } from './reference';
 import { tourTime, tourWaitKey } from './tour-words';
 import { printedCode, statusTone } from './words';
-import type { PlaceStatus } from './words';
 
 const PAGE_SIZE = 20;
-const STATUSES: readonly PlaceStatus[] = ['ACTIVE', 'PROCESSING', 'DRAFT', 'INACTIVE'];
+/** The menu's order: live first, as the Places list. */
+const STATUSES = [TourStatus.ACTIVE, TourStatus.PROCESSING, TourStatus.DRAFT, TourStatus.INACTIVE];
 const SORT_FIELDS = { tour: 'titleVi', updated: 'updatedAt' } as const;
 
 type Row = Awaited<ReturnType<typeof adminToursList>>['data'][number];
@@ -63,7 +64,7 @@ export function ToursList() {
   const areas = useAreas();
   const queries = useQueryClient();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<TourStatus | null>(null);
   const [area, setArea] = useState<string | null>(null);
   const [includeDeleted, setIncludeDeleted] = useState(false);
   const [sort, setSort] = useState<Sort>({ key: 'updated', direction: 'descending' });
@@ -73,7 +74,7 @@ export function ToursList() {
     pageSize: PAGE_SIZE,
     sort: `${sort.direction === 'descending' ? '-' : ''}${SORT_FIELDS[sort.key as keyof typeof SORT_FIELDS]}`,
     ...(search.trim() === '' ? {} : { q: search.trim() }),
-    ...(status === null ? {} : { status: status as AdminToursListParams['status'] }),
+    ...(status === null ? {} : { status }),
     ...(area === null ? {} : { areaId: area }),
     ...(includeDeleted ? { includeDeleted: 'true' } : {}),
   };

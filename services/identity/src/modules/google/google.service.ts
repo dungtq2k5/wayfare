@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -39,9 +38,11 @@ import {
   isUniqueConstraintViolation,
   OutboxService,
   parseRpcRequest,
+  REDIS,
   requireAccountContext,
   requireProtoEnum,
   rpcError,
+  sha256Hex,
 } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import { Redis } from 'ioredis';
@@ -57,7 +58,6 @@ import { EmailDispatcher } from '../email/email.module';
 import { EmailService } from '../email/email.service';
 import { LegalService } from '../legal/legal.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
 import { SESSION_ACCOUNT_SELECT, SessionsService } from '../sessions/sessions.service';
 import type { OpenedSession } from '../sessions/sessions.service';
 import { TokensService } from '../tokens/tokens.service';
@@ -437,8 +437,7 @@ export class GoogleService {
     if (this.fake === null)
       throw rpcError('RESOURCE_NOT_FOUND', { resource: 'FAKE_GOOGLE_ISSUER' });
     const fields = parseRpcRequest(mintFields, request);
-    const sub =
-      fields.sub ?? `fake-${createHash('sha256').update(fields.email).digest('hex').slice(0, 21)}`;
+    const sub = fields.sub ?? `fake-${sha256Hex(fields.email).slice(0, 21)}`;
     const idToken = signFakeIdToken(
       this.fake,
       {

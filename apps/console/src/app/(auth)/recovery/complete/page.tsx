@@ -1,12 +1,13 @@
 'use client';
 
-import { ApiError, accountRecoveriesComplete } from '@wayfare/api-client';
+import { accountRecoveriesComplete, hasErrorCode } from '@wayfare/api-client';
 import { zCompleteRecoveryInput } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { Field, FormAlert, PasswordInput } from '@wayfare/ui/field';
 import { Card } from '@wayfare/ui/surfaces';
 import { useState } from 'react';
-import { ExpiredLink, LinkWorking, useLinkFragment } from '../../../../auth/link';
+import { useLinkFragment } from '@wayfare/ui/link-fragment';
+import { ExpiredLink, LinkWorking } from '../../../../auth/link';
 import { clearPageCookie } from '@wayfare/ui/cookies';
 import { SIGNED_IN_MARKER } from '../../../../client/cookies';
 import { errorText } from '../../../../client/errors';
@@ -60,7 +61,7 @@ export default function CompleteRecoveryPage() {
               window.location.assign('/sign-in?recovered=1');
             },
             (failure: unknown) => {
-              if (failure instanceof ApiError && failure.code === 'TOKEN_EXPIRED') setExpired(true);
+              if (hasErrorCode(failure, 'TOKEN_EXPIRED')) setExpired(true);
               else setAlert(errorText(failure, translator));
               setBusy(false);
             },

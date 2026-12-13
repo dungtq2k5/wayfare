@@ -7,6 +7,7 @@ export * from './geofence/replay';
 export * from './geofence/types';
 export * from './geofence/wake-up';
 export * from './hours/opening-state';
+export * from './money/format-price';
 export * from './ranking/distance';
 export * from './ranking/nearby';
 export * from './ranking/walking';

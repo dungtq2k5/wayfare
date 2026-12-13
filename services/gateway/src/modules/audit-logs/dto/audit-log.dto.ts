@@ -1,15 +1,14 @@
 import {
   AUDIT_QUERY_MAX_DAYS,
   AuditResourceType,
+  DAY_MS,
   zAuditActionFilter,
   zCursorQuery,
+  zInstant,
   zUuidV7,
 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-
-const DAY_MS = 86_400_000;
-const zInstant = z.iso.datetime({ offset: true });
 
 /**
  * `GET /admin/audit-logs` query (api-endpoints-plan §1.8): a required window of at most

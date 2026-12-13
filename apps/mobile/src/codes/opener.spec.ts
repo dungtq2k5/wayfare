@@ -1,5 +1,6 @@
 import {
   AnalyticsEventType,
+  CodeTargetType,
   AnalyticsTrigger,
   APP_VERSION_HEADER,
   CLIENT_HEADER,
@@ -167,7 +168,7 @@ describe('the app’s one code opener (the scanner, the typed code, links)', () 
   });
 
   it('counts each scan by what it opened', () => {
-    deps.scanned!('PLACE');
+    deps.scanned!(CodeTargetType.PLACE);
     expect(analytics.track).toHaveBeenCalledWith({
       type: AnalyticsEventType.QR_SCANNED,
       target: 'PLACE',

@@ -1,8 +1,11 @@
 import type { ConsoleLocale } from './messages';
 
+/** The BCP 47 tag the console's dates and numbers are written in, for its language. */
+export const intlLocale = (locale: ConsoleLocale): string => (locale === 'vi' ? 'vi-VN' : 'en-GB');
+
 /** The console's date: day, short month, year — "2 Oct 2026", "2 thg 10, 2026". */
 export function formatDate(iso: string, locale: ConsoleLocale): string {
-  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -11,7 +14,7 @@ export function formatDate(iso: string, locale: ConsoleLocale): string {
 
 /** The console's time of day: 24-hour, with no AM or PM — "14:05". */
 export function formatTime(iso: string, locale: ConsoleLocale): string {
-  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',

@@ -111,6 +111,27 @@ describe('sessions per client', () => {
     expect(gateway.identity.auth.calls[0]?.request).toMatchObject({ refreshToken: 'from-body' });
   });
 
+  it('passes a mobile refresh its device, and refreshes without one when the bearer is unusable', async () => {
+    const deviceId = newId();
+    const refresh = (bearer: string) =>
+      request(server())
+        .post('/api/v1/auth/refresh')
+        .set('X-Wayfare-Client', 'mobile')
+        .set('Authorization', `Bearer ${bearer}`)
+        .send({ refreshToken: 'from-body' });
+
+    // The device's token lets identity answer a lost rotation again (ADR 0067).
+    expect((await refresh(deviceToken(deviceId))).status).toBe(200);
+    expect(gateway.identity.auth.calls.at(-1)?.context).toMatchObject({ kind: 'device', deviceId });
+
+    // An expired or malformed one only leaves the call anonymous: the refresh itself still runs.
+    const anHourAgo = new Date(Date.now() - 3_600_000);
+    for (const bearer of [deviceToken(deviceId, anHourAgo), 'not-a-token']) {
+      expect((await refresh(bearer)).status).toBe(200);
+      expect(gateway.identity.auth.calls.at(-1)?.context).toMatchObject({ kind: 'anonymous' });
+    }
+  });
+
   it('clears the cookies on a 401 refresh, and keeps them on a 409 race', async () => {
     gateway.identity.auth.handlers.refresh = () =>
       Promise.reject(serviceError(status.UNAUTHENTICATED, { 'wf-error-code': 'UNAUTHENTICATED' }));

@@ -101,6 +101,7 @@ describe('a catalogue plan', () => {
 describe('a price lookup', () => {
   const lookup = {
     amountMinor: 900,
+    currency: 'USD',
     billingInterval: billingIntervalProto.toProto(BillingInterval.YEAR),
     productId: 'prod_1',
   } as billingGrpc.LookupPriceResponse;
@@ -119,11 +120,16 @@ describe('a price lookup', () => {
           stripePriceId: 'price_0',
           billingInterval: billingIntervalProto.toProto(BillingInterval.YEAR),
           amountMinor: 800,
+          currency: 'USD',
           isActive: true,
           createdAt: ts,
-        } as billingGrpc.PlanPrice,
+        },
       }).replaces,
     ).toMatchObject({ id: 'pr0' });
+  });
+
+  it('refuses a currency this build doesn’t know', () => {
+    expect(() => toPriceLookup({ ...lookup, currency: 'EUR' })).toThrow('Unknown enum value "EUR"');
   });
 
   it('refuses an interval this build doesn’t know', () => {

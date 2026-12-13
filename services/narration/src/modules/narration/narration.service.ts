@@ -5,6 +5,7 @@ import {
   AuditActorType,
   LocalizationTargetType,
   MAX_LANGUAGE_CODE_LENGTH,
+  mediaUrl,
   normalizeLang,
   ON_DEMAND_RETRY_AFTER_MS,
   OnDemandStatus,
@@ -46,11 +47,6 @@ const JOINABLE_TASK_STATUSES = [
   SynthesisTaskStatus.RUNNING,
   SynthesisTaskStatus.COALESCED,
 ];
-
-/** A stored object's public URL: the media base, then the path (api-endpoints-plan §0.7). */
-function audioUrl(publicBaseUrl: string, objectPath: string): string {
-  return `${publicBaseUrl}/${objectPath.split('/').map(encodeURIComponent).join('/')}`;
-}
 
 /** A catalog row's served audio, by the same rule as catalog's own reads (rdm-spec C-4). */
 function servedOf(row: catalogGrpc.LocalizationState) {
@@ -102,7 +98,7 @@ export class NarrationService {
       textReady: true,
       audioStatus: row.audioStatus,
       audio:
-        audio === null ? undefined : { ...audio, url: audioUrl(this.mediaBase, audio.objectPath) },
+        audio === null ? undefined : { ...audio, url: mediaUrl(this.mediaBase, audio.objectPath) },
       stale: row.sourceContentHash !== place.contentHash,
     };
   }
@@ -126,7 +122,7 @@ export class NarrationService {
     if (audio !== null) {
       return {
         ...this.answer(OnDemandStatus.READY),
-        audio: { ...audio, url: audioUrl(this.mediaBase, audio.objectPath) },
+        audio: { ...audio, url: mediaUrl(this.mediaBase, audio.objectPath) },
       };
     }
 

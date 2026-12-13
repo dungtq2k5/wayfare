@@ -2,6 +2,7 @@
   "name": "@wayfare/analytics",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "Consented events, the consent-free runtime lane and the dashboards' rollups (architecture §2, rdm-spec §3.5).",
   "main": "dist/src/main.js",
   "scripts": {

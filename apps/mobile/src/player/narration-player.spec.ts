@@ -1,7 +1,7 @@
 import { AnalyticsTrigger, AudioTier } from '@wayfare/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerPlace } from '../data/player-place';
-import type { LadderDeps, Resolution, Rung } from './ladder';
+import type { FileTier, LadderDeps, Resolution, Rung } from './ladder';
 
 // ——— the native and network edges ———
 
@@ -184,7 +184,7 @@ const place = (id: string, overrides: Partial<PlayerPlace> = {}): PlayerPlace =>
   cardPhotoUrl: `https://media.test/${id}.jpg`,
   ...overrides,
 });
-const file = (fellBack = false, tier: 'T1' | 'T1_5' = 'T1'): Resolution => ({
+const file = (fellBack = false, tier: FileTier = AudioTier.T1): Resolution => ({
   kind: 'file',
   uri: 'doc:/a.mp3',
   fellBack,
@@ -249,7 +249,7 @@ describe('playing a narration (conventions §12.3)', () => {
 
   it('counts only the time sound plays, follows the file’s timeline, and posts its card once it knows the length', async () => {
     const { narrationPlayer, player } = await load();
-    ladder.answers.push(file(false, 'T1_5'));
+    ladder.answers.push(file(false, AudioTier.T1_5));
     narrationPlayer.play(place('p1'));
     await flush();
     const audio = lastAudio();
@@ -812,7 +812,7 @@ describe('a Place with no stored audio', () => {
   it('has no length until the made file tells it, in English before a language is chosen', async () => {
     const { narrationPlayer, player, app } = await load();
     app.setState({ language: null });
-    ladder.answers.push(file(false, 'T1_5'));
+    ladder.answers.push(file(false, AudioTier.T1_5));
     narrationPlayer.play(place('p1', { audio: null }));
     expect(player.getState().current).toMatchObject({ lang: 'en', durationMs: null });
     await flush();

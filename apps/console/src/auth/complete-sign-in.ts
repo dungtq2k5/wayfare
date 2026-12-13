@@ -3,7 +3,7 @@
 import { setPageCookie } from '@wayfare/ui/cookies';
 import { SIGNED_IN_MARKER } from '../client/cookies';
 import { accountLocale, LANGUAGE_COOKIE } from '../i18n/language';
-import { safeNext } from '../session/next';
+import { safeNext } from '@wayfare/ui/next';
 
 /**
  * A session just opened: the console remembers that it has one (C5), its pages take the account's

@@ -1,3 +1,4 @@
+import { NARRATION_CONFIG } from '@wayfare/contracts';
 import type { LocationFix } from '@wayfare/core';
 import { create } from 'zustand';
 import { initialWalk } from './machine';
@@ -46,7 +47,7 @@ export const useWalkStore = create<WalkState>(() => ({
   fix: null,
   fixSeq: 0,
   fixSimulated: false,
-  intervalMs: 5_000,
+  intervalMs: NARRATION_CONFIG.gpsThrottleMs,
   motion: initialMotion,
   retry: [],
   reconciledAt: undefined,

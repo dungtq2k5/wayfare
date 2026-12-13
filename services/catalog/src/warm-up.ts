@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { PlaceStatus } from '@wayfare/contracts';
+import { ACTIVATION_LANGUAGE, PlaceStatus } from '@wayfare/contracts';
 import { WARM_UP_ID, warmUpAccount, warmUpDevice } from '@wayfare/nest-common';
 import type { WarmUpStep } from '@wayfare/nest-common';
 import { PlaceQueriesGrpcController } from './modules/place-queries/place-queries-grpc.controller';
@@ -22,7 +22,7 @@ export async function catalogWarmUp(app: INestApplication): Promise<WarmUpStep[]
     select: { id: true, publicCode: true, areaId: true },
   });
   const place = live ?? { id: WARM_UP_ID, publicCode: 'AAAAAAAA', areaId: WARM_UP_ID };
-  const lang = 'en';
+  const lang = ACTIVATION_LANGUAGE;
   return [
     {
       name: 'nearby',

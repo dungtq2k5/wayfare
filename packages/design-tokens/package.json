@@ -2,6 +2,7 @@
   "name": "@wayfare/design-tokens",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "The design tokens: the designer's export (tokens.json), built by Style Dictionary into the NativeWind preset, plain JavaScript values and the web CSS (ADR 0061).",
   "exports": {
     "./nativewind-preset": "./dist/nativewind-preset.js",

@@ -33,6 +33,7 @@ import {
   requireProtoEnum,
   rpcError,
   toProtoTimestamp,
+  validationIssue,
 } from '@wayfare/nest-common';
 import type { AccountContext, RequestContext } from '@wayfare/nest-common';
 import { z } from 'zod';
@@ -79,9 +80,6 @@ const JOB_PAUSED: string = SynthesisJobStatus.PAUSED;
 const JOB_PARTIALLY_FAILED: string = SynthesisJobStatus.PARTIALLY_FAILED;
 const JOB_FAILED: string = SynthesisJobStatus.FAILED;
 const TASK_QUEUED: string = SynthesisTaskStatus.QUEUED;
-
-const issue = (path: string, code = 'invalid_value') =>
-  rpcError('VALIDATION_FAILED', { issues: [{ path, code }] });
 
 const listFields = z.object({
   page: zPageQuery({ sort: ['createdAt'], defaultSort: '-createdAt' }),
@@ -393,7 +391,7 @@ export class JobsService {
       throw rpcError('LOCALIZATION_TARGET_UNAVAILABLE');
     }
     if (fields.includeAudio && targetType !== LocalizationTargetType.PLACE)
-      throw issue('/includeAudio');
+      throw validationIssue('/includeAudio');
     const hash = liveSourceHash(await this.catalog.localizationSource(targetType, fields.targetId));
     if (hash === null) throw rpcError('LOCALIZATION_TARGET_UNAVAILABLE');
     const jobId = await this.tasks.transact(async (tx, fx) => {

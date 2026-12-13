@@ -14,9 +14,9 @@ appId: app.wayfare
     env:
       NAME: '日本語'
 - extendedWaitUntil:
-    visible: '.*Switched to 日本語'
+    visible: '.*日本語に切り替えました'
     timeout: 10000
-- assertVisible: '.*Offline · showing the 日本語 saved on this phone.'
+- assertVisible: '.*オフライン · この端末に保存された日本語を表示しています。'
 - runFlow:
     file: ../../common/language-pick.yaml
     env:

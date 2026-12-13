@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, authRegister } from '@wayfare/api-client';
+import { authRegister, hasErrorCode } from '@wayfare/api-client';
 import { LEGAL_DOCUMENT_VERSIONS, registerBodySchema } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { Field, FieldError, FormAlert, Input, PasswordInput } from '@wayfare/ui/field';
@@ -65,7 +65,7 @@ export function RegisterForm() {
       const { data } = await authRegister(checked.data, { anonymous: true });
       completeSignIn(data.user, '/owner/register/check-email');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'EMAIL_TAKEN') {
+      if (hasErrorCode(error, 'EMAIL_TAKEN')) {
         setAlert({ title: t('signUp.takenTitle'), body: t('signUp.takenBody') });
         setFields({ email: t('signUp.takenField') });
       } else {

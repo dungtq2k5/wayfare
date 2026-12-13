@@ -5,13 +5,14 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { track } from './analytics';
 import { markQrArrival } from './qr-arrival';
+import type { CodeTargetType } from '@wayfare/contracts';
 
 /**
  * A page the gateway's `/q/` opened (`?via=qr`): a sticker scanned — analytics' `QR_SCANNED`, and
  * the first story's trigger is the QR. The parameter is then dropped from the address the tourist
  * sees or shares.
  */
-export function QrArrivalNote({ target }: { target: 'PLACE' | 'TOUR' }) {
+export function QrArrivalNote({ target }: { target: CodeTargetType }) {
   const params = useSearchParams();
   const router = useRouter();
   const path = usePathname();

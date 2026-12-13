@@ -1,4 +1,4 @@
-import { ApiError } from '@wayfare/api-client';
+import { hasErrorCode } from '@wayfare/api-client';
 
 /**
  * What a failed emailed link says (WE1e): *expired* only when the gateway refused the token itself —
@@ -7,8 +7,7 @@ import { ApiError } from '@wayfare/api-client';
  * *Try again* (conventions §12.8: a failure never looks like something else).
  */
 export function linkFailure(error: unknown): 'expired' | 'failed' {
-  return error instanceof ApiError &&
-    (error.code === 'TOKEN_EXPIRED' || error.code === 'VALIDATION_FAILED')
+  return hasErrorCode(error, 'TOKEN_EXPIRED') || hasErrorCode(error, 'VALIDATION_FAILED')
     ? 'expired'
     : 'failed';
 }

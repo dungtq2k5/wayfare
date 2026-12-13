@@ -1,5 +1,5 @@
 import { Metadata } from '@grpc/grpc-js';
-import { isUuidV7 } from '@wayfare/contracts';
+import { isPermissionCode, isUuidV7 } from '@wayfare/contracts';
 import { deviceIdOf, isAccountContext } from '../context/request-context';
 import type { AccountContext, RequestContext, RequestOrigin } from '../context/request-context';
 import { rpcError } from '../errors/rpc-error';
@@ -73,7 +73,7 @@ export function unpackCallerContext(metadata: Metadata | undefined): RequestCont
         userId: uuid(KEYS.userId),
         sessionId: uuid(KEYS.sessionId),
         deviceId: read(KEYS.deviceId) === null ? null : uuid(KEYS.deviceId),
-        permissions: (read(KEYS.permissions) ?? '').split(',').filter((code) => code.length > 0),
+        permissions: (read(KEYS.permissions) ?? '').split(',').filter(isPermissionCode),
         ownerVerified: read(KEYS.ownerVerified) === '1',
         emailVerified: read(KEYS.emailVerified) === '1',
         origin,

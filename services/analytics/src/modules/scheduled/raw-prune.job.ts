@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { CONSENT_RETENTION_DAYS, RAW_EVENT_RETENTION_DAYS } from '@wayfare/contracts';
+import {
+  CONSENT_RETENTION_DAYS,
+  DAY_MS,
+  daysBefore,
+  RAW_EVENT_RETENTION_DAYS,
+} from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { PrismaService } from '../prisma/prisma.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Rows one statement deletes; a run repeats until none is left. */
 export const RAW_PRUNE_BATCH = 5_000;
@@ -21,7 +24,7 @@ export class RawPruneJob implements ScheduledJob {
   constructor(private readonly prisma: PrismaService) {}
 
   async run(now: Date = new Date()): Promise<{ events: number; consents: number }> {
-    const eventsBefore = new Date(now.getTime() - RAW_EVENT_RETENTION_DAYS * DAY_MS);
+    const eventsBefore = daysBefore(now, RAW_EVENT_RETENTION_DAYS);
     let events = 0;
     for (;;) {
       const batch = await this.prisma.$executeRaw`
@@ -30,7 +33,7 @@ export class RawPruneJob implements ScheduledJob {
       events += batch;
       if (batch < RAW_PRUNE_BATCH) break;
     }
-    const consentsBefore = new Date(now.getTime() - CONSENT_RETENTION_DAYS * DAY_MS);
+    const consentsBefore = daysBefore(now, CONSENT_RETENTION_DAYS);
     const consents = await this.prisma.$executeRaw`
       DELETE FROM consents
       WHERE analytics_device_id IN (

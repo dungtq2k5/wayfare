@@ -1,13 +1,9 @@
 import { ApiError, NETWORK_ERROR_CODE } from './fetch';
 import { analyticsConsent, analyticsEvents } from './generated/analytics/analytics';
+import type { AnalyticsSendResult, ConsentState } from '@wayfare/contracts';
 
-/** An analytics answer, as much as a client's sender needs of it. */
-export type AnalyticsSendResult =
-  | { readonly status: 202 | 204 }
-  | { readonly status: 400 | 403 }
-  | { readonly status: 409; readonly currentVersion: string | null }
-  | { readonly status: 429; readonly retryAfterMs: number }
-  | { readonly status: 'failed' };
+/** An analytics answer, as much as a client's sender needs of it (one type with core's). */
+export type { AnalyticsSendResult };
 
 /** What a refusal or a failure means to the sender: a network failure or a 5xx is just "failed". */
 export function analyticsSendResultOf(error: unknown): AnalyticsSendResult {
@@ -45,7 +41,7 @@ export function analyticsSendResultOf(error: unknown): AnalyticsSendResult {
 export const analyticsTransport = {
   consent: (body: {
     analyticsDeviceId: string;
-    state: 'GRANTED' | 'WITHDRAWN';
+    state: `${ConsentState}`;
     policyVersion: string;
   }): Promise<AnalyticsSendResult> =>
     analyticsConsent(body).then(

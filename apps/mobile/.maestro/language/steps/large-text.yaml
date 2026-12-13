@@ -1,6 +1,8 @@
 # Run by language/system.sh at the largest font scale, with location services off so Explore lists
 # by area (edge 8; the taller lines for Thai, the Place card at large text): NAME's screens show
-# whole, and Explore and a Place's detail scroll. The screenshots are for the eye.
+# whole, and Explore and a Place's detail scroll. The screenshots are for the eye. LANGUAGE,
+# EXPLORE, BACK and PLAY are NAME's words for the Language title, the Explore tab, Back and Play
+# narration: "[th] …" for a machine-translated language, the app's own for a launch language.
 appId: app.wayfare
 ---
 - launchApp:
@@ -15,7 +17,7 @@ appId: app.wayfare
 # Location off, the hotset is asked at the area's centre, whose stories may not be ready in NAME
 # yet: the switch then takes long, and Switch now completes it.
 - extendedWaitUntil:
-    visible: '\[${CODE}\] Language|.*Switch now'
+    visible: '${LANGUAGE}|.*Switch now'
     timeout: 120000
 - runFlow:
     when:
@@ -23,11 +25,11 @@ appId: app.wayfare
     commands:
       - tapOn: '.*Switch now'
 - extendedWaitUntil:
-    visible: '\[${CODE}\] Language'
+    visible: '${LANGUAGE}'
     timeout: 20000
 - takeScreenshot: language-large-${CODE}-settings
-- tapOn: '(\[.*\] )?Back'
-- tapOn: '\[${CODE}\] Explore'
+- tapOn: '${BACK}'
+- tapOn: '${EXPLORE}'
 - extendedWaitUntil:
     visible: '.*Bảo tàng Mỹ thuật.*'
     timeout: 20000
@@ -35,6 +37,6 @@ appId: app.wayfare
 - tapOn: '.*Bảo tàng Mỹ thuật.*'
 - takeScreenshot: language-large-${CODE}-detail
 - scrollUntilVisible:
-    element: '.*Play narration.*'
+    element: '.*${PLAY}.*'
 - takeScreenshot: language-large-${CODE}-detail-play
-- tapOn: '(\[.*\] )?Back'
+- tapOn: '${BACK}'

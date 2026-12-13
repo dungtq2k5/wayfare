@@ -10,13 +10,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { ReplacementType } from '@wayfare/contracts';
 import { SEED_EDITOR_USER_ID } from '@wayfare/contracts/testing';
 import { PrismaClient } from '../../generated/prisma/client';
-
-/** Refuses a production environment: the dictionary there is staff's (ADR 0002). */
-export function assertNotProduction(env: Readonly<Record<string, string | undefined>>): void {
-  if (env.NODE_ENV === 'production') {
-    throw new Error('seed:dev refuses to run with NODE_ENV=production (ADR 0002)');
-  }
-}
+import { assertNotProduction } from '@wayfare/nest-common';
 
 /** The note every seeded entry carries, so staff can tell them from their own. */
 const SAMPLE_NOTE = 'Sample from the development seed; edit or delete it freely.';

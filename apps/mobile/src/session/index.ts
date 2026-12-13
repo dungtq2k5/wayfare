@@ -26,8 +26,15 @@ export const deviceSession = createDeviceSession<RegisterDeviceDto>({
 export const accountSession = createAccountSession({
   store: secureAccountStore,
   api: {
-    refresh: async (refreshToken) => {
-      const { data } = await authRefresh({ refreshToken }, { anonymous: true });
+    // The install's device token as the bearer (ADR 0067), set here rather than by the session:
+    // the refresh must not recover a 401 by itself.
+    refresh: async (refreshToken, deviceToken) => {
+      const { data } = await authRefresh(
+        { refreshToken },
+        deviceToken === null
+          ? { anonymous: true }
+          : { anonymous: true, headers: { authorization: `Bearer ${deviceToken}` } },
+      );
       return { accessToken: data.accessToken!, refreshToken: data.refreshToken! };
     },
   },

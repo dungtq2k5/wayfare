@@ -1,9 +1,11 @@
 'use client';
 
+import { ConfirmDialog } from '@wayfare/ui/dialogs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
   authLogout,
+  authLogoutAll,
   emailChangeRequestChange,
   emailChangeRequestVerification,
   favoritesList,
@@ -48,10 +50,29 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ label, value, action }: { label: string; value: ReactNode; action?: ReactNode }) {
+function Row({
+  label,
+  value,
+  action,
+  stacked = false,
+}: {
+  label: string;
+  value: ReactNode;
+  action?: ReactNode;
+  /** The action under the text rather than beside it, when the text needs the card's width. */
+  stacked?: boolean;
+}) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div
+      className={
+        stacked ? 'flex flex-col items-start gap-3 px-4 py-3' : 'flex items-center gap-3 px-4 py-3'
+      }
+    >
+      <div
+        className={
+          stacked ? 'flex w-full min-w-0 flex-col gap-0.5' : 'flex min-w-0 flex-1 flex-col gap-0.5'
+        }
+      >
         <p className="text-base font-medium text-foreground">{label}</p>
         {/* A long address wraps where the button begins, rather than running under it. */}
         <div className="text-sm wrap-anywhere text-muted-foreground">{value}</div>
@@ -156,11 +177,12 @@ function FormDialog({
   );
 }
 
-type Open = 'name' | 'email' | 'password' | 'unlink' | 'delete' | null;
+type Open = 'name' | 'email' | 'password' | 'unlink' | 'delete' | 'everywhere' | null;
 
 /**
  * The account page (WA4): name; email, *Not verified* with *Send the link again*; password; Google
- * (*Unlink* needs a password on the account); *Sign out*; *Delete my account* with what goes and
+ * (*Unlink* needs a password on the account); *Sign out*; *Sign out everywhere*, after a
+ * confirmation; *Delete my account* with what goes and
  * what stays (WA4b, the dialog is the confirmation). No Undo on any of them.
  */
 export function AccountView() {
@@ -175,6 +197,7 @@ export function AccountView() {
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [sending, setSending] = useState(false);
+  const [everywhereBusy, setEverywhereBusy] = useState(false);
   const saved = useQuery({
     queryKey: ['favourites', 'count', locale],
     enabled: open === 'delete',
@@ -305,6 +328,16 @@ export function AccountView() {
                 {t('acc.unlink')}
               </Button>
             ) : undefined
+          }
+        />
+        <Row
+          stacked
+          label={t('acc.sessions')}
+          value={t('acc.sessionsBody')}
+          action={
+            <Button variant="outline" size="lg" onClick={() => show('everywhere')}>
+              {t('acc.signOutEverywhere')}
+            </Button>
           }
         />
       </Group>
@@ -467,6 +500,26 @@ export function AccountView() {
           )}
         </Field>
       </FormDialog>
+
+      <ConfirmDialog
+        open={open === 'everywhere'}
+        onOpenChange={(next) => !next && setOpen(null)}
+        title={t('acc.signOutEverywhereTitle')}
+        description={t('acc.signOutEverywhereBody')}
+        confirm={t('acc.signOutEverywhere')}
+        busy={everywhereBusy ? t('acc.signOutEverywhere') : undefined}
+        labels={{ cancel: t('acc.cancel'), close: t('common.close') }}
+        onConfirm={() => {
+          setEverywhereBusy(true);
+          void authLogoutAll().then(
+            () => signedOut('/sign-in'),
+            () => {
+              setEverywhereBusy(false);
+              toast.error(t('error.generic'));
+            },
+          );
+        }}
+      />
 
       <FormDialog
         open={open === 'delete'}

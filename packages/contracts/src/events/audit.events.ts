@@ -9,7 +9,8 @@ import {
   MAX_USER_AGENT_LENGTH,
 } from '../audit/vocabulary';
 import { zUuidV7 } from '../common/ids';
-import { defineEvent, zEventInstant } from './event-definition';
+import { defineEvent } from './event-definition';
+import { zInstant } from '../common/time';
 
 const auditSection = z.record(z.string(), z.unknown());
 
@@ -71,7 +72,7 @@ function checkResourceAndActor(
 export const auditRecordPayloadSchema = z
   .object({
     eventId: zUuidV7,
-    occurredAt: zEventInstant,
+    occurredAt: zInstant,
     service: z.string().min(1).max(32),
     actor: z
       .object({

@@ -9,7 +9,11 @@ import {
   translationSourceProto,
 } from '@wayfare/contracts/grpc';
 import type { catalogGrpc, narrationGrpc } from '@wayfare/contracts/grpc';
-import { fromOptionalProtoTimestamp, fromProtoTimestamp } from '@wayfare/nest-common';
+import {
+  fromOptionalProtoTimestamp,
+  fromProtoTimestamp,
+  responseProtoEnum,
+} from '@wayfare/nest-common';
 import { toGeoPoint, toOpeningHoursRow, toPhotoView } from '../catalog/catalog.mapper';
 import type { NamedPerson } from '../people-names/people-names.service';
 import type {
@@ -26,30 +30,19 @@ import type {
   ReplacePhotosDto,
   UpdatePlaceDto,
 } from './dto/admin-place.dto';
+import { instantOrNull, PLACE_GATE_MISSING, servedLanguage } from '@wayfare/contracts';
 
 type GateMissing = ActivationResultResponseDto['missing'][number];
 
-const GATE_MISSING: readonly string[] = ['en.text', 'en.audio', 'activation'];
-
-function known<D extends string>(
-  bridge: ProtoEnumBridge<D, number>,
-  value: number | undefined,
-  field: string,
-): D {
-  const member = bridge.fromProto(value);
-  if (member === null) throw new Error(`catalog sent an unknown ${field}: ${String(value)}`);
-  return member;
-}
+const GATE_MISSING: readonly string[] = PLACE_GATE_MISSING;
 
 function optional<D extends string>(
   bridge: ProtoEnumBridge<D, number>,
   value: number | undefined,
   field: string,
 ): D | null {
-  return value === undefined ? null : known(bridge, value, field);
+  return value === undefined ? null : responseProtoEnum(bridge, value, 'catalog', field);
 }
-
-const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 
 const gateMissing = (values: readonly string[]): GateMissing[] =>
   values.filter((value): value is GateMissing => GATE_MISSING.includes(value));
@@ -62,7 +55,7 @@ export function toAdminPlaceResponseDto(
     throw new Error('A response arrived without its place');
   return {
     id: place.id,
-    kind: known(placeKindProto, place.kind, 'kind'),
+    kind: responseProtoEnum(placeKindProto, place.kind, 'catalog', 'kind'),
     publicCode: place.publicCode,
     ownerUserId: place.ownerUserId ?? null,
     categoryCode: place.categoryCode,
@@ -78,31 +71,42 @@ export function toAdminPlaceResponseDto(
     autoNarrationEnabled: place.autoNarrationEnabled,
     discoveryBoost: place.discoveryBoost,
     priceBand: place.priceBand ?? null,
-    menuCurrency: known(menuCurrencyProto, place.menuCurrency, 'menuCurrency'),
+    menuCurrency: responseProtoEnum(
+      menuCurrencyProto,
+      place.menuCurrency,
+      'catalog',
+      'menuCurrency',
+    ),
     phone: place.phone ?? null,
     websiteUrl: place.websiteUrl ?? null,
-    status: known(placeStatusProto, place.status, 'status'),
+    status: responseProtoEnum(placeStatusProto, place.status, 'catalog', 'status'),
     inactiveReason: optional(placeInactiveReasonProto, place.inactiveReason, 'inactiveReason'),
-    activationRequestedAt: iso(
+    activationRequestedAt: instantOrNull(
       fromOptionalProtoTimestamp(place.activationRequestedAt, 'activationRequestedAt'),
     ),
-    publishedAt: iso(fromOptionalProtoTimestamp(place.publishedAt, 'publishedAt')),
+    publishedAt: instantOrNull(fromOptionalProtoTimestamp(place.publishedAt, 'publishedAt')),
     syncVersion: place.syncVersion,
     createdById: place.createdById,
     createdAt: fromProtoTimestamp(place.createdAt, 'createdAt').toISOString(),
     updatedAt: fromProtoTimestamp(place.updatedAt, 'updatedAt').toISOString(),
     statusChangedAt: fromProtoTimestamp(place.statusChangedAt, 'statusChangedAt').toISOString(),
-    deletedAt: iso(fromOptionalProtoTimestamp(place.deletedAt, 'deletedAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(place.deletedAt, 'deletedAt')),
     deletedById: place.deletedById ?? null,
     localizations: place.localizations.map((localization) => ({
-      lang: localization.lang,
+      lang: servedLanguage(localization.lang, 'a place localization'),
       textReady: localization.textReady,
       stale: localization.stale,
-      audioStatus: known(audioStatusProto, localization.audioStatus, 'audioStatus'),
+      audioStatus: responseProtoEnum(
+        audioStatusProto,
+        localization.audioStatus,
+        'catalog',
+        'audioStatus',
+      ),
       audioStale: localization.audioStale,
-      translationSource: known(
+      translationSource: responseProtoEnum(
         translationSourceProto,
         localization.translationSource,
+        'catalog',
         'translationSource',
       ),
       audioDurationMs: localization.audioDurationMs ?? null,
@@ -137,19 +141,19 @@ export function toAdminPlaceListItemResponseDto(
 ): AdminPlaceListItemResponseDto {
   return {
     id: row.id,
-    kind: known(placeKindProto, row.kind, 'kind'),
+    kind: responseProtoEnum(placeKindProto, row.kind, 'catalog', 'kind'),
     publicCode: row.publicCode,
     nameVi: row.nameVi,
     categoryCode: row.categoryCode,
     areaId: row.areaId,
     areaCode: row.areaCode,
-    status: known(placeStatusProto, row.status, 'status'),
+    status: responseProtoEnum(placeStatusProto, row.status, 'catalog', 'status'),
     inactiveReason: optional(placeInactiveReasonProto, row.inactiveReason, 'inactiveReason'),
     ownerUserId: row.ownerUserId ?? null,
     syncVersion: row.syncVersion,
     cover: row.cover === undefined || row.cover === null ? null : toPhotoView(row.cover),
     updatedAt: fromProtoTimestamp(row.updatedAt, 'updatedAt').toISOString(),
-    deletedAt: iso(fromOptionalProtoTimestamp(row.deletedAt, 'deletedAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(row.deletedAt, 'deletedAt')),
     location: toGeoPoint(row.location),
     statusChangedAt: fromProtoTimestamp(row.statusChangedAt, 'statusChangedAt').toISOString(),
     boosted: row.boosted,
@@ -161,7 +165,7 @@ export function toActivationResultResponseDto(
   response: catalogGrpc.RequestActivationResponse,
 ): ActivationResultResponseDto {
   return {
-    status: known(placeStatusProto, response.status, 'status'),
+    status: responseProtoEnum(placeStatusProto, response.status, 'catalog', 'status'),
     missing: gateMissing(response.missing),
   };
 }
@@ -299,8 +303,15 @@ export function toStuckPlaceResponseDto(
         ? null
         : {
             id: lastJob.id,
-            status: known(synthesisJobStatusProto, lastJob.status, 'lastJob.status'),
-            finishedAt: iso(fromOptionalProtoTimestamp(lastJob.finishedAt, 'lastJob.finishedAt')),
+            status: responseProtoEnum(
+              synthesisJobStatusProto,
+              lastJob.status,
+              'catalog',
+              'lastJob.status',
+            ),
+            finishedAt: instantOrNull(
+              fromOptionalProtoTimestamp(lastJob.finishedAt, 'lastJob.finishedAt'),
+            ),
             errorSummary: lastJob.errorSummary ?? null,
             cancelledBy: lastJob.cancelledById === undefined ? null : nameOf(lastJob.cancelledById),
           },

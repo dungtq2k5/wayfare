@@ -3,8 +3,7 @@ import { zUuidV7 } from '../common/ids';
 import { zCursorQuery } from '../common/pagination';
 import { zBooleanParam } from '../common/params';
 import { NotificationType } from './types';
-
-const zInstant = z.iso.datetime({ offset: true });
+import { zInstant } from '../common/time';
 
 /**
  * One row of `GET /notifications` (api-endpoints-plan §1.7): the type and its data as stored; the

@@ -6,10 +6,12 @@ import {
   adminBillingEvent,
   adminBillingEvents,
   adminBillingReplay,
-  ApiError,
+  detailsOf,
 } from '@wayfare/api-client';
 import type { AdminBillingEventsParams, BillingEventResponseDto } from '@wayfare/api-client';
 import { BILLING_EVENT_STATUSES, IgnoredReason } from '@wayfare/contracts';
+import type { BillingEventStatus } from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 import { Button } from '@wayfare/ui/button';
 import { ConfirmDialog } from '@wayfare/ui/dialogs';
 import { DataList, ListCard, PageHeader, Pagination, RowChevron } from '@wayfare/ui/list';
@@ -23,7 +25,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { errorText, failureOf } from '../client/errors';
 import { ClearFilters, Filter } from '../components/filter';
 import { Facts, Section } from '../content/place-sections';
-import { formatDate, formatTime, lowerFirst } from '../i18n/format';
+import { formatDate, formatTime, lowerFirst, intlLocale } from '../i18n/format';
 import type { ConsoleLocale } from '../i18n/messages';
 import { useConsole } from '../i18n/provider';
 import { useCan } from '../shell/can';
@@ -83,7 +85,7 @@ function ModeChip({ live }: { live: boolean }) {
 
 /** A moment with its seconds, as Stripe's `created` is: "25 Oct 2026, 09:40:02". */
 const formatSeconds = (iso: string, locale: ConsoleLocale) =>
-  `${formatDate(iso, locale)}, ${new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+  `${formatDate(iso, locale)}, ${new Intl.DateTimeFormat(intlLocale(locale), {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -113,7 +115,7 @@ export function EventsList() {
   const translator = useConsole();
   const { t, tDynamic, locale } = translator;
   const search = useSearchParams();
-  const [status, setStatus] = useState<string | null>(search.get('status'));
+  const [status, setStatus] = useState(oneOf(BILLING_EVENT_STATUSES, search.get('status')));
   const [type, setType] = useState<string | null>(search.get('eventType'));
   const [accountId, setAccountId] = useState<string | null>(search.get('billingAccountId'));
   const [page, setPage] = useState(1);
@@ -127,7 +129,7 @@ export function EventsList() {
     page,
     pageSize: PAGE_SIZE,
     sort: '-receivedAt',
-    ...(status === null ? {} : { status: status as AdminBillingEventsParams['status'] }),
+    ...(status === null ? {} : { status }),
     ...(type === null ? {} : { eventType: type }),
     ...(accountId === null ? {} : { billingAccountId: accountId }),
   };
@@ -136,10 +138,12 @@ export function EventsList() {
     queryFn: () => adminBillingEvents(params),
     placeholderData: keepPreviousData,
   });
-  const filter = (set: (value: string | null) => void) => (value: string | null) => {
-    set(value);
-    setPage(1);
-  };
+  const filter =
+    <V extends string>(set: (value: V | null) => void) =>
+    (value: V | null) => {
+      set(value);
+      setPage(1);
+    };
   const filtered = status !== null || type !== null || accountId !== null;
   const clear = () => {
     setStatus(null);
@@ -183,7 +187,7 @@ export function EventsList() {
             value,
             label: tDynamic(`eventStatus.${value}`),
           }))}
-          onChange={filter(setStatus)}
+          onChange={filter<BillingEventStatus>(setStatus)}
         />
         <Filter
           name={t('events.type')}
@@ -393,10 +397,9 @@ export function EventPage({ initial }: { initial: Event }) {
         setBusy(false);
         setConfirming(false);
         // No longer failed: say what it is now, and show it (edge 6).
-        const status = (error instanceof ApiError &&
-          (error.details as { status?: string } | undefined)?.status) as string | undefined;
+        const status = detailsOf(error, 'INVALID_STATE')?.status;
         toast.error(
-          error instanceof ApiError && error.code === 'INVALID_STATE' && status !== undefined
+          status !== undefined
             ? t('events.notFailed', {
                 status: lowerFirst(tDynamic(`eventStatus.${status}`), locale),
               })

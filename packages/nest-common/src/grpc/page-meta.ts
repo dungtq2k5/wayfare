@@ -1,11 +1,7 @@
+import type { PageMeta } from '@wayfare/contracts';
 import type { commonGrpc } from '@wayfare/contracts/grpc';
 
-/** A page list's meta, as the envelope carries it. */
-export interface PageMeta {
-  readonly page: number;
-  readonly pageSize: number;
-  readonly total: number;
-}
+export type { PageMeta } from '@wayfare/contracts';
 
 /**
  * The meta of a page-list response. ts-proto types every message field as optional, so a missing

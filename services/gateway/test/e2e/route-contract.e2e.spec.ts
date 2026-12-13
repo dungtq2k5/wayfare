@@ -5,13 +5,13 @@ import { Test } from '@nestjs/testing';
 import {
   effectiveAuth,
   RATE_LIMIT_CLASS,
+  REDIS,
   RouteContractCheck,
   RouteContractError,
 } from '@wayfare/nest-common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module';
 import { IdentityServiceGrpcClient } from '../../src/modules/identity/identity-service-grpc.client';
-import { REDIS } from '../../src/modules/ops/redis.module';
 import { snapshotProcessEnv } from '@wayfare/nest-common/testing';
 import { bootGateway, e2eEnv, E2eRedis, IdentityStub } from '../support/app';
 import type { E2eApp } from '../support/app';

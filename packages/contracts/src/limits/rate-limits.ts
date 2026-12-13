@@ -1,5 +1,4 @@
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
+import { HOUR_MS, MINUTE_MS } from '../common/time';
 
 /** What a rate-limit bucket is keyed on (api-endpoints-plan §0.9). */
 export type RateLimitKey =

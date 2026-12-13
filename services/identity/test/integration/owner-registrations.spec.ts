@@ -5,6 +5,7 @@ import {
   AUDIT_RECORD,
   AuditAction,
   compareStrings,
+  daysBefore,
   IDENTITY_OWNER_VERIFIED,
   IDENTITY_SESSION_REVOKED,
   LEGAL_DOCUMENT_VERSIONS,
@@ -30,7 +31,6 @@ let applicant: AccountContext;
 let moderator: AccountContext;
 
 const NATIONAL_ID = '079201001234';
-const DAY_MS = 24 * 60 * 60 * 1000;
 const Status = identityGrpc.OwnerRegistrationStatus;
 
 beforeEach(async () => {
@@ -539,17 +539,17 @@ describe('owner-pii-redact', () => {
 
   it('redacts rows past the retention period, at the edge and not before', async () => {
     const now = new Date('2027-06-01T00:00:00.000Z');
-    const edge = new Date(now.getTime() - PII_RETENTION_DAYS * DAY_MS);
+    const edge = daysBefore(now, PII_RETENTION_DAYS);
     const justInside = new Date(edge.getTime() + 1);
     const due = [
       await decided(OwnerRegistrationStatus.APPROVED, edge),
-      await decided(OwnerRegistrationStatus.REJECTED, new Date(edge.getTime() - DAY_MS)),
+      await decided(OwnerRegistrationStatus.REJECTED, daysBefore(edge, 1)),
       await decided(OwnerRegistrationStatus.WITHDRAWN, edge),
     ];
     const kept = [
       await decided(OwnerRegistrationStatus.APPROVED, justInside),
       await decided(OwnerRegistrationStatus.WITHDRAWN, justInside),
-      await decided(OwnerRegistrationStatus.PENDING, new Date(edge.getTime() - 400 * DAY_MS)),
+      await decided(OwnerRegistrationStatus.PENDING, daysBefore(edge, 400)),
     ];
 
     const job = new OwnerPiiRedactJob(prisma, new OutboxService());

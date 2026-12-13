@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { zUuidV7 } from '../common/ids';
 import { MAX_FAMILIES_PER_EVENT } from '../identity/limits';
 import { TokenRevocationReason } from '../identity/revocation';
-import { defineEvent, eventSchema, zEventInstant } from './event-definition';
+import { defineEvent, eventSchema } from './event-definition';
+import { zInstant } from '../common/time';
 
 /** `identity.device.claimed` — a signed-in user claimed an anonymous device. */
 export const IDENTITY_DEVICE_CLAIMED = defineEvent({
@@ -71,7 +72,7 @@ export const IDENTITY_SESSION_REVOKED = defineEvent({
   schema: eventSchema({
     userId: zUuidV7,
     familyIds: z.array(zUuidV7).min(1).max(MAX_FAMILIES_PER_EVENT).nullable(),
-    tokensValidAfter: zEventInstant.nullable(),
+    tokensValidAfter: zInstant.nullable(),
     reason: z.enum(TokenRevocationReason),
   }),
   aggregateId: (payload) => payload.userId,

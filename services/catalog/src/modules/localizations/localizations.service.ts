@@ -1,9 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  ACTIVATION_LANGUAGE,
+  AudioStatus,
   AUDIT_RECORD,
   AuditAction,
   AuditActorType,
-  AudioStatus,
   CATALOG_PLACE_STATUS_CHANGED,
   LocalizationTargetType,
   NOTIFICATION_CREATE,
@@ -16,7 +17,7 @@ import type {
   NARRATION_LOCALIZATION_FAILED,
   NARRATION_LOCALIZATION_READY,
 } from '@wayfare/contracts';
-import { OutboxService, SYSTEM_ORIGIN } from '@wayfare/nest-common';
+import { NotYet, OutboxService, SYSTEM_ORIGIN } from '@wayfare/nest-common';
 import { placeAuditRecord } from '../places/domain/place-audit';
 import { netVisibilityChange } from '../places/domain/place-lifecycle';
 import { PlacesService } from '../places/places.service';
@@ -100,7 +101,7 @@ export class LocalizationsService {
 
   /**
    * `narration.localization.failed` — a final failure marks the current row's audio `FAILED`. One
-   * that arrives before the row exists throws, so the runner redelivers it.
+   * that arrives before the row exists is `NotYet`, so the runner redelivers it as a wait.
    */
   async applyFailed(payload: Failed): Promise<void> {
     if (payload.targetType !== LocalizationTargetType.PLACE || !payload.final) return;
@@ -151,7 +152,7 @@ export class LocalizationsService {
                EXISTS (SELECT 1 FROM place_localizations
                        WHERE place_id = ${payload.targetId}::uuid AND lang = ${payload.lang}) AS row`;
       if (state?.place === true && !state.row) {
-        throw new Error('the failure arrived before its localization; redelivering');
+        throw new NotYet('the failure arrived before its localization');
       }
     });
   }
@@ -240,7 +241,11 @@ export class LocalizationsService {
       // A deleted Place's gate is never evaluated: English arriving after its deletion makes it
       // neither live nor audited.
       let opened = false;
-      if (place.status === PlaceStatus.PROCESSING && payload.lang === 'en' && !place.deleted) {
+      if (
+        place.status === PlaceStatus.PROCESSING &&
+        payload.lang === ACTIVATION_LANGUAGE &&
+        !place.deleted
+      ) {
         const gate = await this.places.openGateIfReady(tx, payload.targetId, place);
         opened = gate.open;
         if (gate.open) {
@@ -386,7 +391,8 @@ export class LocalizationsService {
         select: { lang: true },
       });
       const opened =
-        payload.lang === 'en' && (await this.tours.openGateIfReady(tx, payload.targetId));
+        payload.lang === ACTIVATION_LANGUAGE &&
+        (await this.tours.openGateIfReady(tx, payload.targetId));
       // The row's own version, then the tour's when its gate opened (its status changed).
       await stampLocalizationVersion(
         tx,

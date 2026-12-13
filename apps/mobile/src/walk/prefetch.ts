@@ -1,3 +1,4 @@
+import type { LatLng } from '@wayfare/core';
 import { NARRATION_CONFIG } from '@wayfare/contracts';
 import { distanceMeters } from '@wayfare/core';
 
@@ -6,7 +7,7 @@ export const PREFETCH_RADIUS_M = 1_500;
 
 export interface PrefetchCandidate {
   readonly id: string;
-  readonly location: { readonly lat: number; readonly lng: number };
+  readonly location: LatLng;
   /** The Place already has narration audio in the tourist's language. */
   readonly hasAudio: boolean;
 }
@@ -20,7 +21,7 @@ export interface PrefetchPlan {
 
 /** The nearest unheard Places within reach, split by whether their audio exists yet. */
 export function planPrefetch(input: {
-  from: { readonly lat: number; readonly lng: number };
+  from: LatLng;
   places: readonly PrefetchCandidate[];
   heard: ReadonlySet<string>;
   batchSize?: number;

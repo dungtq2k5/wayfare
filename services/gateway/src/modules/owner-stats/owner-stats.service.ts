@@ -19,6 +19,7 @@ import type {
   OwnerStatsResponseDto,
   OwnerVenueStatsResponseDto,
 } from './dto/owner-stats-response.dto';
+import type { zAnalyticsRange } from '@wayfare/contracts';
 
 /** The depths with numbers: `NONE` is refused before anything is read. */
 type StatsLevel = 'BASIC' | 'FULL';
@@ -229,10 +230,8 @@ interface Venue {
 }
 
 /** A range of business days. */
-interface Range {
-  readonly from: string;
-  readonly to: string;
-}
+/** A validated analytics range. */
+type Range = z.output<typeof zAnalyticsRange>;
 
 /**
  * `/owner/stats` (api-endpoints-plan §7), composed here: the Venues the owner owns now (catalog,

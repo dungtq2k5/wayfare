@@ -1,6 +1,13 @@
 'use client';
 
-import { ApiError, authGoogleLink, authGoogleSignIn, authLogin } from '@wayfare/api-client';
+import {
+  authGoogleLink,
+  authGoogleSignIn,
+  authLogin,
+  detailsOf,
+  hasErrorCode,
+} from '@wayfare/api-client';
+import { GOOGLE_LINK_TICKET_TTL_MS } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { Field, FormAlert, Input, PasswordInput } from '@wayfare/ui/field';
 import { Card } from '@wayfare/ui/surfaces';
@@ -11,7 +18,6 @@ import { useConsole } from '../i18n/provider';
 import { completeSignIn } from './complete-sign-in';
 
 /** How long identity honours a link ticket (ADR 0064). */
-const TICKET_MS = 5 * 60_000;
 
 /** A `GOOGLE_LINK_NEEDS_PASSWORD` answer, held in memory only (K11). */
 export interface LinkTicket {
@@ -54,14 +60,10 @@ export function useGoogleContinue(next: string | null) {
         );
         completeSignIn(data.user, data.outcome === 'CREATED' ? '/owner/registration/apply' : next);
       } catch (error) {
-        const details = error instanceof ApiError ? error.details : undefined;
-        if (
-          error instanceof ApiError &&
-          error.code === 'GOOGLE_LINK_NEEDS_PASSWORD' &&
-          typeof (details as { linkTicket?: unknown } | undefined)?.linkTicket === 'string'
-        ) {
+        const needsPassword = detailsOf(error, 'GOOGLE_LINK_NEEDS_PASSWORD');
+        if (needsPassword !== undefined) {
           setTicket({
-            linkTicket: (details as { linkTicket: string }).linkTicket,
+            linkTicket: needsPassword.linkTicket,
             email: tokenEmail(idToken),
             at: Date.now(),
           });
@@ -107,7 +109,7 @@ export function GoogleLinkStep({
 
   const submit = async () => {
     if (sending.current) return;
-    if (Date.now() - ticket.at > TICKET_MS) {
+    if (Date.now() - ticket.at > GOOGLE_LINK_TICKET_TTL_MS) {
       onExpired();
       return;
     }
@@ -121,7 +123,7 @@ export function GoogleLinkStep({
       } = await authLogin({ email: ticket.email, password }, { anonymous: true }));
     } catch (error) {
       setAlert(
-        error instanceof ApiError && error.code === 'INVALID_CREDENTIALS'
+        hasErrorCode(error, 'INVALID_CREDENTIALS')
           ? { title: t('gLink.wrongTitle'), body: t('gLink.wrongBody') }
           : { title: errorText(error, translator) },
       );

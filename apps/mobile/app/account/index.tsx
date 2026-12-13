@@ -29,6 +29,7 @@ import { InlineNote } from '../../src/ui/inline-note';
 import { LARGE_TEXT_SCALE, LIST_END_PADDING } from '../../src/ui/layout';
 import { addPassword, SignedInWith } from '../../src/account/google-components';
 import { GoogleG } from '../../src/ui/google-button';
+import { accountHeading } from '../../src/account/rules';
 import { ScreenHeader } from '../../src/ui/screen-header';
 import { showToast } from '../../src/ui/toast';
 
@@ -125,6 +126,8 @@ export default function AccountScreen() {
     );
   }
 
+  const heading = accountHeading(user);
+
   const confirmSignOut = () =>
     Alert.alert(t('account.signOut.confirm.title'), t('account.signOut.confirm.body'), [
       { text: t('account.cancel'), style: 'cancel' },
@@ -165,8 +168,18 @@ export default function AccountScreen() {
           <View className={large ? 'gap-3' : 'flex-row items-center gap-4'}>
             <Initial user={user} size={64} />
             <View className="flex-1 gap-1">
-              <Text className="text-title text-foreground">{user.fullName ?? user.email}</Text>
-              <Text className="text-label text-muted-foreground">{user.email}</Text>
+              {/* The label is the whole title: an address cut in the middle is still read in full. */}
+              <Text
+                className="text-title text-foreground"
+                numberOfLines={heading.oneLine ? 1 : undefined}
+                ellipsizeMode={heading.oneLine ? 'middle' : undefined}
+                accessibilityLabel={heading.title}
+              >
+                {heading.title}
+              </Text>
+              {heading.address !== null && (
+                <Text className="text-label text-muted-foreground">{heading.address}</Text>
+              )}
               <SignedInWith user={user} />
               {user.isEmailVerified ? (
                 <View className="flex-row items-center gap-1">

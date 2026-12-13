@@ -40,9 +40,12 @@ const VALID_DETAILS: Partial<Record<ErrorCode, unknown>> = {
   AREA_OVERLAPS: { codes: ['hcmc-d1-core'] },
   AREA_EXCLUDES_PLACES: { count: 1, placeIds: ['01a0b373-d3eb-73c0-bd63-b96a868ab216'] },
   AREA_HAS_LIVE_PLACES: { count: 10 },
+  PLAN_HAS_SUBSCRIBERS: { count: 2 },
   MAP_PACK_HASH_MISMATCH: { path: 'maps/hcmc-d1-core/0123456789abcdef/map.pmtiles' },
   MAP_PACK_OBJECT_MISSING: { path: 'maps/hcmc-d1-core/0123456789abcdef/style.json' },
   MAP_PACK_TOO_LARGE: { bytes: 61_000_000, maxBytes: 60_000_000 },
+  MAP_PACK_ALREADY_REGISTERED: { mapPackId: '01960000-0000-7000-8000-000000000001' },
+  NOT_A_STAFF_ROLE: { roleIds: ['01960000-0000-7000-8000-000000000002'] },
   PRONUNCIATION_TERM_EXISTS: { term: 'Bến Thành', targetLang: 'en' },
 };
 

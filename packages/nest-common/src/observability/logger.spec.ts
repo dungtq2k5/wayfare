@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loggerParams } from './logger';
 
 /** Every line the HTTP logger writes for one request, its body parsed as the framework would. */
-async function linesFor(body: object, status: number): Promise<string> {
+async function linesFor(
+  body: object | null,
+  status: number,
+  path = '/api/v1/analytics/events',
+): Promise<string> {
   const lines: string[] = [];
   const stream = new Writable({
     write(chunk: Buffer, _encoding, done) {
@@ -21,7 +25,7 @@ async function linesFor(body: object, status: number): Promise<string> {
     let raw = '';
     req.on('data', (chunk: Buffer) => (raw += chunk.toString()));
     req.on('end', () => {
-      (req as typeof req & { body: unknown }).body = JSON.parse(raw);
+      (req as typeof req & { body: unknown }).body = raw === '' ? undefined : JSON.parse(raw);
       middleware(req, res);
       // A handler's own error line, with the request, as the error filter writes it.
       if (status >= 400) req.log.error({ req, err: new Error('refused') }, 'request failed');
@@ -32,11 +36,16 @@ async function linesFor(body: object, status: number): Promise<string> {
   servers.push(server);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
-  await fetch(`http://127.0.0.1:${port}/api/v1/analytics/events`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  await fetch(
+    `http://127.0.0.1:${port}${path}`,
+    body === null
+      ? {}
+      : {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+  );
   await new Promise((resolve) => setImmediate(resolve));
   return lines.join('');
 }
@@ -55,6 +64,20 @@ describe('the HTTP logger and the analytics id (ADR 0042)', () => {
       expect(logged).toContain('/api/v1/analytics/events');
       expect(logged).not.toContain(analyticsDeviceId);
       expect(logged).not.toContain('w3gv2cp');
+    }
+  });
+});
+
+describe('the HTTP logger and a position', () => {
+  it('writes the nearby request without its lat and lng, keeping the rest of the query', async () => {
+    for (const status of [200, 400]) {
+      const logged = await linesFor(
+        null,
+        status,
+        '/api/v1/places/nearby?lat=10.776912&lng=106.700981&radiusM=2000&lang=en',
+      );
+      expect(logged).toContain('/api/v1/places/nearby?radiusM=2000&lang=en');
+      expect(logged).not.toMatch(/10\.776912|106\.700981|lat=|lng=/);
     }
   });
 });

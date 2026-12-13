@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Language } from '@wayfare/contracts';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { Download, RefreshCw, Trash2, TriangleAlert } from 'lucide-react-native';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { databaseReady } from '../../src/data/boot';
-import { LANGUAGE_NAMES } from '../../src/i18n/languages';
+import { LANGUAGE_NAMES, languageName } from '../../src/i18n/languages';
 import { useTourist } from '../../src/i18n/use-tourist';
 import { areaName } from '../../src/packs/area-name';
 import {
@@ -92,7 +91,7 @@ export default function PackScreen() {
     queryFn: async () => damageOf(await filesOfPack(await databaseReady, areaId, lang)),
   });
   const area = areaName(areaId);
-  const language = LANGUAGE_NAMES[lang as Language] ?? lang;
+  const language = languageName(lang);
   // Back from *Free up space* (frame D7b): a download stopped for space tries again; it stops
   // again at once if there is still no room.
   const state = pack?.state;

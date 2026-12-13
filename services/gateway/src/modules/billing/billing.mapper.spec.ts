@@ -47,6 +47,7 @@ const protoPrice = (over: Partial<billingGrpc.PlanPrice> = {}) =>
     stripePriceId: 'price_1',
     billingInterval: billingIntervalProto.toProto(BillingInterval.MONTH),
     amountMinor: 900,
+    currency: 'USD',
     isActive: true,
     createdAt: ts,
     ...over,
@@ -79,6 +80,10 @@ describe('a price and a plan', () => {
       replacedAt: null,
     });
     expect(toPlanPrice(protoPrice({ replacedAt: ts })).replacedAt).toBe(at.toISOString());
+  });
+
+  it('reads the currency billing sends, and refuses one this build doesn’t know', () => {
+    expect(() => toPlanPrice(protoPrice({ currency: 'EUR' }))).toThrow('Unknown enum value "EUR"');
   });
 
   it('refuses an interval this build doesn’t know', () => {
@@ -153,8 +158,10 @@ describe('an invoice and the account summary', () => {
       status: 'paid',
       totalMinor: 900,
       amountPaidMinor: 900,
+      currency: 'USD',
       createdAt: ts,
     } as billingGrpc.Invoice;
+    expect(() => toInvoice({ ...invoice, currency: 'EUR' })).toThrow('Unknown enum value "EUR"');
     expect(toInvoice(invoice)).toMatchObject({
       number: null,
       hostedInvoiceUrl: null,

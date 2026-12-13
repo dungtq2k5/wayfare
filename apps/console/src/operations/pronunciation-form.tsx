@@ -4,10 +4,19 @@ import {
   adminPronunciationsCreate,
   adminPronunciationsPreview,
   adminPronunciationsUpdate,
-  ApiError,
+  detailsOf,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import type { CreatePronunciationDto, PronunciationEntryResponseDto } from '@wayfare/api-client';
-import { MAX_PREVIEW_CHARS, PHONEME_ALPHABETS, zPronunciationInput } from '@wayfare/contracts';
+import {
+  MAX_PREVIEW_CHARS,
+  PHONEME_ALPHABETS,
+  fromWire,
+  REPLACEMENT_TYPES,
+  ReplacementType,
+  zPronunciationInput,
+} from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
 import { AudioPreview } from '@wayfare/ui/audio-preview';
 import { Button } from '@wayfare/ui/button';
 import { LeaveDialog } from '@wayfare/ui/dialogs';
@@ -46,7 +55,7 @@ export function PronunciationForm({ entry }: { entry: Entry | null }) {
     targetLang: entry?.targetLang ?? ALL,
     replacementType: entry?.replacementType ?? 'SUB',
     replacement: entry?.replacement ?? '',
-    alphabet: (entry?.alphabet ?? 'ipa') as Alphabet,
+    alphabet: oneOf(PHONEME_ALPHABETS, entry?.alphabet) ?? 'ipa',
     note: entry?.note ?? '',
   };
   const [values, setValues] = useState(initial);
@@ -102,14 +111,12 @@ export function PronunciationForm({ entry }: { entry: Entry | null }) {
       },
       (error: unknown) => {
         setBusy(false);
-        if (error instanceof ApiError && error.code === 'PRONUNCIATION_TERM_EXISTS') {
-          const details = error.details as { term?: string; targetLang?: string | null };
+        if (hasErrorCode(error, 'PRONUNCIATION_TERM_EXISTS')) {
+          const details = detailsOf(error, 'PRONUNCIATION_TERM_EXISTS');
+          const targetLang = details?.targetLang ?? null;
           setExists({
-            term: details.term ?? body.term,
-            language:
-              (details.targetLang ?? null) === null
-                ? t('pron.allLanguages')
-                : autonym(details.targetLang!),
+            term: details?.term ?? body.term,
+            language: targetLang === null ? t('pron.allLanguages') : autonym(targetLang),
           });
         } else setAlert(errorText(error, translator));
       },
@@ -211,16 +218,18 @@ export function PronunciationForm({ entry }: { entry: Entry | null }) {
                     *
                   </span>
                 </legend>
-                {(['SUB', 'PHONEME'] as const).map((kind) => (
+                {REPLACEMENT_TYPES.map((kind) => (
                   <label key={kind} className="flex items-center gap-2 text-sm">
                     <input
                       type="radio"
                       name="say-as"
                       className="size-4 accent-primary"
-                      checked={values.replacementType === kind}
+                      checked={fromWire(ReplacementType, values.replacementType) === kind}
                       onChange={() => set('replacementType', kind)}
                     />
-                    {kind === 'SUB' ? t('pronForm.sayAlias') : t('pronForm.sayPhoneme')}
+                    {kind === ReplacementType.SUB
+                      ? t('pronForm.sayAlias')
+                      : t('pronForm.sayPhoneme')}
                   </label>
                 ))}
               </fieldset>
@@ -253,7 +262,12 @@ export function PronunciationForm({ entry }: { entry: Entry | null }) {
                       <select
                         {...control}
                         value={values.alphabet}
-                        onChange={(event) => set('alphabet', event.target.value as Alphabet)}
+                        onChange={(event) =>
+                          set(
+                            'alphabet',
+                            oneOf(PHONEME_ALPHABETS, event.target.value) ?? values.alphabet,
+                          )
+                        }
                         className={SELECT}
                       >
                         {PHONEME_ALPHABETS.map((alphabet) => (
@@ -385,16 +399,15 @@ function PreviewCard({
     }
   };
   const previewError = (failure: unknown): string => {
-    if (failure instanceof ApiError) {
-      const details = failure.details as
-        { status?: string; retryAfterSeconds?: number } | undefined;
-      if (failure.code === 'INVALID_STATE' && details?.status === 'NO_VOICE')
-        return t('pronForm.noVoice', { language: languageName(lang, locale) });
-      if (failure.code === 'RATE_LIMITED')
-        return t('pronForm.tooMany', {
-          seconds: Math.max(1, Math.ceil(details?.retryAfterSeconds ?? 60)),
-        });
-    }
+    if (detailsOf(failure, 'INVALID_STATE')?.status === 'NO_VOICE')
+      return t('pronForm.noVoice', { language: languageName(lang, locale) });
+    if (hasErrorCode(failure, 'RATE_LIMITED'))
+      return t('pronForm.tooMany', {
+        seconds: Math.max(
+          1,
+          Math.ceil(detailsOf(failure, 'RATE_LIMITED')?.retryAfterSeconds ?? 60),
+        ),
+      });
     return errorText(failure, translator);
   };
 

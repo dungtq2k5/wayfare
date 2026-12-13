@@ -4,10 +4,10 @@
 /** The gateway, up to `/api/v1`. `adb reverse` maps `localhost` to the development machine. */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:13000/api/v1';
 
-/** Where the full privacy policy is read. */
 /** The terms of service, on the product owner's site. */
 export const TERMS_URL = 'https://wayfare.app/terms';
 
+/** Where the full privacy policy is read. */
 export const PRIVACY_POLICY_URL =
   process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL ?? 'https://wayfare.app/privacy';
 

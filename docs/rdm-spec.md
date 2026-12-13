@@ -409,7 +409,7 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | **expires_at** | TIMESTAMPTZ(3) | NOT NULL | `created_at + REFRESH_TOKEN_TTL` for the session's client: **30 d for `MOBILE`** (a tourist's trips are weeks apart), 7 d for `CONSOLE` and `WEB`. |
 | **rotated_at** | TIMESTAMPTZ(3) | Nullable | Set when this token is exchanged for its successor. |
 | **revoked_at** | TIMESTAMPTZ(3) | Nullable | — |
-| **revoked_reason** | VARCHAR(32) | Nullable | `LOGOUT \| LOGOUT_ALL \| REPLAY_DETECTED \| PASSWORD_CHANGED \| LOCKED \| ADMIN \| ERASED` |
+| **revoked_reason** | VARCHAR(32) | Nullable | `LOGOUT \| LOGOUT_ALL \| REPLAY_DETECTED \| PASSWORD_CHANGED \| LOCKED \| ADMIN \| ERASED \| REISSUED`. `REISSUED`: a successor the phone never received, replaced within the grace window ([ADR 0067](./decisions/0067-a-phone-may-ask-again-for-a-refresh-it-never-received.md)) |
 | **created_at** | TIMESTAMPTZ(3) | NOT NULL, now() | — |
 
 - **A spent row is kept, not deleted — that is the replay defence.** A refresh presenting a hash whose row has `rotated_at` set proves two parties hold the same token; the handler revokes **every row in the `family_id`** and returns `401`. Delete the spent row and the replay looks like an unknown token, indistinguishable from a typo.
@@ -1909,7 +1909,7 @@ New questions are added here, numbered after the last one ever recorded, and rem
 | Unreferenced audio assets | 180 d since last referenced | `audio-assets-gc` job |
 | Translation cache | 365 d since last used | `translation-cache-prune` job |
 | Pending uploads | 15 min unconfirmed / 14 d unconsumed | `pending-uploads-reap` job |
-| Retired map pack objects | 30 d | `map-packs-gc` job |
+| Retired map pack objects | 30 d | `map-packs-prune` job |
 | Objects of removed photos | until deleted, retried every run | `photo-objects-cleanup` job (C-17) |
 | Upload originals (`uploads/<id>/original`) | until confirm, or the reap job | deleted at confirm once the variants exist; unconfirmed ones by `pending-uploads-reap` |
 | Stripe webhook events | 400 d | `billing-events-prune` job |

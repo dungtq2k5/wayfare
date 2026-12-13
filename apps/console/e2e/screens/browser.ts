@@ -57,6 +57,9 @@ export async function startBrowserServer(): Promise<void> {
       String(BROWSER_PORT),
       '--host',
       '0.0.0.0',
+      // Lets the specs' launch options pass Chromium arguments (the screens projects' grayscale
+      // text); without it the server drops them silently. Its port is published to loopback only.
+      '--unsafe',
     ],
     { stdio: 'pipe' },
   );

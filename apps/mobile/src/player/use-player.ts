@@ -5,6 +5,7 @@ import { useTourist } from '../i18n/use-tourist';
 import { useAppStore } from '../state/app-store';
 import { narrationPlayer } from './narration-player';
 import { usePlayerStore } from './store';
+import { minutesSeconds } from '../ui/minutes-seconds';
 
 /** One quiet line the player shows, with the action it may offer. */
 export interface NoteView {
@@ -81,8 +82,7 @@ export function useNote(): NoteView | null {
 
 /** `1:12` for a position in milliseconds. */
 export function clock(ms: number): string {
-  const total = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  return minutesSeconds(Math.max(0, Math.round(ms / 1000)));
 }
 
 /** The speed pill's label: `1.25×`. */

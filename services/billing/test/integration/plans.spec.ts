@@ -317,9 +317,11 @@ describe('plans', () => {
       where: { id: subscriber.accountId },
       data: { planId: growth.planId },
     });
-    expect((await errorOf(services.plans.retirePlan({ planId: growth.planId }, admin))).code).toBe(
-      'PLAN_HAS_SUBSCRIBERS',
-    );
+    // The count rides along, so the console can say how many accounts hold the plan.
+    expect(await errorOf(services.plans.retirePlan({ planId: growth.planId }, admin))).toEqual({
+      code: 'PLAN_HAS_SUBSCRIBERS',
+      details: { count: 1 },
+    });
     expect(
       (await errorOf(services.plans.retirePlan({ planId: await freePlanId() }, admin))).code,
     ).toBe('INVALID_STATE');

@@ -1,5 +1,5 @@
 import { cn } from '@wayfare/ui/cn';
-import { categoryIcon } from '../places/category-icon';
+import { categoryIcon } from '@wayfare/ui/category-icon';
 
 /**
  * The map marker (round 25): the category's icon in a disc — the selected one larger, in the

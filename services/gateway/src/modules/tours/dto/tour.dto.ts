@@ -1,15 +1,10 @@
-import { zPublicCode, zRequestedLanguage, zUuidV7 } from '@wayfare/contracts';
+import { zCursorQuery, zPublicCode, zRequestedLanguage, zUuidV7 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 /** `GET /tours` query (api-endpoints-plan §2.2): the area chosen on the map, cursor style. */
 export const listToursQuerySchema = z
-  .object({
-    areaId: zUuidV7,
-    lang: zRequestedLanguage,
-    cursor: z.string().max(512).optional(),
-    limit: z.coerce.number().int().min(1).max(100).default(20),
-  })
+  .object({ areaId: zUuidV7, lang: zRequestedLanguage, ...zCursorQuery.shape })
   .strict();
 
 /** Validated `GET /tours` query. */

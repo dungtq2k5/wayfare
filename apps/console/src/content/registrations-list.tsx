@@ -3,6 +3,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { adminOwnerRegistrationsList } from '@wayfare/api-client';
 import type { AdminOwnerRegistrationsListParams } from '@wayfare/api-client';
+import type { OwnerRegistrationStatus } from '@wayfare/contracts';
+import { OWNER_REGISTRATION_STATUSES } from '@wayfare/contracts';
 import {
   DataList,
   ListCard,
@@ -25,7 +27,6 @@ import { ErrorView } from '../states/states';
 import { REGISTRATION_TONES } from './registration-page';
 
 const PAGE_SIZE = 20;
-const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'] as const;
 
 type Row = Awaited<ReturnType<typeof adminOwnerRegistrationsList>>['data'][number];
 
@@ -34,14 +35,14 @@ export function RegistrationsList() {
   const translator = useConsole();
   const { t, tDynamic } = translator;
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<OwnerRegistrationStatus | null>(null);
   const [page, setPage] = useState(1);
   const q = search.trim();
   const params: AdminOwnerRegistrationsListParams = {
     page,
     pageSize: PAGE_SIZE,
     ...(q === '' ? {} : { q }),
-    ...(status === null ? {} : { status: status as (typeof STATUSES)[number] }),
+    ...(status === null ? {} : { status }),
   };
   const list = useQuery({
     queryKey: ['registrations', params],
@@ -91,7 +92,10 @@ export function RegistrationsList() {
           name={t('places.status')}
           allLabel={t('places.all')}
           value={status}
-          options={STATUSES.map((value) => ({ value, label: tDynamic(`regStatus.${value}`) }))}
+          options={OWNER_REGISTRATION_STATUSES.map((value) => ({
+            value,
+            label: tDynamic(`regStatus.${value}`),
+          }))}
           onChange={(value) => {
             setStatus(value);
             setPage(1);

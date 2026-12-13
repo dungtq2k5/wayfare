@@ -2,12 +2,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { SUPPORTED_LANGUAGES } from '@wayfare/contracts';
 import type { ProviderHealth, VoiceCatalogue } from '@wayfare/contracts';
 import type { Redis } from 'ioredis';
+import { REDIS } from '@wayfare/nest-common';
 import { voiceFor } from '../../config/voices';
 import { PROVIDER_CHAINS } from '../../providers/configured-providers';
 import type { ProviderChains } from '../../providers/configured-providers';
 import type { ProviderChain } from '../../providers/provider-chain';
 import type { VoiceSpec } from '../../providers/speech/speech-provider';
-import { REDIS } from '../redis/redis.module';
 
 /** How long a provider's voice catalogue is cached (api-endpoints-plan §4.3). */
 export const VOICE_CATALOGUE_TTL_S = 6 * 60 * 60;

@@ -61,3 +61,24 @@ export interface RelayDb extends RawSqlTx {
  * outlast. Keep-alive finds a connection the network dropped. At most `max` (10) per service.
  */
 export const PG_POOL_OPTIONS = { idleTimeoutMillis: 0, keepAlive: true } as const;
+
+/**
+ * How long a statement in a request's transaction may wait on another transaction's lock: under
+ * the gateway's 2 s deadline (`DEFAULT_GRPC_DEADLINE_MS`), so a call blocked by a lock fails and
+ * rolls back while its caller still waits, instead of committing after the caller gave up. Set on
+ * every transaction a gRPC call opens (`TimedPool`).
+ */
+export const REQUEST_LOCK_TIMEOUT_MS = 1_500;
+
+/** True for Postgres's `lock_not_available` (55P03): a statement gave up waiting on a lock. */
+export function isLockTimeout(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { meta, message } = error as { meta?: unknown; message?: unknown };
+  const cause = (
+    meta as { driverAdapterError?: { cause?: { originalCode?: unknown } } } | undefined
+  )?.driverAdapterError?.cause;
+  return (
+    cause?.originalCode === '55P03' ||
+    (typeof message === 'string' && message.includes('canceling statement due to lock timeout'))
+  );
+}

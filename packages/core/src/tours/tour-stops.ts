@@ -1,8 +1,9 @@
 import { distanceMeters } from '../ranking/distance';
 import type { LatLng } from '../ranking/distance';
+import { MIN_TOUR_STOPS_TO_ACTIVATE } from '@wayfare/contracts';
 
 /** Tourists see a tour only with at least this many live stops (rdm-spec C-8). */
-export const TOUR_MIN_LIVE_STOPS = 2;
+export const TOUR_MIN_LIVE_STOPS = MIN_TOUR_STOPS_TO_ACTIVATE;
 
 /** A stop as the rule reads it: its position, and its Place's point while that Place is live. */
 export interface StopInput {

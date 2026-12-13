@@ -18,6 +18,7 @@ import {
   geohashOf,
   HEATMAP_KEY_TTL_SECONDS,
   heatmapKey,
+  HOUR_MS,
   hourStart,
   LEGAL_DOCUMENT_VERSIONS,
   LegalDocument,
@@ -26,17 +27,16 @@ import {
   runtimeKey,
 } from '@wayfare/contracts';
 import type { Redis } from 'ioredis';
+import { REDIS } from '@wayfare/nest-common';
 import type { Prisma } from '../../generated/prisma/client';
 import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/modules/prisma/prisma.service';
-import { REDIS } from '../../src/modules/redis/redis.module';
 import { DailyRollupJob } from '../../src/modules/scheduled/daily-rollup.job';
 import { daysBefore, morningAfter } from '../../src/modules/scheduled/domain/rollup-window';
 import { HeatmapFlushJob } from '../../src/modules/scheduled/heatmap-flush.job';
 
 const REPO_ROOT = resolve(__dirname, '../../../../..');
 const CATALOG_SEED = resolve(REPO_ROOT, 'services/catalog/prisma/seed');
-const HOUR_MS = 60 * 60 * 1000;
 
 /** How many days of events, ending on the end day. */
 const DAYS = 28;

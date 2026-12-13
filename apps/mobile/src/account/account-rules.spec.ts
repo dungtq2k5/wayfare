@@ -9,6 +9,7 @@ import {
   retryAfterSeconds,
 } from './form-errors';
 import { accountLinkOf, afterReset, linkResultOf } from './links';
+import { accountHeading } from './rules';
 import {
   deleteWordMatches,
   outdatedDocuments,
@@ -174,5 +175,23 @@ describe('the account links’ edges (K8, K9)', () => {
   it('show the confirmed and reverted results for their pages', () => {
     expect(linkResultOf('confirm', { sameAccount: true }, true)).toBe('confirmed');
     expect(linkResultOf('revert', { sameAccount: false }, false)).toBe('reverted');
+  });
+});
+
+describe('the account screen’s heading (frame E3)', () => {
+  it('a name is the title, wrapping, with the address under it', () => {
+    expect(accountHeading({ fullName: 'Mai Nguyen', email: 'mai@example.com' })).toEqual({
+      title: 'Mai Nguyen',
+      address: 'mai@example.com',
+      oneLine: false,
+    });
+  });
+
+  it('with no name, the address is the title, said once, on one line', () => {
+    expect(accountHeading({ fullName: null, email: 'mai@example.com' })).toEqual({
+      title: 'mai@example.com',
+      address: null,
+      oneLine: true,
+    });
   });
 });

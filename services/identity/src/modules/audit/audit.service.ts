@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import {
   AUDIT_ACTIONS,
-  AuditResourceType,
   AUDIT_QUERY_MAX_DAYS,
+  AuditResourceType,
   compareStrings,
+  DAY_MS,
   zAuditActionFilter,
   zCursorQuery,
   zUuidV7,
@@ -24,8 +25,6 @@ import { z } from 'zod';
 import type { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AUDIT_LOG_VIEW_SELECT, AUDIT_PERSON_SELECT, toAuditLogEntry } from './audit-log.mapper';
-
-const DAY_MS = 86_400_000;
 
 const listFields = z
   .object({

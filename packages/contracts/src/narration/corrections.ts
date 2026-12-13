@@ -6,6 +6,7 @@ import { zCursorQuery } from '../common/pagination';
 import { zServedLanguage } from '../common/languages';
 import { zSha256Hex } from '../events/event-definition';
 import { LocalizationTargetType, OverrideStatus, TranslationSource } from './enums';
+import { zInstant } from '../common/time';
 
 /**
  * `PUT /admin/narration/localizations/:targetType/:targetId/:lang` body (api-endpoints-plan §4.5):
@@ -35,7 +36,7 @@ export const zCorrection = z
     /** True when the target's text has moved on: the correction is kept but no longer used. */
     supersededByHash: z.boolean(),
     editedById: zUuidV7,
-    updatedAt: z.iso.datetime({ offset: true }),
+    updatedAt: zInstant,
   })
   .strict();
 /** A correction. */

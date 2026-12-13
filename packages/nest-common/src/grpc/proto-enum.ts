@@ -25,3 +25,19 @@ export function requireProtoEnum<D extends string>(
     issues: [{ path, code: 'invalid_value' }],
   });
 }
+
+/**
+ * The domain member for a proto enum in a PEER'S ANSWER. Unlike `requireProtoEnum` (a request we
+ * refuse with `VALIDATION_FAILED`), an answer we can't read is our server's fault: a plain `Error`,
+ * which the error filter turns into a 500, naming the peer and the field.
+ */
+export function responseProtoEnum<D extends string>(
+  bridge: Pick<ProtoEnumBridge<D, number>, 'fromProto'>,
+  value: number | null | undefined,
+  peer: string,
+  field: string,
+): D {
+  const member = bridge.fromProto(value);
+  if (member === null) throw new Error(`${peer} sent an unknown ${field}: ${String(value)}`);
+  return member;
+}

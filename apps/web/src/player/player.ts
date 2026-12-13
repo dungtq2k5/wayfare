@@ -1,7 +1,7 @@
 'use client';
 
 import { narrationOnDemand, narrationStatus, narrationStreamTicket } from '@wayfare/api-client';
-import { AnalyticsTrigger, AudioTier, NARRATION_CONFIG } from '@wayfare/contracts';
+import { AnalyticsTrigger, AudioTier, NARRATION_CONFIG, OnDemandStatus } from '@wayfare/contracts';
 import { narrationTracker } from '../analytics/analytics';
 import { takeQrArrival } from '../analytics/qr-arrival';
 import { API_BASE_URL } from '../env';
@@ -150,14 +150,15 @@ export class NarrationPlayer {
       isCached,
       onDemand: async (): Promise<OnDemandAnswer> => {
         const { data } = await narrationOnDemand({ placeId: track.placeId, lang: track.lang });
+        // The wire's own literals narrow its union; the answer leaves in the enum.
         if (data.status === 'READY')
           return {
-            status: 'READY',
+            status: OnDemandStatus.READY,
             audio: { url: data.audio.url, durationMs: data.audio.durationMs },
           };
         if (data.status === 'PENDING')
-          return { status: 'PENDING', retryAfterMs: data.retryAfterMs };
-        return { status: 'UNAVAILABLE' };
+          return { status: OnDemandStatus.PENDING, retryAfterMs: data.retryAfterMs };
+        return { status: OnDemandStatus.UNAVAILABLE };
       },
       status: async (): Promise<StoredAudio | null> => {
         const { data } = await narrationStatus(track.placeId, { lang: track.lang });
@@ -174,7 +175,7 @@ export class NarrationPlayer {
     if (generation !== this.generation) return;
     switch (resolution.kind) {
       case 'file':
-        this.tier = resolution.tier === 'T1' ? AudioTier.T1 : AudioTier.T1_5;
+        this.tier = resolution.tier;
         audio.src = resolution.audio.url;
         this.set({ source: 'file', durationMs: resolution.audio.durationMs });
         return this.start(audio);

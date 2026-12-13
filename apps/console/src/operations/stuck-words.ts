@@ -1,11 +1,12 @@
 import { isSupportedLanguage } from '@wayfare/contracts';
+import type { SynthesisJobStatus } from '@wayfare/contracts';
 import type { Translator } from '../i18n/messages';
 import { formatDate, formatTime } from '../i18n/format';
 import { languageName } from '../i18n/language-names';
 
 /** A stuck Place's last job, as the route says it (K26). */
 export interface LastJob {
-  readonly status: string;
+  readonly status: `${SynthesisJobStatus}`;
   readonly errorSummary: string | null;
   readonly cancelledBy: { readonly id: string; readonly name: string | null } | null;
 }

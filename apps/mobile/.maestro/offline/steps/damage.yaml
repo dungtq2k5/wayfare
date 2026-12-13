@@ -7,9 +7,7 @@ appId: app.wayfare
     visible: 'Explore'
     timeout: 30000
 - tapOn: 'Settings'
-- scrollUntilVisible:
-    element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+- runFlow: ../../common/diagnostics.yaml
 - scrollUntilVisible:
     element: 'Damage a file'
 - tapOn: 'Damage a file'

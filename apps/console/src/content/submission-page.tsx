@@ -2,11 +2,12 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ApiError,
   adminSubmissionsApprove,
   adminSubmissionsGet,
   adminSubmissionsReject,
+  ApiError,
   auditLogsList,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import {
   DEFAULT_TRIGGER_RADIUS_M,
@@ -16,8 +17,10 @@ import {
   NARRATION_PRIORITY_MAX,
   NARRATION_PRIORITY_MIN,
   scopeLanguages,
+  fromWire,
+  NarrationLanguageScope,
 } from '@wayfare/contracts';
-import type { NarrationLanguageScope, SubmissionEditableField } from '@wayfare/contracts';
+import type { SubmissionEditableField } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { SubmissionKindChip } from '@wayfare/ui/content';
 import { Field, Input } from '@wayfare/ui/field';
@@ -36,7 +39,7 @@ import { useCan } from '../shell/can';
 import { useMe } from '../shell/me';
 import { DecisionDialog } from './decision-dialog';
 import type { DecisionNotes } from './decision-dialog';
-import { insidePolygon } from './geo';
+import { insidePolygon } from '@wayfare/ui/geo';
 import { Facts } from './place-sections';
 import { useMapStyle } from './place-page';
 import { useAreas, useCategories, useNames } from './reference';
@@ -158,9 +161,8 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
   const readOnly = !pending || decided;
 
   const area =
-    areas.data?.find((row) =>
-      insidePolygon(payload.location, row.boundary.coordinates[0] as [number, number][]),
-    ) ?? areas.data?.find((row) => row.id === livePlace?.areaId);
+    areas.data?.find((row) => insidePolygon(payload.location, row.boundary)) ??
+    areas.data?.find((row) => row.id === livePlace?.areaId);
   const mapStyle = useMapStyle(area?.id ?? '');
   const photoSource: PhotoSource = (photo) =>
     photo.photoId === undefined
@@ -222,7 +224,7 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
     void queries.invalidateQueries({ queryKey: ['nav-counts'] });
   };
   const refusal = async (error: unknown) => {
-    if (error instanceof ApiError && error.code === 'INVALID_STATE') {
+    if (hasErrorCode(error, 'INVALID_STATE')) {
       const fresh = await detail.refetch();
       if (fresh.data?.submission.status !== 'PENDING') {
         setDialog(null);
@@ -296,7 +298,7 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
   const languages =
     grants === null
       ? null
-      : scopeLanguages(grants.narrationLanguageScope as NarrationLanguageScope);
+      : scopeLanguages(fromWire(NarrationLanguageScope, grants.narrationLanguageScope));
 
   return (
     <>

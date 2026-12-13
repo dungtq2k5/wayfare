@@ -1,4 +1,10 @@
-import { AccountKind, AuditActorType, AuditResourceType, zUuidV7 } from '@wayfare/contracts';
+import {
+  AccountKind,
+  AuditActorType,
+  AuditResourceType,
+  zInstant,
+  zUuidV7,
+} from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
@@ -6,7 +12,7 @@ import { z } from 'zod';
 export const auditLogResponseSchema = z.object({
   id: zUuidV7,
   /** The producer's clock. */
-  occurredAt: z.iso.datetime({ offset: true }),
+  occurredAt: zInstant,
   service: z.string(),
   actor: z.object({
     type: z.enum(AuditActorType),

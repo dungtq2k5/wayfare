@@ -2,6 +2,7 @@ import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import {
   DICTIONARY_FANOUT_BATCH,
+  JOB_RETRY_BACKOFF_MS,
   LocalizationTargetType,
   MAX_DICTIONARY_FANOUT_TARGETS,
   SynthesisTrigger,
@@ -60,7 +61,7 @@ function groupByTarget(
 }
 
 /** How often a page that failed is tried again, by attempt; the last entry repeats. */
-const FANOUT_RETRY_BACKOFF_MS = [5_000, 30_000, 120_000] as const;
+const FANOUT_RETRY_BACKOFF_MS = JOB_RETRY_BACKOFF_MS;
 
 /** Attempts one fan-out gets before it is reported and dropped. */
 const FANOUT_ATTEMPTS = 4;

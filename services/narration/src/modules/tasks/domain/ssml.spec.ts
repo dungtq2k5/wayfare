@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { PronunciationRule } from './ssml';
 import {
   applyDictionary,
-  escapeXml,
   placeSsmlBody,
   rulesFor,
   sentencesOf,
   splitSsml,
   wholeSsml,
 } from './ssml';
+import { escapeXml } from '@wayfare/contracts';
 
 const sub = (
   term: string,

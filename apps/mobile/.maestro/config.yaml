@@ -13,6 +13,7 @@ flows:
   - qr/sabotage.yaml
   - language/language.yaml
   - language/sabotage.yaml
+  - language/japanese.yaml
   - offline/offline.yaml
   - offline/sabotage.yaml
   - account/account.yaml

@@ -3,13 +3,10 @@
 import { IDENTITY_OWNER_VERIFIED, OwnerRegistrationStatus } from '@wayfare/contracts';
 import { SEED_EDITOR_USER_ID } from '@wayfare/contracts/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import {
-  assertNotProduction,
-  loadPilotOwners,
-  seedPilotD4Owners,
-} from '../../prisma/seed/pilot-d4-owners.seed';
+import { loadPilotOwners, seedPilotD4Owners } from '../../prisma/seed/pilot-d4-owners.seed';
 import { testPrisma, truncateAll } from '../setup/database';
 import { identityServices } from '../setup/services';
+import { assertNotProduction } from '@wayfare/nest-common';
 
 const prisma = testPrisma();
 let services: ReturnType<typeof identityServices>;

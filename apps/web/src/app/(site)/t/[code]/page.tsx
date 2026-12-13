@@ -1,3 +1,4 @@
+import { CodeTargetType, ContentTier, fromWire } from '@wayfare/contracts';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { QrArrivalNote } from '../../../../analytics/qr-arrival-note';
@@ -53,7 +54,8 @@ export default async function TourPage({ params }: Params) {
       ? t('tour.aboutMinutes', { m: tour.estimatedMinutes })
       : t('tour.about', { h: hours });
   const note =
-    tour.text.contentTier === 'REQUESTED' || tour.text.lang === lang
+    fromWire(ContentTier, tour.text.contentTier) === ContentTier.REQUESTED ||
+    tour.text.lang === lang
       ? null
       : t('tour.shownIn', {
           language: languageName(tour.text.lang, lang),
@@ -63,7 +65,7 @@ export default async function TourPage({ params }: Params) {
   return (
     <>
       <Suspense>
-        <QrArrivalNote target="TOUR" />
+        <QrArrivalNote target={CodeTargetType.TOUR} />
       </Suspense>
       <TourStops
         tour={tour}

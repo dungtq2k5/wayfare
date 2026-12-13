@@ -55,7 +55,7 @@ describe('a snapshot line, in the REST shape the phone parses', () => {
   it('refuses a kind catalog never writes: a bug here, never a line', () => {
     expect(() =>
       toPlaceSyncRecord(record({ kind: catalogGrpc.PlaceKind.PLACE_KIND_UNSPECIFIED })),
-    ).toThrow('unknown enum value');
+    ).toThrow('catalog sent an unknown kind: 0');
   });
 });
 

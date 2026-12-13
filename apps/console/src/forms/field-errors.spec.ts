@@ -1,3 +1,4 @@
+import { ApiError } from '@wayfare/api-client';
 import { loginBodySchema, resetPasswordBodySchema } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -6,6 +7,8 @@ import { errorCount, passwordShort, serverFieldErrors, validateForm } from './fi
 
 const en = createTranslator('en');
 const vi = createTranslator('vi');
+/** A `400 VALIDATION_FAILED` carrying `issues`. */
+const invalid = (issues: unknown) => new ApiError(400, 'VALIDATION_FAILED', 'invalid', { issues });
 
 describe('field errors (K13)', () => {
   it('give the handoff’s sentences with the schema’s own numbers', () => {
@@ -50,18 +53,16 @@ describe('field errors (K13)', () => {
 
   it('map a server VALIDATION_FAILED by its path, generically where it has no numbers', () => {
     const errors = serverFieldErrors(
-      {
-        issues: [
-          { path: '/description', code: 'too_small' },
-          { path: '/phone', code: 'invalid_type' },
-        ],
-      },
+      invalid([
+        { path: '/description', code: 'too_small' },
+        { path: '/phone', code: 'invalid_type' },
+      ]),
       { description: 'short', phone: '' },
       en,
     );
     expect(errors).toEqual({ description: 'Check this field.', phone: 'This is required.' });
     expect(errorCount(errors)).toBe(2);
-    expect(serverFieldErrors(undefined, {}, en)).toEqual({});
+    expect(serverFieldErrors(new Error('offline'), {}, en)).toEqual({});
   });
 
   it('give the first issue per field, a format’s own sentence, and the generic one otherwise', () => {
@@ -104,20 +105,18 @@ describe('field errors (K13)', () => {
     expect(whole).toEqual({ ok: false, errors: { '': en.t('issue.required') } });
   });
 
-  it('skip a server issue with no field, keep the first per field, and read a missing code generically', () => {
+  it('skip a server issue with no field, keep the first per field, and read an unknown code generically', () => {
     const errors = serverFieldErrors(
-      {
-        issues: [
-          { path: 42, code: 'too_small' },
-          { path: '/name' },
-          { path: '/name', code: 'invalid_type' },
-          { path: '', code: 'invalid_type' },
-        ],
-      },
+      invalid([
+        { path: '', code: 'invalid_type' },
+        { path: '/name', code: 'custom' },
+        { path: '/name', code: 'invalid_type' },
+      ]),
       { name: 'Phở' },
       en,
     );
     expect(errors).toEqual({ name: en.t('issue.generic') });
-    expect(serverFieldErrors({ issues: 'none' }, {}, en)).toEqual({});
+    // Details that don't parse are no field errors at all.
+    expect(serverFieldErrors(invalid('none'), {}, en)).toEqual({});
   });
 });

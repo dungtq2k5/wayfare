@@ -1,5 +1,4 @@
-/** What a tour's gate may still wait for: its English text and the request (rdm-spec C-8). */
-export type TourGateMissing = 'en.text' | 'activation';
+import type { TourGateMissing } from '@wayfare/contracts';
 
 /**
  * A tour's activation gate: the Place's machine on the English **text** only — a tour has no

@@ -1,12 +1,12 @@
 import type { Reflector } from '@nestjs/core';
-import type { RateLimitClass } from '@wayfare/contracts';
+import type { PermissionCode, RateLimitClass } from '@wayfare/contracts';
 import { AUTH_RULE, RATE_LIMIT_CLASS, REQUIRED_PERMISSIONS } from './auth.decorators';
 import type { AuthRule } from './auth.decorators';
 
 /** A handler's effective rule: a marker, or a permission list (which implies an account). */
 export type EffectiveAuth =
   | { readonly kind: 'marker'; readonly rule: AuthRule }
-  | { readonly kind: 'permissions'; readonly codes: readonly string[] }
+  | { readonly kind: 'permissions'; readonly codes: readonly PermissionCode[] }
   | { readonly kind: 'none' }
   | { readonly kind: 'both' };
 
@@ -20,10 +20,10 @@ export function effectiveAuth(
   controller: Target,
 ): EffectiveAuth {
   const rule = reflector.getAllAndOverride<AuthRule | undefined>(AUTH_RULE, [handler, controller]);
-  const codes = reflector.getAllAndOverride<readonly string[] | undefined>(REQUIRED_PERMISSIONS, [
-    handler,
-    controller,
-  ]);
+  const codes = reflector.getAllAndOverride<readonly PermissionCode[] | undefined>(
+    REQUIRED_PERMISSIONS,
+    [handler, controller],
+  );
   if (rule !== undefined && codes !== undefined) return { kind: 'both' };
   if (rule !== undefined) return { kind: 'marker', rule };
   if (codes !== undefined) return { kind: 'permissions', codes };

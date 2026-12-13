@@ -16,6 +16,7 @@ import type { billingGrpc } from '@wayfare/contracts/grpc';
 import {
   OutboxService,
   parseRpcRequest,
+  REDIS,
   requireAccountContext,
   rpcError,
   toProtoTimestamp,
@@ -40,7 +41,6 @@ import {
 import type { BillingAccountRow } from '../entitlements/entitlement.mapper';
 import { ADMIN_PLAN_SELECT, PLAN_PRICE_SELECT, toPlan, toPlanPrice } from '../plans/plan.mapper';
 import { PrismaService } from '../prisma/prisma.service';
-import { REDIS } from '../redis/redis.module';
 import { checkoutExpiry } from './domain/checkout-expiry';
 
 const checkoutFields = z.object({ planPriceId: zUuidV7, idempotencyKey: zUuidV7 });

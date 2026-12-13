@@ -6,15 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { acceptTerms, signOut } from '../../src/account/actions';
 import { FormBody, LinkButton } from '../../src/account/components';
 import { useSubmit } from '../../src/account/use-form';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '../../src/env';
 import { errorMessage } from '../../src/i18n';
 import { useTourist } from '../../src/i18n/use-tourist';
 import { useAppStore } from '../../src/state/app-store';
 import { Icon } from '../../src/theme/icon';
 import { Button } from '../../src/ui/button';
 import { showToast } from '../../src/ui/toast';
-
-const TERMS_URL = 'https://wayfare.app/terms';
-const PRIVACY_URL = 'https://wayfare.app/privacy';
 
 /** "1 September 2026", in the app's language: the documents' versions are their dates. */
 function versionDate(lang: string): string {
@@ -87,7 +85,7 @@ export default function TermsScreen() {
           </View>
           <View className="rounded-xl bg-card">
             {documentRow(FileText, t('settings.terms'), TERMS_URL)}
-            {documentRow(ShieldCheck, t('settings.privacyPolicy'), PRIVACY_URL)}
+            {documentRow(ShieldCheck, t('settings.privacyPolicy'), PRIVACY_POLICY_URL)}
           </View>
           <Button
             testID="terms-accept"

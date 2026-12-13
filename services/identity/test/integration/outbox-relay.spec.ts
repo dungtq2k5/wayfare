@@ -1,12 +1,12 @@
 import { compareStrings, newId } from '@wayfare/contracts';
 import { OUTBOX_BATCH_SIZE, OutboxRelay } from '@wayfare/nest-common';
-import type { EventPublisher } from '@wayfare/nest-common';
+import type { OutboxPublisher } from '@wayfare/nest-common';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { testPrisma, truncateAll } from '../setup/database';
 
 const prisma = testPrisma();
 
-class SlowPublisher implements EventPublisher {
+class SlowPublisher implements OutboxPublisher {
   readonly ids: string[] = [];
   async publish(_subject: string, _data: Uint8Array, options: { msgId: string }): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 2));
@@ -54,7 +54,7 @@ describe('outbox relay claim (raw SQL)', () => {
   it('publishes within a batch in id order and records a failure on the row', async () => {
     const ids = await seed(3);
     const published: string[] = [];
-    const failing: EventPublisher = {
+    const failing: OutboxPublisher = {
       publish: (_s, _d, { msgId }) => {
         if (msgId === ids[1]) return Promise.reject(new Error('broker unavailable'));
         published.push(msgId);
@@ -96,7 +96,7 @@ describe('outbox relay: sensitive subjects', () => {
       ],
     });
     const received = new Map<string, unknown>();
-    const publisher: EventPublisher = {
+    const publisher: OutboxPublisher = {
       publish: (_subject, data, { msgId }) => {
         received.set(msgId, JSON.parse(new TextDecoder().decode(data)));
         return Promise.resolve();
@@ -119,7 +119,7 @@ describe('outbox relay: sensitive subjects', () => {
     await prisma.outboxEvent.create({
       data: { id, subject: SENSITIVE, payload: { eventId: id, token: 'raw' }, aggregateId: id },
     });
-    const failing: EventPublisher = { publish: () => Promise.reject(new Error('broker down')) };
+    const failing: OutboxPublisher = { publish: () => Promise.reject(new Error('broker down')) };
     await new OutboxRelay(prisma, failing, new Set([SENSITIVE])).runOnce();
     const row = await prisma.outboxEvent.findUniqueOrThrow({ where: { id } });
     expect(row.payload).toEqual({ eventId: id, token: 'raw' });

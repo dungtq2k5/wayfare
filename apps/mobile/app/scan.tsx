@@ -1,4 +1,4 @@
-import { colors } from '@wayfare/design-tokens/tokens';
+import { colors, size } from '@wayfare/design-tokens/tokens';
 import { vars } from 'nativewind';
 import { CameraView, PermissionStatus, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
@@ -163,7 +163,7 @@ function Scanner() {
             onPress={() => router.back()}
             className="h-12 w-12 items-center justify-center"
           >
-            <X size={24} color={DARK.foreground} />
+            <X size={size['icon-lg']} color={DARK.foreground} />
           </Pressable>
           <Text accessibilityRole="header" className="flex-1 text-title text-foreground">
             {t('code.scan')}
@@ -179,9 +179,9 @@ function Scanner() {
             className={`h-12 w-12 items-center justify-center rounded-full ${torch ? 'bg-foreground' : 'bg-muted'}`}
           >
             {torch ? (
-              <Flashlight size={24} color={DARK.background} />
+              <Flashlight size={size['icon-lg']} color={DARK.background} />
             ) : (
-              <FlashlightOff size={24} color={DARK.foreground} />
+              <FlashlightOff size={size['icon-lg']} color={DARK.foreground} />
             )}
           </Pressable>
         </View>
@@ -202,7 +202,7 @@ function Scanner() {
             style={{ maxWidth: HINT_WIDTH }}
             className="w-full flex-row items-center gap-2 rounded-full bg-card px-4 py-3"
           >
-            <shown.icon size={20} color={DARK.foreground} />
+            <shown.icon size={size['icon-md']} color={DARK.foreground} />
             <Text className="flex-1 text-label text-foreground">{shown.text}</Text>
           </View>
         </View>
@@ -214,7 +214,7 @@ function Scanner() {
             onPress={() => router.replace('/scan-code')}
             className="min-h-12 flex-row items-center justify-center gap-2 rounded-lg bg-muted px-4"
           >
-            <Keyboard size={20} color={DARK.foreground} />
+            <Keyboard size={size['icon-md']} color={DARK.foreground} />
             <Text className="text-label text-foreground">{t('code.typeInstead')}</Text>
           </Pressable>
         </View>

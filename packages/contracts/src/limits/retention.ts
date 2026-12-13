@@ -1,7 +1,6 @@
+import { DAY_MS, MINUTE_MS } from '../common/time';
 // Retention periods — one constant per period in rdm-spec §7. The "indefinitely" rows (account
 // recoveries, financial records) deliberately have none: a constant would invite a pruning job.
-const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
 
 /** How long an event stream keeps messages (api-endpoints-plan §10). */
 export const EVENT_STREAM_MAX_AGE_MS = 7 * DAY_MS;

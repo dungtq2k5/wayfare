@@ -1,10 +1,12 @@
-import { BUNDLE_LOCALES } from './locales';
-import type { BundleLocale } from './locales';
+import { normalizeLang } from '@wayfare/contracts';
+import { isCommitted } from './client';
+import type { TouristLocale } from './client';
 
-/** A stored `preferred_locale` → the bundle to render with: its language, else `en`. */
-export function resolveLocale(preferred: string | null | undefined): BundleLocale {
-  const language = (preferred ?? '').split('-')[0]?.toLowerCase() ?? '';
-  return (BUNDLE_LOCALES as readonly string[]).includes(language)
-    ? (language as BundleLocale)
-    : 'en';
+/**
+ * A stored `preferred_locale` → the email bundle to render with: its language in contracts'
+ * spelling (`zh-TW` → `zh-Hant`, `vi-VN` → `vi`) when committed, else `en`.
+ */
+export function resolveLocale(preferred: string | null | undefined): TouristLocale {
+  const language = preferred == null ? null : normalizeLang(preferred);
+  return isCommitted('email', language) ? language : 'en';
 }

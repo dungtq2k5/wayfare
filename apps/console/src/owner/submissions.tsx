@@ -2,9 +2,11 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ownerSubmissionsList } from '@wayfare/api-client';
+import { SubmissionStatus } from '@wayfare/contracts';
 import type { StatusTone } from '@wayfare/ui/surfaces';
 import { StatusBadge } from '@wayfare/ui/surfaces';
 import { DataList, ListCard, LoadMore, PageHeader, RowChevron } from '@wayfare/ui/list';
+import { mergeCursorPages } from '@wayfare/ui/paging';
 import { EmptyState } from '@wayfare/ui/states';
 import { FileCheck } from 'lucide-react';
 import Link from 'next/link';
@@ -18,7 +20,14 @@ import { useOwnerPlaces } from './queries';
 import type { OwnerSubmissionRow } from './queries';
 
 const PAGE = 20;
-const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'SUPERSEDED', 'WITHDRAWN'] as const;
+/** The menu's order: the open one first, then the decided, then the ones that ended otherwise. */
+const STATUSES = [
+  SubmissionStatus.PENDING,
+  SubmissionStatus.APPROVED,
+  SubmissionStatus.REJECTED,
+  SubmissionStatus.SUPERSEDED,
+  SubmissionStatus.WITHDRAWN,
+];
 
 /** A submission's badge (the handoff's words): waiting, approved, not approved, replaced, withdrawn. */
 export const SUBMISSION_TONES: Record<OwnerSubmissionRow['status'], StatusTone> = {
@@ -37,7 +46,7 @@ export function SubmissionsView() {
   const { t, locale } = useConsole();
   const places = useOwnerPlaces();
   const [placeId, setPlaceId] = useState<string | null>(null);
-  const [status, setStatus] = useState<(typeof STATUSES)[number] | null>(null);
+  const [status, setStatus] = useState<SubmissionStatus | null>(null);
   const list = useInfiniteQuery({
     queryKey: ['owner-submissions', 'list', placeId, status],
     initialPageParam: undefined as string | undefined,
@@ -55,7 +64,10 @@ export function SubmissionsView() {
   const names = new Map((places.data ?? []).map((place) => [place.id, place.nameVi]));
   const venueOf = (row: OwnerSubmissionRow) =>
     (row.placeId === null ? undefined : names.get(row.placeId)) ?? row.payload.nameVi;
-  const rows = list.data?.pages.flatMap((page) => page.data);
+  const rows =
+    list.data === undefined
+      ? undefined
+      : mergeCursorPages(list.data.pages.map((page) => page.data));
   const date = (iso: string | null) => (iso === null ? '—' : formatDate(iso, locale));
   const badge = (row: OwnerSubmissionRow) => (
     <StatusBadge tone={SUBMISSION_TONES[row.status]}>
@@ -87,7 +99,7 @@ export function SubmissionsView() {
           value={status}
           allLabel={t('mySubs.all')}
           options={STATUSES.map((value) => ({ value, label: t(`mySubs.status.${value}`) }))}
-          onChange={(value) => setStatus(value as (typeof STATUSES)[number] | null)}
+          onChange={setStatus}
         />
       </div>
       {list.isError ? (

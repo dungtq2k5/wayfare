@@ -1,33 +1,100 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { pbkdf2 } from 'node:crypto';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { Injectable, Logger } from '@nestjs/common';
 import type { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common';
 import { trace } from '@opentelemetry/api';
 import pg from 'pg';
 import { Observable } from 'rxjs';
-import { PG_POOL_OPTIONS } from '../prisma/helpers';
+import { rpcError } from '../errors/rpc-error';
+import { isLockTimeout, PG_POOL_OPTIONS, REQUEST_LOCK_TIMEOUT_MS } from '../prisma/helpers';
 
 /** A gRPC call slower than this logs where its time went. */
 export const SLOW_CALL_MS = 1_000;
 
 /**
  * One gRPC call's database time, summed as it runs (parallel queries each count in full), with the
- * waits and queries still running: a call the gateway cancelled at its deadline is reported then.
+ * waits and statements still running: a call the gateway cancelled at its deadline is reported
+ * then. Plain queries (`pool.query`) and the statements of a transaction (on a client the call took
+ * with `pool.connect()`) are counted apart: a statement waiting on another transaction's lock is
+ * transaction time, still in flight.
  */
 interface CallTimes {
   waitMs: number;
   queryMs: number;
   queries: number;
+  txMs: number;
+  txStatements: number;
   readonly waiting: Set<number>;
   readonly querying: Set<number>;
+  readonly inTransaction: Set<number>;
 }
 
 const newTimes = (): CallTimes => ({
   waitMs: 0,
   queryMs: 0,
   queries: 0,
+  txMs: 0,
+  txStatements: 0,
   waiting: new Set(),
   querying: new Set(),
+  inTransaction: new Set(),
 });
+
+/**
+ * Times every statement `client` runs for the call that took it, until it is released: Prisma runs
+ * a transaction's statements on the client `pool.connect()` handed it. Only the promise form, the
+ * adapter's, is timed.
+ */
+/** The statement Prisma's pg adapter opens every transaction with, on the client it checked out. */
+const isBegin = (args: unknown[]): boolean => {
+  const [query] = args;
+  const text = typeof query === 'string' ? query : (query as { text?: unknown } | undefined)?.text;
+  return typeof text === 'string' && text.trim().toUpperCase() === 'BEGIN';
+};
+
+/**
+ * Bounds the lock waits of every transaction opened while serving a gRPC call: under the caller's
+ * deadline, a statement waiting on another transaction's lock fails, the transaction rolls back,
+ * and the call answers `UPSTREAM_UNAVAILABLE`, instead of committing after its caller gave up.
+ * Jobs, consumers and boot code run outside any call and wait as long as they need.
+ *
+ * It rests on how @prisma/adapter-pg opens a transaction (`BEGIN` on the client it took from this
+ * pool, interactive and batch alike); the lock-bound integration spec, which asks the transaction
+ * for its `lock_timeout` through a real Prisma client, fails if that changes.
+ *
+ * Not covered: a statement outside a transaction — a single autocommit write, or a `$transaction`
+ * batch of one operation, which Prisma runs as a plain statement with no `BEGIN`.
+ */
+const LOCK_BOUND = `SET LOCAL lock_timeout = '${REQUEST_LOCK_TIMEOUT_MS}ms'`;
+
+function timeStatements(client: pg.PoolClient, times: CallTimes): pg.PoolClient {
+  const query = client.query.bind(client) as (...args: unknown[]) => unknown;
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- put back on the same client on release, never called detached
+  const original = client.query;
+  const release = client.release.bind(client);
+  client.query = ((...args: unknown[]) => {
+    const sent = query(...args);
+    const result =
+      sent instanceof Promise && isBegin(args)
+        ? sent.then((answer: unknown) => (query(LOCK_BOUND) as Promise<unknown>).then(() => answer))
+        : sent;
+    if (!(result instanceof Promise)) return result;
+    const started = performance.now();
+    times.inTransaction.add(started);
+    return result.finally(() => {
+      times.inTransaction.delete(started);
+      times.txStatements += 1;
+      times.txMs += performance.now() - started;
+    });
+  }) as pg.PoolClient['query'];
+  client.release = (...args: Parameters<pg.PoolClient['release']>) => {
+    client.query = original;
+    client.release = release;
+    release(...args);
+  };
+  return client;
+}
 
 /** The time spent so far by what started at `starts`. */
 const sinceEach = (starts: ReadonlySet<number>, now: number): number =>
@@ -90,11 +157,18 @@ export class TimedPool extends pg.Pool {
     if (callback !== undefined) {
       super.connect((error, client, done) => {
         charge();
-        callback(error, client, done);
+        callback(
+          error,
+          client === undefined || times === undefined ? client : timeStatements(client, times),
+          done,
+        );
       });
       return;
     }
-    return super.connect().finally(charge);
+    return super
+      .connect()
+      .finally(charge)
+      .then((client) => (times === undefined ? client : timeStatements(client, times)));
   }
 
   /**
@@ -110,6 +184,14 @@ export class TimedPool extends pg.Pool {
   }
 }
 
+/**
+ * Runs `fn` as if serving a gRPC call: its transactions get the request lock bound and its time is
+ * counted, as under `SlowCallInterceptor`. For specs that call a service directly.
+ */
+export function inGrpcCall<T>(fn: () => T): T {
+  return calls.run(newTimes(), fn);
+}
+
 /** Fills every timed pool in the process (`TimedPool.fill`). */
 export async function fillPools(): Promise<void> {
   await Promise.all([...pools].map((pool) => pool.fill()));
@@ -120,19 +202,115 @@ export function timedPool(connectionString: string): TimedPool {
   return new TimedPool({ connectionString, ...PG_POOL_OPTIONS });
 }
 
+/** A slow call's window as the stall sampler saw it: `null` where sampling is off. */
+interface StallWindow {
+  readonly loopMaxMs: number | null;
+  readonly poolMaxMs: number | null;
+}
+
+/**
+ * Once a second, the event loop's worst delay over that second and how long a trivial task waited
+ * for libuv's thread pool (a one-iteration pbkdf2: the pool argon2, name lookups and zlib share),
+ * kept for a minute. A slow call then says whether, while it ran, the loop was blocked, the pool
+ * was busy, or neither. A probe still waiting counts as long as it has waited. The pool is probed
+ * once a second, so `poolMaxMs` is a lower bound on the queue a call met, not its whole wait.
+ */
+export class StallSampler {
+  private readonly seconds: { at: number; loopMaxMs: number }[] = [];
+  private readonly probes: { at: number; ms: number }[] = [];
+  private probeSince: number | null = null;
+
+  /** One second's worst loop delay, ending at `at`. */
+  noteSecond(at: number, loopMaxMs: number): void {
+    this.seconds.push({ at, loopMaxMs });
+    this.trim(this.seconds, at);
+  }
+
+  /** A pool probe sent at `at` that came back after `ms`. */
+  noteProbe(at: number, ms: number): void {
+    this.probes.push({ at, ms });
+    this.trim(this.probes, at);
+  }
+
+  /** Whether a probe is out: the next waits for it rather than queue behind it. */
+  get isProbing(): boolean {
+    return this.probeSince !== null;
+  }
+
+  /** A probe sent at `at` and not back yet (`null` once it is). */
+  probePending(at: number | null): void {
+    this.probeSince = at;
+  }
+
+  /** The worst of each over `[from, to]`; `currentLoopMs` is the loop's worst since the last second. */
+  over(from: number, to: number, currentLoopMs: number): StallWindow {
+    const loops = this.seconds
+      .filter((s) => s.at >= from && s.at - 1_000 <= to)
+      .map((s) => s.loopMaxMs);
+    const pools = this.probes.filter((p) => p.at + p.ms >= from && p.at <= to).map((p) => p.ms);
+    if (this.probeSince !== null && this.probeSince <= to) pools.push(to - this.probeSince);
+    return {
+      loopMaxMs: Math.round(Math.max(currentLoopMs, ...loops, 0)),
+      poolMaxMs: Math.round(Math.max(...pools, 0)),
+    };
+  }
+
+  private trim(list: { at: number }[], now: number): void {
+    while (list.length > 0 && list[0]!.at < now - 60_000) list.shift();
+  }
+}
+
+/** The process's sampler and the loop's worst delay since its last second. */
+interface Sampling {
+  readonly stalls: StallSampler;
+  currentLoopMs(): number;
+}
+
+/** Started by the first interceptor asked to sample; one per process. */
+let sampler: Sampling | null = null;
+
+function startSampling(): Sampling {
+  if (sampler !== null) return sampler;
+  const stalls = new StallSampler();
+  const loop = monitorEventLoopDelay({ resolution: 20 });
+  loop.enable();
+  const currentLoopMs = () => (loop.count > 0 ? loop.max / 1e6 : 0);
+  setInterval(() => {
+    const at = performance.now();
+    stalls.noteSecond(at, currentLoopMs());
+    loop.reset();
+    if (stalls.isProbing) return;
+    stalls.probePending(at);
+    pbkdf2('', '', 1, 1, 'sha256', () => {
+      stalls.probePending(null);
+      stalls.noteProbe(at, performance.now() - at);
+    });
+  }, 1_000).unref();
+  sampler = { stalls, currentLoopMs };
+  return sampler;
+}
+
 type Outcome = 'answered' | 'failed' | 'cancelled';
 
 /**
  * Every gRPC call slower than `SLOW_CALL_MS` logs one warning: its method, its trace, how it ended
  * (answered, failed, or cancelled by the caller — the gateway at its deadline), and where the time
- * went — waiting for a database connection, in queries, the rest — with what was still in flight
- * and each pool's waiting, total and idle counts at that moment. For a stall to name its cause.
+ * went — waiting for a database connection, in plain queries, in a transaction's statements, the
+ * rest — with what was still in flight
+ * and each pool's waiting, total and idle counts at that moment; and, where sampling is on, the event
+ * loop's worst delay and libuv's pool's worst wait while it ran. For a stall to name its cause.
  * Set on the app before the gRPC microservice connects, with `inheritAppConfig`: a microservice
  * registers its handlers as it connects, and ignores a global interceptor set on it later.
  */
 @Injectable()
 export class SlowCallInterceptor implements NestInterceptor {
   private readonly logger = new Logger('SlowCall');
+  private readonly sampling: Sampling | null;
+
+  /** `sampleStalls`: also report the loop's and the pool's worst while the call ran (main.ts only). */
+  constructor(options: { readonly sampleStalls?: boolean } = {}) {
+    this.sampling = options.sampleStalls === true ? startSampling() : null;
+  }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== 'rpc') return next.handle();
@@ -147,8 +325,13 @@ export class SlowCallInterceptor implements NestInterceptor {
       const now = performance.now();
       const totalMs = now - started;
       if (totalMs < SLOW_CALL_MS) return;
+      const stall: StallWindow =
+        this.sampling === null
+          ? { loopMaxMs: null, poolMaxMs: null }
+          : this.sampling.stalls.over(started, now, this.sampling.currentLoopMs());
       const waitMs = times.waitMs + sinceEach(times.waiting, now);
       const queryMs = times.queryMs + sinceEach(times.querying, now);
+      const txMs = times.txMs + sinceEach(times.inTransaction, now);
       this.logger.warn(
         {
           method,
@@ -158,8 +341,16 @@ export class SlowCallInterceptor implements NestInterceptor {
           poolWaitMs: Math.round(waitMs),
           queryMs: Math.round(queryMs),
           queries: times.queries,
-          inFlight: { waiting: times.waiting.size, querying: times.querying.size },
-          otherMs: Math.round(Math.max(0, totalMs - waitMs - queryMs)),
+          txMs: Math.round(txMs),
+          txStatements: times.txStatements,
+          inFlight: {
+            waiting: times.waiting.size,
+            querying: times.querying.size,
+            inTransaction: times.inTransaction.size,
+          },
+          otherMs: Math.round(Math.max(0, totalMs - waitMs - queryMs - txMs)),
+          loopMaxMs: stall.loopMaxMs,
+          poolMaxMs: stall.poolMaxMs,
           pools: [...pools].map((pool) => ({
             waiting: pool.waitingCount,
             total: pool.totalCount,
@@ -175,7 +366,8 @@ export class SlowCallInterceptor implements NestInterceptor {
           next: (value) => subscriber.next(value),
           error: (error: unknown) => {
             report('failed');
-            subscriber.error(error);
+            // A statement gave up on a lock (the bound above): retryable, and nothing committed.
+            subscriber.error(isLockTimeout(error) ? rpcError('UPSTREAM_UNAVAILABLE') : error);
           },
           complete: () => {
             report('answered');

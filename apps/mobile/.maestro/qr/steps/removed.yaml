@@ -9,7 +9,7 @@ appId: app.wayfare
 - runFlow:
     file: type.yaml
     env:
-      CODE: 'SCT7J6K3'
+      CODE: '3FTAX9DY'
 - extendedWaitUntil:
     visible: 'This place is no longer on Wayfare'
     timeout: 15000
