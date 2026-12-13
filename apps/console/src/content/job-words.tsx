@@ -1,5 +1,6 @@
 'use client';
 
+import type { LocalizationTargetType } from '@wayfare/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { adminLocalizationsOverview, adminPlacesGet } from '@wayfare/api-client';
 import { useCan } from '../shell/can';
@@ -10,7 +11,7 @@ import { useMe } from '../shell/me';
  * A job's target as people read it: its Vietnamese name (a Place's or a menu dish's), from the
  * localization overview, or the Place's own page for someone who can't edit localizations.
  */
-export function useTargetName(type: string, id: string | null): string {
+export function useTargetName(type: `${LocalizationTargetType}`, id: string | null): string {
   const { t } = useConsole();
   const can = useCan();
   const overview = can('localization.edit');
@@ -20,7 +21,7 @@ export function useTargetName(type: string, id: string | null): string {
     enabled: id !== null && (overview || type === 'PLACE'),
     queryFn: async () =>
       overview
-        ? (await adminLocalizationsOverview(type as 'PLACE' | 'MENU_ITEM', id!)).data.nameVi
+        ? (await adminLocalizationsOverview(type, id!)).data.nameVi
         : (await adminPlacesGet(id!)).data.nameVi,
     staleTime: Infinity,
   });
@@ -29,7 +30,7 @@ export function useTargetName(type: string, id: string | null): string {
 }
 
 /** The target's name in a row, its kind under it. */
-export function TargetName({ type, id }: { type: string; id: string | null }) {
+export function TargetName({ type, id }: { type: `${LocalizationTargetType}`; id: string | null }) {
   const { t } = useConsole();
   return (
     <span className="flex flex-col">

@@ -1,19 +1,23 @@
 'use client';
 
+import type { PlaceStatus } from '@wayfare/contracts';
+import { historyKey } from './history-key';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ApiError,
   adminPlacesList,
   adminToursCreate,
   adminToursReplaceStops,
   adminToursUpdate,
   auditLogsList,
+  detailsOf,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import {
   MAX_TOUR_MINUTES,
   MAX_TOUR_STOPS,
   MIN_TOUR_MINUTES,
   MIN_TOUR_STOPS_TO_ACTIVATE,
+  AuditResourceType,
 } from '@wayfare/contracts';
 import { tourDistanceM } from '@wayfare/core';
 import { Button } from '@wayfare/ui/button';
@@ -56,7 +60,7 @@ interface FormStop {
   readonly nameVi: string;
   readonly nameEn: string | null;
   readonly categoryCode: string;
-  readonly status: string;
+  readonly status: `${PlaceStatus}`;
   readonly deleted: boolean;
   readonly outsideArea: boolean;
   readonly location: { readonly lat: number; readonly lng: number };
@@ -83,10 +87,10 @@ export function TourForm({ tour }: { tour: TourDetail | null }) {
   const me = useMe();
   // Who saved last: the tour's latest audit row (the tour keeps only who made it).
   const lastSave = useQuery({
-    queryKey: ['history', 'TOUR', tour?.id, 'latest'],
+    queryKey: historyKey(AuditResourceType.TOUR, tour?.id, 'latest'),
     queryFn: () =>
       auditLogsList({
-        resourceType: 'TOUR',
+        resourceType: AuditResourceType.TOUR,
         resourceId: tour!.id,
         from: new Date(Date.parse(tour!.createdAt) - 60_000).toISOString(),
         to: new Date().toISOString(),
@@ -187,8 +191,8 @@ export function TourForm({ tour }: { tour: TourDetail | null }) {
   };
   /** A refusal from the API, onto its fields: a stop named by its Place. */
   const fromServer = (error: unknown): Errors | null => {
-    if (!(error instanceof ApiError) || error.code !== 'VALIDATION_FAILED') return null;
-    const issues = (error.details as { issues?: { path: string; code: string }[] }).issues ?? [];
+    if (!hasErrorCode(error, 'VALIDATION_FAILED')) return null;
+    const issues = detailsOf(error, 'VALIDATION_FAILED')?.issues ?? [];
     const found: Errors = {};
     for (const issue of issues) {
       const [, field, index] = issue.path.split('/');

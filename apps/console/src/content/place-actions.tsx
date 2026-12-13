@@ -1,10 +1,11 @@
 'use client';
 
 import {
-  ApiError,
   adminPlacesActivate,
   adminPlacesDeactivate,
   adminPlacesDelete,
+  ApiError,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import { MAX_ADMIN_REASON_LENGTH } from '@wayfare/contracts';
 import { DestructiveDialog, ReasonDialog } from '@wayfare/ui/dialogs';
@@ -148,7 +149,7 @@ export function DeleteDialog({
           (error: unknown) => {
             setBusy(false);
             setAlert(
-              error instanceof ApiError && error.code === 'UPSTREAM_UNAVAILABLE'
+              hasErrorCode(error, 'UPSTREAM_UNAVAILABLE')
                 ? t('delete.billingDown')
                 : error instanceof ApiError
                   ? tDynamic(`error.${error.code}`, undefined, errorText(error, translator))

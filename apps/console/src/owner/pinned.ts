@@ -1,4 +1,4 @@
-import { VOUCHERS_AVAILABLE } from '@wayfare/contracts';
+import { LIMIT_DIMENSIONS, VOUCHERS_AVAILABLE } from '@wayfare/contracts';
 
 /** The grants a pin can set, as both reads carry them. */
 export interface PinnableGrants {
@@ -31,14 +31,6 @@ export type PinnedLimit =
   | { readonly key: 'scope'; readonly scope: string }
   | { readonly key: 'analytics'; readonly level: string };
 
-const COUNTS = [
-  'maxPlaces',
-  'maxPhotosPerPlace',
-  'maxMenuItemsPerPlace',
-  'aiCreditsPerDay',
-  'discoveryBoostSlots',
-] as const;
-
 /**
  * The limits a pin set by hand (Y1c): each grant in force that differs from the plan's own, in the
  * order the page lists them. The limits a pin left as the plan has them are not named, nor voucher
@@ -50,7 +42,7 @@ export function pinnedLimits(
   vouchersAvailable = VOUCHERS_AVAILABLE,
 ): PinnedLimit[] {
   const limits: PinnedLimit[] = [];
-  for (const grant of COUNTS) {
+  for (const grant of LIMIT_DIMENSIONS) {
     if (inForce[grant] !== plan[grant]) limits.push({ key: `pin.${grant}`, n: inForce[grant] });
   }
   if (inForce.autoNarration !== plan.autoNarration)

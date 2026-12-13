@@ -1,3 +1,4 @@
+import type { PermissionCode } from '@wayfare/contracts';
 /** What the gateway observed about a request — never what the client claimed (conventions §4.2). */
 export interface RequestOrigin {
   readonly ip: string | null;
@@ -27,8 +28,8 @@ export interface AccountContext {
   /** The session family the access token belongs to. */
   readonly sessionId: string;
   readonly deviceId: string | null;
-  // ASK Why not `permissionCode[]` instead of `string[]`?
-  readonly permissions: readonly string[];
+  /** The token's permission codes this build knows; an unknown one could gate no route here. */
+  readonly permissions: readonly PermissionCode[];
   readonly ownerVerified: boolean;
   readonly emailVerified: boolean;
   readonly origin: RequestOrigin;

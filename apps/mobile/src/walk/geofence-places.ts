@@ -16,6 +16,7 @@ let loaded: Loaded | null = null;
 const REFRESH_MS = 5 * 60_000;
 
 function geofenceOf(record: PlaceSyncRecordStored): GeofencePlace {
+  // The stored kind is open: an unknown one is neither VENUE nor EDITORIAL to the engine.
   return {
     id: record.id,
     kind: record.kind,

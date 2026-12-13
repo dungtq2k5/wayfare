@@ -2,11 +2,11 @@ import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import type { JetStreamClient, JetStreamManager } from '@nats-io/jetstream';
 import { connect, headers as natsHeaders } from '@nats-io/transport-node';
 import type { NatsConnection } from '@nats-io/transport-node';
-import type { EventPublisher } from '../outbox/outbox.relay';
+import type { OutboxPublisher } from '../outbox/outbox.relay';
 import type { ReadinessCheck } from '../health/readiness';
 
 /** One NATS connection per process, with its JetStream client and manager. */
-export class NatsClient implements EventPublisher {
+export class NatsClient implements OutboxPublisher {
   private constructor(
     readonly connection: NatsConnection,
     readonly js: JetStreamClient,

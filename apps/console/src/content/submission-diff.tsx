@@ -1,6 +1,9 @@
 'use client';
 
+import { compareStrings, MENU_CURRENCIES, MenuCurrency } from '@wayfare/contracts';
 import type { SubmissionEditableField } from '@wayfare/contracts';
+import { oneOf } from '../components/one-of';
+import { dishPrice } from './words';
 import { ChangeChip, WordDiffText } from '@wayfare/ui/content';
 import { PlaceMap } from '@wayfare/ui/map';
 import type { MapPoint } from '@wayfare/ui/map';
@@ -304,7 +307,7 @@ function HoursDiff({ columns }: { columns: readonly DiffColumn[] }) {
   );
   // Weekdays first (w1–w7), then special dates in order.
   const keys = [...new Set(sets.flatMap((set) => [...set.keys()]))].sort((a, b) =>
-    a[0] === b[0] ? a.localeCompare(b) : a.startsWith('w') ? -1 : 1,
+    a[0] === b[0] ? compareStrings(a, b) : a.startsWith('w') ? -1 : 1,
   );
   const cell = (row: HoursRow | undefined) =>
     row === undefined
@@ -382,18 +385,22 @@ function MenuDiff({
   columns: readonly DiffColumn[];
   changesOnly: boolean;
 }) {
-  const { t } = useConsole();
+  const { t, locale } = useConsole();
+  const menuOf = (value: unknown) => value as { items?: Dish[]; menuCurrency?: string } | null;
   const dishes = (value: unknown) =>
-    new Map(((value as { items?: Dish[] } | null)?.items ?? []).map((dish) => [dish.nameVi, dish]));
-  const before = columns.length > 1 ? dishes(columns.at(-2)!.value) : new Map<string, Dish>();
-  const after = dishes(columns.at(-1)!.value);
+    new Map((menuOf(value)?.items ?? []).map((dish) => [dish.nameVi, dish]));
+  // Each side in its own currency: a submission may change it. A menu names one (rdm-spec C-5).
+  const currencyOf = (value: unknown) =>
+    oneOf(MENU_CURRENCIES, menuOf(value)?.menuCurrency) ?? MenuCurrency.VND;
+  const beforeValue = columns.length > 1 ? columns.at(-2)!.value : null;
+  const afterValue = columns.at(-1)!.value;
+  const before = beforeValue === null ? new Map<string, Dish>() : dishes(beforeValue);
+  const after = dishes(afterValue);
   const names = [...new Set([...before.keys(), ...after.keys()])];
-  const price = (dish: Dish | undefined) =>
-    dish === undefined
+  const price = (dish: Dish | undefined, value: unknown) =>
+    dish === undefined || dish.priceMinor === null
       ? t('place.none')
-      : dish.priceMinor === null
-        ? t('place.none')
-        : `${dish.priceMinor.toLocaleString('vi-VN')} ₫`;
+      : dishPrice(dish.priceMinor, currencyOf(value), locale);
   return (
     <ul className="flex flex-col divide-y divide-border text-sm">
       {names.map((name) => {
@@ -429,7 +436,7 @@ function MenuDiff({
                     change === null ? 'text-muted-foreground' : 'text-muted-foreground line-through'
                   }
                 >
-                  {price(was)}
+                  {price(was, beforeValue)}
                 </span>
                 {/* From and to read without colour. */}
                 <span aria-hidden className="text-muted-foreground">
@@ -437,7 +444,7 @@ function MenuDiff({
                 </span>
               </>
             ) : null}
-            <span className="font-medium text-foreground">{price(now)}</span>
+            <span className="font-medium text-foreground">{price(now, afterValue)}</span>
             {change === null ? null : (
               <ChangeChip change={change}>{t(`change.${change}`)}</ChangeChip>
             )}

@@ -30,6 +30,7 @@ import type {
   SetUserRolesDto,
   UpdateUserDto,
 } from './dto/admin-user.dto';
+import type { PermissionCode } from '@wayfare/contracts';
 
 /** `/admin/users` routes, backed by `identity.AdminUserService`. */
 @Injectable()
@@ -72,7 +73,10 @@ export class AdminUsersService {
       await this.identity.adminUsers.call('getUser', { userId }, context),
     );
     if (view.erased) return view;
-    if (!view.ownerVerified || !context.permissions.includes('billing.account.read')) {
+    if (
+      !view.ownerVerified ||
+      !context.permissions.includes('billing.account.read' satisfies PermissionCode)
+    ) {
       return { ...view, billing: null };
     }
     try {

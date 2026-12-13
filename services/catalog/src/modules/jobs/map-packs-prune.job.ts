@@ -1,12 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { MAP_PACK_RETENTION_DAYS, MapPackStatus } from '@wayfare/contracts';
+import { DAY_MS, daysBefore, MAP_PACK_RETENTION_DAYS, MapPackStatus } from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { STORAGE_PROVIDER } from '@wayfare/nest-common/storage';
 import type { StorageProvider } from '@wayfare/nest-common/storage';
 import { objectsOf } from '../map-packs/domain/map-pack-objects';
 import { PrismaService } from '../prisma/prisma.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** What one run did. */
 export interface MapPacksPruneResult {
@@ -31,7 +29,7 @@ export class MapPacksPruneJob implements ScheduledJob {
   ) {}
 
   async run(now: Date = new Date()): Promise<MapPacksPruneResult> {
-    const before = new Date(now.getTime() - MAP_PACK_RETENTION_DAYS * DAY_MS);
+    const before = daysBefore(now, MAP_PACK_RETENTION_DAYS);
     const due = await this.prisma.mapPack.findMany({
       where: { status: MapPackStatus.RETIRED, retiredAt: { lte: before }, objectsDeletedAt: null },
       orderBy: { retiredAt: 'asc' },

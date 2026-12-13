@@ -27,6 +27,15 @@ describe('routeApiError', () => {
     expect(a.requirePolicy).toHaveBeenCalledWith('2027-01-01');
   });
 
+  it('still asks for the update when a newer gateway adds a field to the details', () => {
+    const a = actions();
+    routeApiError(
+      new ApiError(426, 'APP_VERSION_UNSUPPORTED', 'x', { minimumVersion: '3.0.0', storeUrl: 'y' }),
+      a,
+    );
+    expect(a.requireUpdate).toHaveBeenCalledWith('3.0.0');
+  });
+
   it('leaves every other failure to the caller', () => {
     const a = actions();
     routeApiError(new ApiError(500, 'INTERNAL', 'x'), a);

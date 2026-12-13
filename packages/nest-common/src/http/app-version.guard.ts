@@ -1,12 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { APP_VERSION_HEADER, CLIENT_HEADER, NO_APP_VERSION_FLOOR } from '@wayfare/contracts';
+import {
+  APP_VERSION_HEADER,
+  CLIENT_HEADER,
+  NO_APP_VERSION_FLOOR,
+  SEMVER,
+} from '@wayfare/contracts';
 import { AppHttpException } from './app-http.exception';
 import { APP_VERSION_FROM_BODY } from './auth.decorators';
 import { requestOf } from './request-of';
-
-const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:[-+][0-9A-Za-z.+-]*)?$/;
 
 /**
  * Compares two `MAJOR.MINOR.PATCH` versions, ignoring any pre-release or build suffix. `null` when

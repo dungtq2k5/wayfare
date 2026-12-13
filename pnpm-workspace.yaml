@@ -38,14 +38,30 @@ strictDepBuilds: true
 # release within the same major (the CI audit, `pnpm audit --prod --audit-level=high`).
 overrides:
   body-parser@>=2 <2.4.0: ^2.4.0
+  # GHSA-ghv9-86vm-4v8m, -m6qr-m48x-3xhh, -w3gc-668g-rf8f (Windows command and argument
+  # injection), reached through Expo's dev CLI and dev tools.
+  cross-spawn@<7.1.1: 7.1.2
   # GHSA-7589-6fvf-x4pw (Prisma's config loader): the patched line, pinned to a settled release.
   effect@<3.22.1: 3.22.4
+  # GHSA-v775-f652-7rv6 and GHSA-c8pq-854x-25q2: DoS on the gateway's socket server; socket.io's
+  # ~6.6.0 takes it.
+  engine.io@<6.6.13: 6.6.13
   follow-redirects@<1.16.3: ^1.16.3
   mysql2@<3.22.0: ^3.22.0
   node-forge@<1.4.1: ^1.4.3
   shell-quote@<1.11.0: ^1.11.0
   source-map-js@<1.2.2: ^1.2.2
   systeminformation@<5.33.16: ^5.33.16
+  # GHSA-37g9-w4hg-h9qr (unbounded pongs): engine.io-client pins ~8.21; React Native's dev tools
+  # take 7.x. The 7.x line is set per parent: a bare ws@7 selector also rewrites isomorphic-ws's
+  # `*` peer to 7.5.14. engine.io's own ^8.23.0 is held at 8.23.1 too, a settled release, so the
+  # tree has one 8.x.
+  ws@>=8 <8.23.0: 8.23.1
+  engine.io>ws: 8.23.1
+  '@react-native/dev-middleware>ws': 7.5.14
+  metro>ws: 7.5.14
+  react-devtools-core>ws: 7.5.14
+  react-native>ws: 7.5.14
   zod@>=4 <4.6.6: ^4.6.6
 
 # Advisories with no fix in reach, accepted with the reason; each is looked at again when its

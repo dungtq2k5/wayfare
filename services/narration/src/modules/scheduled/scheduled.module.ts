@@ -12,6 +12,8 @@ export const SCHEDULED_JOBS = [
   'audio-assets-gc',
   'translation-cache-prune',
   'localization-overrides-prune',
+  'outbox-prune',
+  'processed-events-prune',
 ] as const;
 
 /** The job classes; nest-common's `JobsModule` schedules and runs them. */

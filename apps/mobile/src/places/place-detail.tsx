@@ -1,3 +1,6 @@
+import { storyNoticeKey } from '@wayfare/i18n/client';
+import { clock } from '../player/use-player';
+import { formatPrice } from '@wayfare/core';
 import { Image } from 'expo-image';
 import {
   CheckCircle2,
@@ -14,7 +17,7 @@ import {
   Wallet,
   XCircle,
 } from 'lucide-react-native';
-import { isSupportedLanguage } from '@wayfare/contracts';
+import { ContentTier, isSupportedLanguage, PlaceKind } from '@wayfare/contracts';
 import { useState } from 'react';
 import { FlatList, Linking, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useTourist } from '../i18n/use-tourist';
@@ -33,7 +36,7 @@ import { MetaPair } from '../ui/meta-pair';
 import { usePackIndex, usePhotoUri } from '../packs/use-pack-files';
 import { PlacePhoto } from './place-photo';
 import { HoursBlock } from './hours-block';
-import { formatDuration, formatPrice, playerPlaceOf } from './place-view';
+import { playerPlaceOf } from './place-view';
 import type { PlaceView } from './place-view';
 import { useOpenSummary } from './use-open-state';
 import { useDistanceText } from './use-walk-text';
@@ -149,6 +152,7 @@ function QuickActions({ view }: { view: PlaceView }) {
 
 function Menu({ view }: { view: PlaceView }) {
   const { t } = useTourist();
+  const lang = useAppStore((state) => state.language) ?? 'en';
   if (view.menu === null || view.menu.items.length === 0) return null;
   const { currency } = view.menu;
   return (
@@ -166,7 +170,7 @@ function Menu({ view }: { view: PlaceView }) {
             </Text>
             {item.priceMinor !== null && (
               <Text className="text-body text-foreground">
-                {formatPrice(item.priceMinor, currency)}
+                {formatPrice({ amountMinor: item.priceMinor, currency }, lang)}
               </Text>
             )}
           </View>
@@ -201,14 +205,14 @@ export function PlaceDetail({
   const shownLanguage = isSupportedLanguage(view.lang) ? LANGUAGE_NAMES[view.lang] : null;
   const price =
     view.priceBand === null || view.priceBand < 1 ? null : '$'.repeat(Math.min(view.priceBand, 4));
-  const ownLanguage = view.contentTier === 'REQUESTED';
+  const ownLanguage = view.contentTier === ContentTier.REQUESTED;
   const playingHere = usePlayerStore((state) => state.current?.place.id === view.id);
   // Offline from a download (frame U1c): the note says so, and that more photos come online.
   const fromPack = usePackIndex((index) => view.areaId !== null && index.areas.has(view.areaId));
   const shownBadgeLanguage =
-    view.contentTier === 'ENGLISH'
+    view.contentTier === ContentTier.ENGLISH
       ? LANGUAGE_NAMES.en
-      : view.contentTier === 'SOURCE'
+      : view.contentTier === ContentTier.SOURCE
         ? LANGUAGE_NAMES.vi
         : shownLanguage;
 
@@ -239,9 +243,9 @@ export function PlaceDetail({
           <View className="flex-row items-center gap-2">
             <Icon icon={Languages} size="sm" color="info-foreground" />
             <Text className="flex-1 text-caption text-info-foreground">
-              {view.contentTier === 'ENGLISH'
+              {view.contentTier === ContentTier.ENGLISH
                 ? t('place.shownInEnglish', { language: yourLanguage })
-                : view.contentTier === 'SOURCE'
+                : view.contentTier === ContentTier.SOURCE
                   ? t('place.shownInSource', { language: yourLanguage })
                   : shownLanguage === null
                     ? t('place.notInLanguage')
@@ -257,7 +261,7 @@ export function PlaceDetail({
               label={t('place.shownBadge', { language: shownBadgeLanguage })}
             />
           )}
-          {view.kind === 'EDITORIAL' && (
+          {view.kind === PlaceKind.EDITORIAL && (
             <Badge tone="editorial" icon={CheckCircle2} label={t('place.editorsPick')} />
           )}
           {view.stale && <Badge tone="warning" icon={RefreshCw} label={t('place.beingUpdated')} />}
@@ -270,7 +274,7 @@ export function PlaceDetail({
             label={
               view.audioDurationMs === null
                 ? t('place.listen')
-                : t('place.listenDuration', { duration: formatDuration(view.audioDurationMs) })
+                : t('place.listenDuration', { duration: clock(view.audioDurationMs) })
             }
             icon={Play}
             onPress={() => narrationPlayer.play(playerPlaceOf(view))}
@@ -281,7 +285,12 @@ export function PlaceDetail({
       {level !== 'peek' && (
         <View className="gap-4 px-4">
           {view.description !== '' && (
-            <Text className="text-body text-foreground">{view.description}</Text>
+            <View className="gap-1">
+              <Text className="text-body text-foreground">{view.description}</Text>
+              <Text className="text-caption text-muted-foreground">
+                {t(storyNoticeKey(view.lang))}
+              </Text>
+            </View>
           )}
           {view.address !== null && (
             <View className="gap-1">

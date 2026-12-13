@@ -1,0 +1,14 @@
+# From Settings, opens Diagnostics. A tap at the end of a scroll can land before the list settles
+# and open nothing: tried again until the page's first line shows.
+appId: app.wayfare
+---
+- scrollUntilVisible:
+    element: 'Diagnostics'
+    timeout: 60000
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: 'Diagnostics'
+      - extendedWaitUntil:
+          visible: 'Analytics: .*'
+          timeout: 5000

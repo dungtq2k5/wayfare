@@ -1,4 +1,4 @@
-import { ApiError, offlineDiff, offlineManifest } from '@wayfare/api-client';
+import { hasErrorCode, offlineDiff, offlineManifest } from '@wayfare/api-client';
 import { AnalyticsEventType } from '@wayfare/contracts';
 import { create } from 'zustand';
 import { track } from '../analytics/analytics';
@@ -271,7 +271,7 @@ async function changesFor(pack: Pack): Promise<null | {
       empty: isEmptyDiff(data),
     };
   } catch (error) {
-    if (!(error instanceof ApiError) || error.code !== 'DIFF_UNAVAILABLE') throw error;
+    if (!hasErrorCode(error, 'DIFF_UNAVAILABLE')) throw error;
     // The diff is gone: the full manifest, keeping every file whose hash is unchanged.
     const { data } = await offlineManifest(pack.areaId, { lang: pack.lang });
     return {

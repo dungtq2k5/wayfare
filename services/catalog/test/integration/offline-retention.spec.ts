@@ -2,7 +2,7 @@
 // `MAP_PACK_RETENTION_DAYS` after it was retired, never a path a kept pack still names; old places
 // snapshots go too, except each area and language's newest.
 import { randomBytes } from 'node:crypto';
-import { MAP_PACK_RETENTION_DAYS, newId } from '@wayfare/contracts';
+import { DAY_MS, MAP_PACK_RETENTION_DAYS, newId } from '@wayfare/contracts';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { MapPacksPruneJob } from '../../src/modules/jobs/map-packs-prune.job';
 import { OfflineSnapshotsPruneJob } from '../../src/modules/jobs/offline-snapshots-prune.job';
@@ -13,7 +13,6 @@ import { catalogServices } from '../setup/services';
 const prisma = testPrisma();
 let services: ReturnType<typeof catalogServices>;
 let tax: Awaited<ReturnType<typeof taxonomy>>;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const later = (days: number) => new Date(Date.now() + days * DAY_MS);
 
 beforeEach(async () => {

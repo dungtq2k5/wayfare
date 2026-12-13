@@ -1,6 +1,7 @@
-import type {
+import {
   AudioStatus,
   LocalizationTargetType,
+  parseEnum,
   PlaceKind,
   PlaceStatus,
   TranslationSource,
@@ -63,8 +64,8 @@ export function toLocalizationSourcePlace(
   row: SourcePlaceRow,
 ): catalogGrpc.LocalizationSourcePlace {
   return {
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
-    status: placeStatusProto.toProto(row.status as PlaceStatus),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
+    status: placeStatusProto.toProto(parseEnum(PlaceStatus, row.status)),
     deleted: row.deletedAt !== null,
     contentHash: row.contentHash,
     nameVi: row.nameVi,
@@ -76,9 +77,9 @@ export function toLocalizationSourcePlace(
       description: localization.description,
       sourceContentHash: localization.sourceContentHash,
       translationSource: translationSourceProto.toProto(
-        localization.translationSource as TranslationSource,
+        parseEnum(TranslationSource, localization.translationSource),
       ),
-      audioStatus: audioStatusProto.toProto(localization.audioStatus as AudioStatus),
+      audioStatus: audioStatusProto.toProto(parseEnum(AudioStatus, localization.audioStatus)),
       ...(localization.audioSourceContentHash === null
         ? {}
         : { audioSourceContentHash: localization.audioSourceContentHash }),
@@ -114,7 +115,9 @@ export function toLocalizedTextMatch(row: {
   readonly sourceContentHash: string;
 }): catalogGrpc.LocalizedTextMatch {
   return {
-    targetType: localizationTargetTypeProto.toProto(row.targetType as LocalizationTargetType),
+    targetType: localizationTargetTypeProto.toProto(
+      parseEnum(LocalizationTargetType, row.targetType),
+    ),
     targetId: row.targetId,
     lang: row.lang,
     sourceContentHash: row.sourceContentHash,
@@ -138,7 +141,7 @@ export function toNarrationCandidate(row: NarrationCandidateRow): catalogGrpc.Na
     contentHash: row.contentHash,
     textReady: row.textReady,
     audioReady: row.audioReady,
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
     ...(row.ownerUserId === null ? {} : { ownerUserId: row.ownerUserId }),
   };
 }

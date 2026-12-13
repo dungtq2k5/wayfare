@@ -1,3 +1,5 @@
+import { storyNoticeKey } from '@wayfare/i18n/client';
+import { CodeTargetType, ContentTier, fromWire, MenuCurrency, PlaceKind } from '@wayfare/contracts';
 import { openingState } from '@wayfare/core';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
@@ -9,7 +11,7 @@ import { languageName } from '../../../../i18n/language-name';
 import { requestLanguage, serverTranslator } from '../../../../i18n/server';
 import { PlayStory, VoiceOffer } from '../../../../player/play-story';
 import { AppBanner } from '../../../../places/app-banner';
-import { categoryIcon } from '../../../../places/category-icon';
+import { categoryIcon } from '@wayfare/ui/category-icon';
 import { printedCode } from '../../../../places/format';
 import { PhotoGallery } from '../../../../places/gallery';
 import { isAndroid } from '../../../../places/intent';
@@ -80,13 +82,14 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
   const nameVi = vi !== null && vi.localization.name !== loc.name ? vi.localization.name : null;
   const pageLanguage = languageName(lang, lang);
   // WQ3: the text isn't in the page's language; one line says what it is in and why.
-  const englishFallback = loc.contentTier === 'ENGLISH' && lang !== 'en';
+  const tier = fromWire(ContentTier, loc.contentTier);
+  const englishFallback = tier === ContentTier.ENGLISH && lang !== 'en';
   const note =
-    loc.contentTier === 'REQUESTED' || loc.lang === lang
+    tier === ContentTier.REQUESTED || loc.lang === lang
       ? null
       : englishFallback
         ? t('place.preparingLanguage', { language: pageLanguage })
-        : place.kind === 'VENUE'
+        : fromWire(PlaceKind, place.kind) === PlaceKind.VENUE
           ? t('place.shownAs', { language: languageName(loc.lang, lang), page: pageLanguage })
           : t('place.shownAsSource', {
               language: languageName(loc.lang, lang),
@@ -111,9 +114,9 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
     priceMinor: item.priceMinor,
     isAvailable: item.isAvailable,
     fallback:
-      item.contentTier === 'REQUESTED' || lang === 'vi'
+      fromWire(ContentTier, item.contentTier) === ContentTier.REQUESTED || lang === 'vi'
         ? null
-        : item.contentTier === 'SOURCE'
+        : fromWire(ContentTier, item.contentTier) === ContentTier.SOURCE
           ? 'vi'
           : lang === 'en'
             ? null
@@ -179,7 +182,7 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
   return (
     <>
       <Suspense>
-        <QrArrivalNote target="PLACE" />
+        <QrArrivalNote target={CodeTargetType.PLACE} />
       </Suspense>
       <OpenedPlaceRecorder
         place={{
@@ -246,13 +249,17 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
               <p lang={loc.lang} className="text-base whitespace-pre-line text-foreground">
                 {loc.description}
               </p>
+              <p className="mt-2 text-sm text-muted-foreground">{t(storyNoticeKey(loc.lang))}</p>
             </section>
             {note === null ? null : <VoiceOffer track={track} />}
           </div>
         </div>
         {place.menu === null || menuRows.length === 0 ? null : (
           <div className="order-3 px-4 pt-4 desk:col-start-1 desk:row-start-2 desk:p-0">
-            <MenuSection rows={menuRows} currency={place.menu.menuCurrency} />
+            <MenuSection
+              rows={menuRows}
+              currency={fromWire(MenuCurrency, place.menu.menuCurrency)}
+            />
           </div>
         )}
         <aside className="contents desk:col-start-2 desk:row-span-2 desk:row-start-1 desk:flex desk:h-fit desk:flex-col desk:gap-4 desk:rounded-lg desk:border desk:border-border desk:bg-card desk:p-5">

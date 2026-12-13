@@ -1,8 +1,10 @@
-/** The log's widest read (api §1.8). */
-export const MAX_AUDIT_DAYS = 93;
+import { AUDIT_QUERY_MAX_DAYS } from '@wayfare/contracts';
+
 /** The range the log opens on: the last 7 days, today included (the product owner, K22). */
 const DEFAULT_DAYS = 7;
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
+/** The log's widest read (api §1.8), back from now. */
+export const AUDIT_WINDOW_MS = AUDIT_QUERY_MAX_DAYS * DAY_MS;
 
 /** A local calendar day as a date field holds it: `YYYY-MM-DD`. */
 const dayOf = (date: Date) =>
@@ -25,5 +27,5 @@ export function rangeError(from: string, to: string): 'backwards' | 'tooLong' | 
   const { from: start, to: end } = dayRange(from, to);
   const span = Date.parse(end) - Date.parse(start);
   if (Number.isNaN(span) || span < 0) return 'backwards';
-  return span > MAX_AUDIT_DAYS * DAY_MS ? 'tooLong' : null;
+  return span > AUDIT_WINDOW_MS ? 'tooLong' : null;
 }

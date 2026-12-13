@@ -10,13 +10,14 @@ import {
 } from '@wayfare/contracts';
 import sharp from 'sharp';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { assertNotProduction, SEED_EDITOR_CONTEXT } from '../../prisma/seed/pilot-d1.seed';
+import { SEED_EDITOR_CONTEXT } from '../../prisma/seed/pilot-d1.seed';
 import { loadPilotCorpus } from '../../prisma/seed/pilot-corpus';
 import type { PilotCorpus, PilotPlace } from '../../prisma/seed/pilot-corpus';
 import { PilotSeeder } from '../../prisma/seed/pilot-seeder';
 import { insertArea, testPrisma, truncateAll } from '../setup/database';
 import { insertPlace } from '../setup/fixtures';
 import { catalogServices } from '../setup/services';
+import { assertNotProduction } from '@wayfare/nest-common';
 
 const prisma = testPrisma();
 const services = catalogServices(prisma);

@@ -2,13 +2,14 @@ import type { TourDetail, TourSummary, TourSyncRecord, TourText } from '@wayfare
 import { contentTierProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { toGeoPoint, toPhotoView } from '../catalog/catalog.mapper';
+import { servedLanguage } from '@wayfare/contracts';
 
 function toTourText(text: catalogGrpc.TourText | undefined): TourText {
   if (text === undefined || text === null) throw new Error('catalog sent a tour without its text');
   const tier = contentTierProto.fromProto(text.contentTier);
   if (tier === null) throw new Error(`catalog sent an unknown content tier: ${text.contentTier}`);
   return {
-    lang: text.lang as TourText['lang'],
+    lang: servedLanguage(text.lang, 'a tour text'),
     title: text.title,
     description: text.description,
     contentTier: tier,

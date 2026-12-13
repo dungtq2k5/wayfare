@@ -1,28 +1,42 @@
 # Opens Settings › Language and picks NAME (a language in its own name); for the long tail, through
 # Other languages.
+# Words in English, machine-translated ("[xx] …"), or in a launch language the app carries (vi,
+# zh-Hans, ja, ko), so the helper works from any language the app may be in.
 appId: app.wayfare
 ---
 # From a screen above the tabs (Settings › Language itself), back to them first.
 - runFlow:
     when:
-      visible: '(\[.*\] )?Back'
+      visible: '(\[.*\] )?Back|Quay lại|返回|戻る|뒤로'
     commands:
-      - tapOn: '(\[.*\] )?Back'
-- tapOn: '(\[.*\] )?Settings'
+      - tapOn: '(\[.*\] )?Back|Quay lại|返回|戻る|뒤로'
+- tapOn: '(\[.*\] )?Settings|Cài đặt|设置|設定|설정'
 # Settings keeps its scroll from Diagnostics.
 - scrollUntilVisible:
-    element: '(\[.*\] )?Language'
+    element: '(\[.*\] )?Language|Ngôn ngữ|语言|言語|언어'
     direction: UP
-- tapOn: '(\[.*\] )?Language'
+- tapOn: '(\[.*\] )?Language|Ngôn ngữ|语言|言語|언어'
 - runFlow:
     when:
       notVisible: '${NAME}'
     commands:
       - scrollUntilVisible:
-          element: '(\[.*\] )?Other languages'
-      - tapOn: '(\[.*\] )?Other languages'
+          element: '(\[.*\] )?Other languages|Ngôn ngữ khác|其他语言|その他の言語|다른 언어'
+      - tapOn: '(\[.*\] )?Other languages|Ngôn ngữ khác|其他语言|その他の言語|다른 언어'
 - scrollUntilVisible:
     element: '${NAME}'
 - tapOn:
     text: '${NAME}'
     retryTapIfNoChange: false
+# Back to the top of the list, where the switch's card shows: a long-tail language is picked
+# from further down, which scrolls the card out of sight. Only then, and decided from NAME without
+# reading the screen: on a slow phone a screen read or three swipes outlast the switch's toast.
+- runFlow:
+    when:
+      true: ${!['Tiếng Việt', 'English', '简体中文', '日本語', '한국어'].includes(NAME)}
+    commands:
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                direction: DOWN

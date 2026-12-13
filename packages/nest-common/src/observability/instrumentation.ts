@@ -6,7 +6,8 @@
 // OTEL_TRACES_SAMPLER (parentbased_always_on), OTEL_SDK_DISABLED.
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
-import { NodeSDK } from '@opentelemetry/sdk-node';
+import { NodeSDK, tracing } from '@opentelemetry/sdk-node';
+import { PositionRedactingProcessor } from './position';
 
 const disabled = process.env.OTEL_SDK_DISABLED === 'true';
 
@@ -14,7 +15,11 @@ const disabled = process.env.OTEL_SDK_DISABLED === 'true';
 export const otelSdk: NodeSDK | null = disabled
   ? null
   : new NodeSDK({
-      traceExporter: new OTLPTraceExporter(),
+      // The redactor first, so the batch exports spans already without a position.
+      spanProcessors: [
+        new PositionRedactingProcessor(),
+        new tracing.BatchSpanProcessor(new OTLPTraceExporter()),
+      ],
       instrumentations: [
         getNodeAutoInstrumentations({
           // File-system spans are noise; DNS and net add nothing the HTTP and gRPC spans lack.

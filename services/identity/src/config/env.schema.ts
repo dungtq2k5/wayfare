@@ -1,17 +1,13 @@
 import { createPrivateKey } from 'node:crypto';
-import { zEmail } from '@wayfare/contracts';
-import { zKeyId, zLogLevel, zNodeEnv, zPort, zPrivateKeyEnv } from '@wayfare/nest-common';
+import { normalizeEmail, zEmail } from '@wayfare/contracts';
+import { serviceEnvBase, zKeyId, zOptionalEnv, zPrivateKeyEnv } from '@wayfare/nest-common';
 import type { TypedConfigService } from '@wayfare/nest-common';
 import { z } from 'zod';
-
-/** An optional variable; the empty value `.env.example` ships counts as unset. */
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
 /** One restricted-delivery entry: an exact address, or `*@domain`. */
 const zAllowlistEntry = z
   .string()
-  .transform((value) => value.trim().toLowerCase())
+  .transform(normalizeEmail)
   .pipe(z.union([z.email(), z.string().regex(/^\*@[a-z0-9.-]+\.[a-z]{2,}$/)]));
 
 /** `EMAIL_HASH_KEY`: at least 32 random bytes, base64 — the `keyedHash` key for addresses. */
@@ -58,50 +54,40 @@ const zRsaPrivateKey = z
 /** identity's environment, parsed once at boot (conventions §13). */
 export const envSchema = z
   .object({
-    NODE_ENV: zNodeEnv,
-    LOG_LEVEL: zLogLevel,
-    DATABASE_URL: z.url(),
+    // The base's REDIS_URL: Revocation state for the gateway (api-endpoints-plan §0.1).
+    ...serviceEnvBase,
     NATS_URL: z.url(),
-    // Revocation state for the gateway (api-endpoints-plan §0.1).
-    REDIS_URL: z.url(),
     // The access-token signing key, required in every environment (ADR 0043); `pnpm keys:dev` locally.
     JWT_PRIVATE_KEY: zPrivateKeyEnv,
     JWT_KEY_ID: zKeyId,
-    GRPC_URL: z.string().min(1),
     // billing's gRPC address: live obligations before an owner is deactivated (api-endpoints-plan §12.2).
     BILLING_GRPC_URL: z.string().min(1),
-    OPS_PORT: zPort,
-    METRICS_PORT: zPort,
-    // Build identity for /version, stamped into the image; defaults keep local runs working.
-    APP_VERSION: z.string().default('0.0.0-dev'),
-    GIT_SHA: z.string().default('unknown'),
-    BUILT_AT: z.string().default('unknown'),
     // Transactional email (conventions §11.4).
     EMAIL_PROVIDER: z.enum(['resend', 'smtp']),
     EMAIL_FROM: z.string().regex(/^[^<>]+ <[^<>\s@]+@[^<>\s]+>$/, 'Expected `Name <address>`'),
     // Required with no default: staging runs as production, so NODE_ENV cannot decide this.
     EMAIL_DELIVERY_MODE: z.enum(['restricted', 'open']),
-    EMAIL_NONPROD_ALLOWLIST: optional(
+    EMAIL_NONPROD_ALLOWLIST: zOptionalEnv(
       z
         .string()
         .transform((value) => value.split(',').filter((entry) => entry.trim() !== ''))
         .pipe(z.array(zAllowlistEntry).min(1)),
     ),
-    EMAIL_NONPROD_CATCHALL: optional(zEmail),
+    EMAIL_NONPROD_CATCHALL: zOptionalEnv(zEmail),
     EMAIL_HASH_KEY: zHashKey,
     PII_ENCRYPTION_KEY: zPiiKey,
     // A sending-only key; the tracking check runs as a deploy step with its own key.
-    RESEND_API_KEY: optional(z.string().min(1)),
-    RESEND_WEBHOOK_SECRET: optional(z.string().startsWith('whsec_')),
-    SMTP_URL: optional(z.url({ protocol: /^smtps?$/ })),
+    RESEND_API_KEY: zOptionalEnv(z.string().min(1)),
+    RESEND_WEBHOOK_SECRET: zOptionalEnv(z.string().startsWith('whsec_')),
+    SMTP_URL: zOptionalEnv(z.url({ protocol: /^smtps?$/ })),
     // Bases of emailed links: the console for staff and owners, the web app for everyone else.
     CONSOLE_URL: z.url(),
     WEB_URL: z.url(),
     // Continue with Google (ADR 0063): Google's keys, or locally a fake issuer with its own key.
     // Required with no default, so a deploy never falls into the fake.
     GOOGLE_ISSUER: z.enum(['google', 'fake']),
-    GOOGLE_SERVER_CLIENT_ID: optional(z.string().min(1)),
-    GOOGLE_FAKE_SIGNING_KEY: optional(zRsaPrivateKey),
+    GOOGLE_SERVER_CLIENT_ID: zOptionalEnv(z.string().min(1)),
+    GOOGLE_FAKE_SIGNING_KEY: zOptionalEnv(zRsaPrivateKey),
   })
   .superRefine((env, ctx) => {
     const require = (key: keyof typeof env, when: string) => {

@@ -1,5 +1,12 @@
-import { PlaceKind, zPhotoVariants } from '@wayfare/contracts';
-import type { CategoryAppliesTo, GeoPoint, MenuCurrency } from '@wayfare/contracts';
+import {
+  CategoryAppliesTo,
+  mediaUrl,
+  MenuCurrency,
+  parseEnum,
+  PlaceKind,
+  zPhotoVariants,
+} from '@wayfare/contracts';
+import type { GeoPoint, Language } from '@wayfare/contracts';
 import {
   categoryAppliesToProto,
   contentTierProto,
@@ -9,7 +16,6 @@ import {
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
 import { resolveContentTier, servedAudio } from '@wayfare/core';
 import type { Prisma } from '../../../generated/prisma/client';
-import { mediaUrl } from '../places/domain/media-url';
 import {
   STORED_HOURS_SELECT,
   toOpeningHoursRow,
@@ -156,7 +162,7 @@ export interface AreaRow {
  */
 export function toPlaceLocalization(
   row: Pick<SyncPlaceRow, 'nameVi' | 'descriptionVi' | 'contentHash' | 'localizations'>,
-  requested: string | null,
+  requested: Language | null,
   mediaBase: string,
 ): catalogGrpc.PlaceLocalization {
   const resolved = resolveContentTier({
@@ -195,12 +201,12 @@ const cardOf = (photos: readonly { variants: Prisma.JsonValue }[], mediaBase: st
 export function toPlaceSyncRecord(
   row: SyncPlaceRow,
   location: GeoPoint,
-  requested: string | null,
+  requested: Language | null,
   mediaBase: string,
 ): catalogGrpc.PlaceSyncRecord {
   return {
     id: row.id,
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
     publicCode: row.publicCode,
     categoryCode: row.category.code,
     areaId: row.areaId,
@@ -220,13 +226,13 @@ export function toPlaceSyncRecord(
 export function toPlaceSummary(
   row: SummaryPlaceRow,
   ranked: { location: GeoPoint; distanceM: number; walkingEtaMinutes: number; sponsored: boolean },
-  requested: string | null,
+  requested: Language | null,
   mediaBase: string,
 ): catalogGrpc.PlaceSummary {
   const localization = toPlaceLocalization(row, requested, mediaBase);
   return {
     id: row.id,
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
     publicCode: row.publicCode,
     categoryCode: row.category.code,
     location: ranked.location,
@@ -247,7 +253,7 @@ export function toPlaceSummary(
  * the page is served from in the asked language — its text's and, for a Venue, each menu line's,
  * by the content chain. Another language's translation leaves it unchanged.
  */
-function etagVersion(row: DetailPlaceRow, requested: string | null): bigint {
+function etagVersion(row: DetailPlaceRow, requested: Language | null): bigint {
   const served = (
     localizations: readonly {
       lang: string;
@@ -282,13 +288,13 @@ function etagVersion(row: DetailPlaceRow, requested: string | null): bigint {
 export function toPlaceDetail(
   row: DetailPlaceRow,
   location: GeoPoint,
-  requested: string | null,
+  requested: Language | null,
   mediaBase: string,
   isFavorite: boolean,
 ): catalogGrpc.PlaceDetail {
   return {
     id: row.id,
-    kind: placeKindProto.toProto(row.kind as PlaceKind),
+    kind: placeKindProto.toProto(parseEnum(PlaceKind, row.kind)),
     publicCode: row.publicCode,
     categoryCode: row.category.code,
     areaId: row.areaId,
@@ -307,7 +313,7 @@ export function toPlaceDetail(
     menu:
       row.kind === VENUE
         ? {
-            menuCurrency: menuCurrencyProto.toProto(row.menuCurrency as MenuCurrency),
+            menuCurrency: menuCurrencyProto.toProto(parseEnum(MenuCurrency, row.menuCurrency)),
             items: row.menuItems.map((item) => {
               const resolved = resolveContentTier({
                 requested,
@@ -345,7 +351,7 @@ export function toCategory(row: CategoryRow): catalogGrpc.Category {
   return {
     id: row.id,
     code: row.code,
-    appliesTo: categoryAppliesToProto.toProto(row.appliesTo as CategoryAppliesTo),
+    appliesTo: categoryAppliesToProto.toProto(parseEnum(CategoryAppliesTo, row.appliesTo)),
     icon: row.icon,
     sortOrder: row.sortOrder,
   };

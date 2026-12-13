@@ -1,3 +1,4 @@
+export * from './client';
 export * from './email/layout';
 export * from './email/messages';
 export * from './email/render';

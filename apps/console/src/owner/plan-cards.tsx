@@ -1,5 +1,6 @@
 'use client';
 
+import type { BillingInterval } from '@wayfare/contracts';
 import { ApiError, ownerBillingCheckout } from '@wayfare/api-client';
 import { newId } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
@@ -17,7 +18,8 @@ import type { PurchasablePlan } from './queries';
 import { isSubscribed } from './checkout-return';
 import { openPortal } from './stripe';
 
-type Interval = 'MONTH' | 'YEAR';
+/** A price's interval, as the API sends it. */
+type Interval = `${BillingInterval}`;
 type Grants = PurchasablePlan['grants'];
 
 /** One plan's grants in words (Y2): venues, auto-narration, languages, limits, analytics. */

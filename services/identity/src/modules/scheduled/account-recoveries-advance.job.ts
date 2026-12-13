@@ -7,6 +7,7 @@ import {
   AuditActorType,
   AuditResourceType,
   EmailTemplate,
+  MINUTE_MS,
 } from '@wayfare/contracts';
 import { OutboxService, SYSTEM_ORIGIN } from '@wayfare/nest-common';
 import type { ScheduledJob } from '@wayfare/nest-common';
@@ -17,8 +18,6 @@ import { EmailDispatcher } from '../email/email.module';
 import { EmailService } from '../email/email.service';
 import type { PendingEmail } from '../email/email.service';
 import { PrismaService } from '../prisma/prisma.service';
-
-const MINUTE_MS = 60 * 1000;
 
 /** How many cases one run moves; a run repeats until none is left. */
 export const RECOVERY_ADVANCE_BATCH = 100;

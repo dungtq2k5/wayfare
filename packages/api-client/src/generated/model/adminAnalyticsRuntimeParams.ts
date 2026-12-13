@@ -4,11 +4,10 @@
  * Wayfare API
  * OpenAPI spec version: 0.0.0-dev
  */
-import type { AdminAnalyticsRuntimeCurrent } from './adminAnalyticsRuntimeCurrent.js';
 
 export type AdminAnalyticsRuntimeParams = {
 /**
- * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+ * @pattern ^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
  */
 areaId?: string;
 /**
@@ -16,5 +15,5 @@ areaId?: string;
  * @maximum 168
  */
 hours?: number;
-current?: AdminAnalyticsRuntimeCurrent;
+current?: string;
 };

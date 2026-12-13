@@ -2,6 +2,7 @@
   "name": "@wayfare/billing",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "description": "The owner subscription: plans, billing accounts, entitlements and Stripe's webhooks (architecture §2).",
   "main": "dist/src/main.js",
   "scripts": {

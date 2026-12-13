@@ -2,7 +2,7 @@
 // owners put on their plans by synthetic events through billing's own webhook processing.
 import { BILLING_ENTITLEMENTS_CHANGED, BillingEventStatus } from '@wayfare/contracts';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { assertNotProduction, seedDevPlans } from '../../prisma/seed/dev-plans.seed';
+import { seedDevPlans } from '../../prisma/seed/dev-plans.seed';
 import {
   loadPilotPlans,
   seedPilotD4Plans,
@@ -10,6 +10,7 @@ import {
 } from '../../prisma/seed/pilot-d4-plans.seed';
 import { outboxPayloads, testPrisma, truncateAll } from '../setup/database';
 import { billingServices } from '../setup/services';
+import { assertNotProduction } from '@wayfare/nest-common';
 
 const prisma = testPrisma();
 let services: ReturnType<typeof billingServices>;

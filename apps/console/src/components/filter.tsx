@@ -17,7 +17,7 @@ const ALL = '__all__';
  * A list's filter (P1): its name and value ("All" when unset), opening a menu of values. Without
  * `allLabel` it always holds one of them (a route that filters by exactly one).
  */
-export function Filter({
+export function Filter<V extends string>({
   name,
   value,
   allLabel,
@@ -25,10 +25,10 @@ export function Filter({
   onChange,
 }: {
   name: string;
-  value: string | null;
+  value: V | null;
   allLabel?: string;
-  options: readonly { value: string; label: string }[];
-  onChange: (value: string | null) => void;
+  options: readonly { value: V; label: string }[];
+  onChange: (value: NoInfer<V> | null) => void;
 }) {
   return (
     <DropdownMenu>
@@ -41,7 +41,9 @@ export function Filter({
       <DropdownMenuContent>
         <DropdownMenuRadioGroup
           value={value ?? ALL}
-          onValueChange={(next) => onChange(next === ALL ? null : next)}
+          onValueChange={(next) =>
+            onChange(options.find((option) => option.value === next)?.value ?? null)
+          }
         >
           {allLabel === undefined ? null : (
             <DropdownMenuRadioItem value={ALL}>{allLabel}</DropdownMenuRadioItem>

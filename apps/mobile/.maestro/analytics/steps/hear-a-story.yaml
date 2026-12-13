@@ -23,10 +23,18 @@ appId: app.wayfare
 - tapOn: 'Back'
 # The mini player's Close; a tap that lands while it settles is tried again, since a player left
 # open keeps the question away.
+- extendedWaitUntil:
+    visible: 'Close'
+    timeout: 5000
 - retry:
     maxRetries: 2
     commands:
-      - tapOn: 'Close'
+      # A tap that did close the player, read late, leaves no Close to tap again.
+      - runFlow:
+          when:
+            visible: 'Close'
+          commands:
+            - tapOn: 'Close'
       - extendedWaitUntil:
           notVisible: 'Paused.*'
           timeout: 3000

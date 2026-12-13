@@ -65,6 +65,10 @@ export default defineConfig({
       use: {
         browserName: 'chromium',
         connectOptions: { wsEndpoint: BROWSER_WS, exposeNetwork: '<loopback>' },
+        // Grayscale text: LCD (subpixel) anti-aliasing puts colored fringes on glyph edges that
+        // round differently from one host to another, even in the same image, so a baseline drawn
+        // on one machine moved by a few pixels on CI's. Sent to the server with the connection.
+        launchOptions: { args: ['--disable-lcd-text'] },
         reducedMotion: 'reduce',
         timezoneId: 'Asia/Ho_Chi_Minh',
       },

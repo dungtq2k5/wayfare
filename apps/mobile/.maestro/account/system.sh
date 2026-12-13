@@ -11,12 +11,14 @@ set -e
 cd "$(dirname "$0")"
 . ../common/stack-ready.sh
 . ../common/animations.sh
+. ../common/app-links.sh
 
 API=http://localhost:13000/api/v1
 TS=$(date +%s)
-# A and B mask alike ("a***a@example.com"): only the server can tell them apart (frame L6).
-A="anna${TS}a@example.com"
-B="alexa${TS}a@example.com"
+# A and B mask alike ("a***a@example.com"): only the server can tell them apart (frame L6). A hyphen
+# before every number: a Vietnamese keyboard (VNI) reads a vowel then a digit as a tone mark.
+A="anna-${TS}a@example.com"
+B="alexa-${TS}a@example.com"
 C="tourist-${TS}@example.com"
 B2="moved-${TS}@example.com"
 NOBODY="nobody-${TS}@example.com"
@@ -28,7 +30,10 @@ FAV='.*Nguyễn Huệ.*'
 
 FONT=$(adb shell settings get system font_scale)
 LOCATION=$(adb shell settings get secure location_mode)
+# This run turns on Wayfare's link handling for every domain; put back as found.
+app_links_record
 restore() {
+  app_links_restore
   animations_back
   adb reverse tcp:13000 tcp:13000 > /dev/null
   adb shell settings put system font_scale "$FONT"

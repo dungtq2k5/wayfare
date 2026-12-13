@@ -4,13 +4,13 @@ import type { EventPayload } from '@wayfare/contracts';
 import {
   JetStreamConsumer,
   raiseTokenCutoff,
+  REDIS,
   REVOKED_FAMILY_TTL_MS,
   revokedFamilyKey,
   TOKEN_CUTOFF_TTL_MS,
 } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
 import { SERVICE_NAME } from '../outbox/outbox.module';
-import { REDIS } from '../redis/redis.module';
 
 /** TTLs, overridable so an integration test can watch a marker expire. */
 export const REVOCATION_TTLS = Symbol('REVOCATION_TTLS');

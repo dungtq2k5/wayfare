@@ -1,3 +1,4 @@
+import type { PermissionCode } from '@wayfare/contracts';
 import { Logger } from '@nestjs/common';
 import type { Metadata } from '@grpc/grpc-js';
 import { toErrorMessage } from '../errors/poison-message';
@@ -29,7 +30,7 @@ export const warmUpDevice = (): Metadata =>
 
 /** An account (by default one that doesn't exist), with every flag a hot read checks first. */
 export const warmUpAccount = (
-  permissions: readonly string[] = [],
+  permissions: readonly PermissionCode[] = [],
   userId: string = WARM_UP_ID,
 ): Metadata =>
   packCallerContext({

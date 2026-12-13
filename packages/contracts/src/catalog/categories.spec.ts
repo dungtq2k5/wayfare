@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { compareStrings } from '../common/sorting';
 import { SYSTEM_CATEGORIES, systemCategory, TEST_CATEGORY_PREFIX } from './categories';
 import { zCategoryCode } from './schemas';
 import { CATEGORY_ICONS, categoryIconName } from './category-icons';
@@ -31,5 +32,12 @@ describe('categoryIconName', () => {
   it('maps every system category', () => {
     for (const entry of SYSTEM_CATEGORIES)
       expect(Object.hasOwn(CATEGORY_ICONS, entry.code)).toBe(true);
+  });
+
+  it('maps nothing else but OTHER, the icon of every code without its own', () => {
+    const codes = SYSTEM_CATEGORIES.map((entry) => entry.code);
+    expect(Object.keys(CATEGORY_ICONS).sort(compareStrings)).toEqual(
+      [...codes, 'OTHER'].sort(compareStrings),
+    );
   });
 });

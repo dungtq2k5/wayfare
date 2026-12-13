@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SubscriptionStatus, SUBSCRIPTION_STATUSES } from '../billing/enums';
 import { entitlementsReducedData } from '../notifications/data';
-import { PLATFORM_CEILINGS } from './ceilings';
-import type { LimitDimension } from './ceilings';
+import { LIMIT_DIMENSIONS, PLATFORM_CEILINGS } from './ceilings';
 import {
   AnalyticsLevel,
   NarrationLanguageScope,
@@ -64,7 +63,7 @@ describe('grantsFor', () => {
     expect(grantsFor(growth, editedFree, SubscriptionStatus.CANCELED).maxPlaces).toBe(2);
   });
 
-  it.each((Object.keys(PLATFORM_CEILINGS) as LimitDimension[]).map((dimension) => [dimension]))(
+  it.each(LIMIT_DIMENSIONS.map((dimension) => [dimension]))(
     'bounds %s by its ceiling',
     (dimension) => {
       const wide = { ...growth, [dimension]: PLATFORM_CEILINGS[dimension] + 5 };

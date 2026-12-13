@@ -1,5 +1,8 @@
 # Switches online to NAME (CODE its machine translation's prefix), waits for it, then back to
 # English: the language is then on the phone.
+# READY: a lasting sign of the new language, not the 4 s toast a long wait can miss: its Language
+# title or Settings tab, in the app's own words for a launch language (言語|設定), "[ms] …" for a
+# machine-translated one.
 appId: app.wayfare
 ---
 - launchApp:
@@ -12,7 +15,7 @@ appId: app.wayfare
     env:
       NAME: '${NAME}'
 - extendedWaitUntil:
-    visible: '\[${CODE}\] (Language|Settings)'
+    visible: '${READY}'
     timeout: 120000
 - runFlow:
     file: ../../common/language-pick.yaml

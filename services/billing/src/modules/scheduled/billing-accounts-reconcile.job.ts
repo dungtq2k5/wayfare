@@ -5,8 +5,7 @@ import { EntitlementsService } from '../entitlements/entitlements.service';
 import { IdentityServiceGrpcClient } from '../identity/identity-service-grpc.client';
 import { PrismaService } from '../prisma/prisma.service';
 import { WebhookQueue } from '../webhook-queue/webhook-queue.module';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DAY_MS } from '@wayfare/contracts';
 
 /** Owner ids read per page — identity's `PAGE_SIZE_MAX`. */
 const PAGE_LIMIT = 100;

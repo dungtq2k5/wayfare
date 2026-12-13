@@ -3,7 +3,7 @@ import { CloudOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ApiError } from '@wayfare/api-client';
+import { hasErrorCode } from '@wayfare/api-client';
 import { requestEmailChange } from '../../src/account/actions';
 import type { ItsYou } from '../../src/account/actions';
 import { ConfirmWithGoogle } from '../../src/account/google-components';
@@ -46,7 +46,7 @@ export default function ChangeEmailScreen() {
         );
         router.back();
       } catch (caught) {
-        if (caught instanceof ApiError && caught.code === 'CONFIRMATION_EXPIRED') {
+        if (hasErrorCode(caught, 'CONFIRMATION_EXPIRED')) {
           setConfirmed(null);
           setConfirmFailed(true);
           return;

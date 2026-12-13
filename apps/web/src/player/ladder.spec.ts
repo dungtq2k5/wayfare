@@ -1,4 +1,4 @@
-import { ON_DEMAND_RETRY_AFTER_MS } from '@wayfare/contracts';
+import { AudioTier, ON_DEMAND_RETRY_AFTER_MS, OnDemandStatus } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import { resolveSource } from './ladder';
 import type { LadderDeps, OnDemandAnswer, StoredAudio } from './ladder';
@@ -15,7 +15,10 @@ function deps(overrides: Partial<LadderDeps> & { answers?: (StoredAudio | null)[
     isCached: () => Promise.resolve(false),
     onDemand: () => {
       calls.onDemand++;
-      return Promise.resolve({ status: 'PENDING', retryAfterMs: 1000 } as OnDemandAnswer);
+      return Promise.resolve({
+        status: OnDemandStatus.PENDING,
+        retryAfterMs: 1000,
+      } as OnDemandAnswer);
     },
     status: () => {
       calls.status++;
@@ -37,13 +40,21 @@ function deps(overrides: Partial<LadderDeps> & { answers?: (StoredAudio | null)[
 describe('the audio ladder (K6)', () => {
   it('plays the stored file at once', async () => {
     const { value, calls } = deps();
-    expect(await resolveSource(stored, value)).toEqual({ kind: 'file', audio: stored, tier: 'T1' });
+    expect(await resolveSource(stored, value)).toEqual({
+      kind: 'file',
+      audio: stored,
+      tier: AudioTier.T1,
+    });
     expect(calls.onDemand).toBe(0);
   });
 
   it('makes it now, and plays it when it is ready within 5 s', async () => {
     const { value, calls } = deps({ answers: [null, null, stored] });
-    expect(await resolveSource(null, value)).toEqual({ kind: 'file', audio: stored, tier: 'T1_5' });
+    expect(await resolveSource(null, value)).toEqual({
+      kind: 'file',
+      audio: stored,
+      tier: AudioTier.T1_5,
+    });
     expect(calls).toEqual({ onDemand: 1, status: 3, preparing: 1 });
   });
 
@@ -57,19 +68,27 @@ describe('the audio ladder (K6)', () => {
     // The server's pace, not the fake's: at 5 s the ladder would ask once, at the wait's end.
     const { value, calls } = deps({
       onDemand: () =>
-        Promise.resolve({ status: 'PENDING', retryAfterMs: ON_DEMAND_RETRY_AFTER_MS }),
+        Promise.resolve({ status: OnDemandStatus.PENDING, retryAfterMs: ON_DEMAND_RETRY_AFTER_MS }),
       answers: [stored],
     });
-    expect(await resolveSource(null, value)).toEqual({ kind: 'file', audio: stored, tier: 'T1_5' });
+    expect(await resolveSource(null, value)).toEqual({
+      kind: 'file',
+      audio: stored,
+      tier: AudioTier.T1_5,
+    });
     expect(calls.status).toBe(1);
     expect(value.now()).toBe(1_000);
   });
 
   it('takes a ready answer straight away', async () => {
     const { value } = deps({
-      onDemand: () => Promise.resolve({ status: 'READY', audio: stored }),
+      onDemand: () => Promise.resolve({ status: OnDemandStatus.READY, audio: stored }),
     });
-    expect(await resolveSource(null, value)).toEqual({ kind: 'file', audio: stored, tier: 'T1_5' });
+    expect(await resolveSource(null, value)).toEqual({
+      kind: 'file',
+      audio: stored,
+      tier: AudioTier.T1_5,
+    });
   });
 
   it("falls to the browser's voice offline when the file isn't kept, and says it can't otherwise", async () => {
@@ -80,14 +99,16 @@ describe('the audio ladder (K6)', () => {
     expect(await resolveSource(stored, kept.value)).toEqual({
       kind: 'file',
       audio: stored,
-      tier: 'T1',
+      tier: AudioTier.T1,
     });
     const mute = deps({ isOffline: () => true, hasVoice: () => false });
     expect(await resolveSource(stored, mute.value)).toEqual({ kind: 'unavailable' });
   });
 
   it('gives a language narration cannot serve to the browser, and a gone Place to nobody', async () => {
-    const unavailable = deps({ onDemand: () => Promise.resolve({ status: 'UNAVAILABLE' }) });
+    const unavailable = deps({
+      onDemand: () => Promise.resolve({ status: OnDemandStatus.UNAVAILABLE }),
+    });
     expect(await resolveSource(null, unavailable.value)).toEqual({ kind: 'voice', offline: false });
     const gone = deps({
       onDemand: () => Promise.reject(Object.assign(new Error('x'), { status: 404 })),
@@ -101,7 +122,7 @@ describe('the audio ladder (K6)', () => {
       stale: () => stale,
       onDemand: () => {
         stale = true;
-        return Promise.resolve({ status: 'READY', audio: stored });
+        return Promise.resolve({ status: OnDemandStatus.READY, audio: stored });
       },
     });
     expect(await resolveSource(null, value)).toEqual({ kind: 'discarded' });

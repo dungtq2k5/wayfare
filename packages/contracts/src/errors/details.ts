@@ -4,8 +4,8 @@ import { SUBMISSION_EDITABLE_FIELDS } from '../catalog/submission-fields';
 import { zUuidV7 } from '../common/ids';
 import { LegalDocument } from '../identity/enums';
 import { zMoney } from '../money/money';
-
-const zInstant = z.iso.datetime({ offset: true });
+import { zInstant } from '../common/time';
+import { zGeoPoint } from '../catalog/schemas';
 
 /** One failed field: where, and which rule (api-endpoints-plan §0.4). Never the rejected value. */
 export const zValidationIssue = z.object({ path: z.string(), code: z.string() }).strict();
@@ -30,9 +30,7 @@ export const resourceNotFoundDetails = z
 export const placeUnavailableDetails = z
   .object({
     areaCode: z.string().min(1),
-    near: z
-      .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
-      .strict(),
+    near: zGeoPoint,
   })
   .strict();
 
@@ -116,6 +114,9 @@ export const areaExcludesPlacesDetails = z
 
 /** `AREA_HAS_LIVE_PLACES`: how many `PROCESSING` or `ACTIVE` Places the area still holds. */
 export const areaHasLivePlacesDetails = z.object({ count: z.number().int().min(1) }).strict();
+
+/** `PLAN_HAS_SUBSCRIBERS`: how many billing accounts are on the plan, deactivated owners' too. */
+export const planHasSubscribersDetails = z.object({ count: z.number().int().min(1) }).strict();
 
 /** `MAP_PACK_HASH_MISMATCH`, `MAP_PACK_OBJECT_MISSING`: the object at fault. */
 export const mapPackObjectDetails = z.object({ path: z.string().min(1) }).strict();

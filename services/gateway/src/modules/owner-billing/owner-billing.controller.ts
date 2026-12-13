@@ -73,6 +73,7 @@ export class OwnerBillingController {
   checkout(
     @Ctx() context: AccountContext,
     @Body() body: CheckoutSessionDto,
+    // A literal, not IDEMPOTENCY_HEADER: the Swagger plugin reads the header's name from it.
     @Headers('idempotency-key') idempotencyKey: string,
   ): Promise<{ url: string }> {
     return this.billing.checkout(context, body, idempotencyKey);

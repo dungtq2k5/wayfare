@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { BILLING_EVENT_RETENTION_DAYS } from '@wayfare/contracts';
+import { BILLING_EVENT_RETENTION_DAYS, DAY_MS, daysBefore } from '@wayfare/contracts';
 import type { ScheduledJob } from '@wayfare/nest-common';
 import { PrismaService } from '../prisma/prisma.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Rows one statement deletes; a run repeats until none is left. */
 export const BILLING_EVENTS_PRUNE_BATCH = 1_000;
@@ -17,7 +15,7 @@ export class BillingEventsPruneJob implements ScheduledJob {
   constructor(private readonly prisma: PrismaService) {}
 
   async run(now: Date = new Date()): Promise<{ deleted: number }> {
-    const cutoff = new Date(now.getTime() - BILLING_EVENT_RETENTION_DAYS * DAY_MS);
+    const cutoff = daysBefore(now, BILLING_EVENT_RETENTION_DAYS);
     let deleted = 0;
     for (;;) {
       const batch = await this.prisma.$executeRaw`

@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { MAX_OBJECT_PATH_LENGTH } from '../limits/objects';
 import { zUuidV7 } from '../common/ids';
 import { zServedLanguage } from '../common/languages';
 import { zSha256Hex } from '../events/event-definition';
 import { MapPackStatus } from './enums';
 import { zDatasetVersion, zPlaceSummary } from './sync';
+import { zInstant } from '../common/time';
 
 /** The most a map pack may weigh, the archive and its assets together (architecture §6). */
 export const MAX_MAP_PACK_BYTES = 60_000_000;
@@ -35,7 +37,7 @@ export const mapPackBuildId = (pmtilesSha256: string) => pmtilesSha256.slice(0, 
 const zObjectPath = z
   .string()
   .min(1)
-  .max(512)
+  .max(MAX_OBJECT_PATH_LENGTH)
   .regex(/^[A-Za-z0-9._\-/ @]+$/)
   .refine((path) => path.split('/').every((part) => part !== '' && part !== '.' && part !== '..'), {
     message: 'Expected a relative path',
@@ -88,9 +90,9 @@ export const zMapPack = z
     minZoom: z.number().int(),
     maxZoom: z.number().int(),
     buildTool: z.string(),
-    publishedAt: z.iso.datetime({ offset: true }).nullable(),
-    retiredAt: z.iso.datetime({ offset: true }).nullable(),
-    createdAt: z.iso.datetime({ offset: true }),
+    publishedAt: zInstant.nullable(),
+    retiredAt: zInstant.nullable(),
+    createdAt: zInstant,
     createdById: zUuidV7,
     /** Who registered it; `name` is `null` unless the caller may see names (api §0's rule). */
     createdBy: z.object({ id: zUuidV7, name: z.string().nullable() }).strict(),
@@ -177,7 +179,7 @@ export type OfflineManifestDiff = z.output<typeof zOfflineManifestDiff>;
 export const zFavorite = z
   .object({
     placeId: zUuidV7,
-    savedAt: z.iso.datetime({ offset: true }),
+    savedAt: zInstant,
     place: zPlaceSummary.omit({ distanceM: true, walkingEtaMinutes: true, sponsored: true }),
   })
   .strict();

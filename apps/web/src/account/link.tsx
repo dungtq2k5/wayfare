@@ -5,32 +5,20 @@ import { Button } from '@wayfare/ui/button';
 import { CircleCheck, Link2Off, UserRoundX } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { clearPageCookie, readPageCookie } from '@wayfare/ui/cookies';
+import { useLinkFragment } from '@wayfare/ui/link-fragment';
 import { useWeb } from '../i18n/provider';
 import { ACCOUNT_HINT_COOKIE } from '../session/account-hint';
 
 /**
- * Reads `#token=` once, then strips the fragment from the address bar, so the token is neither
- * bookmarked nor shown (K8). `undefined` until read; `null` when the link carries none.
+ * The link's `#token=`, read once and stripped from the address bar (K8). `undefined` until read;
+ * `null` when the link carries none.
  */
 export function useLinkToken(): string | null | undefined {
-  const [token, setToken] = useState<string | null | undefined>(undefined);
-  const read = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
-    if (read.current === undefined) {
-      read.current = new URLSearchParams(window.location.hash.slice(1)).get('token');
-      if (window.location.hash !== '')
-        window.history.replaceState(
-          null,
-          '',
-          `${window.location.pathname}${window.location.search}`,
-        );
-    }
-    setToken(read.current);
-  }, []);
-  return token;
+  const fragment = useLinkFragment();
+  return fragment === null ? undefined : fragment.token;
 }
 
 /** Who this browser is signed in as, when a link answered for another account; `null` if no one. */

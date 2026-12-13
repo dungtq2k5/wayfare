@@ -1,14 +1,8 @@
 import { servedLanguage } from '@wayfare/contracts';
-import type { OfflineAsset, PlaceSyncRecord, ProtoEnumBridge } from '@wayfare/contracts';
+import type { OfflineAsset, PlaceSyncRecord } from '@wayfare/contracts';
 import { contentTierProto, placeKindProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
-
-/** A proto enum value catalog itself wrote; an unknown one is a bug here. */
-function known<D extends string>(bridge: ProtoEnumBridge<D, number>, value: number): D {
-  const member = bridge.fromProto(value);
-  if (member === null) throw new Error(`unknown enum value ${value}`);
-  return member;
-}
+import { responseProtoEnum } from '@wayfare/nest-common';
 
 /**
  * A snapshot line: the record `/sync/places` serves, in its REST shape — the device reads the
@@ -20,7 +14,7 @@ export function toPlaceSyncRecord(record: catalogGrpc.PlaceSyncRecord): PlaceSyn
   const photo = record.cardPhoto;
   return {
     id: record.id,
-    kind: known(placeKindProto, record.kind),
+    kind: responseProtoEnum(placeKindProto, record.kind, 'catalog', 'kind'),
     publicCode: record.publicCode,
     categoryCode: record.categoryCode,
     areaId: record.areaId,
@@ -33,7 +27,12 @@ export function toPlaceSyncRecord(record: catalogGrpc.PlaceSyncRecord): PlaceSyn
       lang: servedLanguage(localization.lang, `place ${record.id}`),
       name: localization.name,
       description: localization.description,
-      contentTier: known(contentTierProto, localization.contentTier),
+      contentTier: responseProtoEnum(
+        contentTierProto,
+        localization.contentTier,
+        'catalog',
+        'contentTier',
+      ),
       stale: localization.stale,
       audio:
         audio === undefined || audio === null

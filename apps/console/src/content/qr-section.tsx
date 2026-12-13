@@ -4,20 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@wayfare/ui/button';
 import { toast } from '@wayfare/ui/toaster';
 import { Copy, Download, Printer } from 'lucide-react';
-import { API_BASE_URL } from '../env';
 import { useConsole } from '../i18n/provider';
 import { Section } from './place-sections';
+import { stickerSvg } from './qr';
+import type { Sticker } from './qr';
 import { printedCode } from './words';
-
-/** The sticker's SVG, as the API prints it; the route answers an image, not JSON. */
-async function stickerSvg(path: string): Promise<string> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    credentials: 'include',
-    headers: { 'x-wayfare-client': 'console' },
-  });
-  if (!response.ok) throw new Error(`QR ${response.status}`);
-  return response.text();
-}
 
 /**
  * The QR sticker (L9): round 28's sticker, its code printed 4 + 4 under it; *Download SVG*
@@ -27,7 +18,7 @@ export function QrSection({
   placeId,
   name,
   code,
-  src = `/admin/places/${placeId}/qr`,
+  sticker = 'place',
   title,
   body,
   link,
@@ -36,7 +27,7 @@ export function QrSection({
   name: string;
   code: string;
   /** The sticker's route: the admin's, or the owner's own (round 36), or a tour's (round 39). */
-  src?: string;
+  sticker?: Sticker;
   title?: string;
   body?: string;
   /** A tour's shareable link (TA6), shown with *Copy link*. */
@@ -44,8 +35,8 @@ export function QrSection({
 }) {
   const { t } = useConsole();
   const svg = useQuery({
-    queryKey: ['qr', src],
-    queryFn: () => stickerSvg(src),
+    queryKey: ['qr', sticker, placeId],
+    queryFn: () => stickerSvg(sticker, placeId),
     staleTime: Infinity,
   });
   const printed = printedCode(code);

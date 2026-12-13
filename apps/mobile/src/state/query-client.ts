@@ -1,4 +1,4 @@
-import { ApiError } from '@wayfare/api-client';
+import { ApiError, getFavoritesListQueryKey } from '@wayfare/api-client';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { routeApiError } from './api-errors';
 import { useAppStore } from './app-store';
@@ -18,4 +18,4 @@ export const queryClient = new QueryClient({
 
 /** Favourites follow the bearer: every list refetches when it changes (a sign-in, a sign-out). */
 export const refreshFavourites = (): Promise<void> =>
-  queryClient.invalidateQueries({ queryKey: ['/api/v1/me/favorites'], refetchType: 'all' });
+  queryClient.invalidateQueries({ queryKey: getFavoritesListQueryKey(), refetchType: 'all' });

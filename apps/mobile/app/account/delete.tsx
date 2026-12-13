@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SemanticColor } from '@wayfare/design-tokens/tokens';
-import { ApiError } from '@wayfare/api-client';
+import { hasErrorCode } from '@wayfare/api-client';
 import { deleteAccount } from '../../src/account/actions';
 import type { ItsYou } from '../../src/account/actions';
 import { ConfirmWithGoogle } from '../../src/account/google-components';
@@ -75,7 +75,7 @@ export default function DeleteAccountScreen() {
         showToast(t('account.deleted'));
         router.dismissTo('/settings');
       } catch (caught) {
-        if (caught instanceof ApiError && caught.code === 'CONFIRMATION_EXPIRED') {
+        if (hasErrorCode(caught, 'CONFIRMATION_EXPIRED')) {
           setConfirmed(null);
           setConfirmFailed(true);
           return;

@@ -1,8 +1,11 @@
 import {
   RUNTIME_HOURS_MAX,
+  TOP_METRICS,
   withRangeChecks,
   zAnalyticsRangeFields,
+  zBooleanParam,
   zHourBand,
+  zUuidV7,
 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -20,7 +23,7 @@ export const adminTopPlacesQuerySchema = withRangeChecks(
   z
     .object({
       ...zAnalyticsRangeFields,
-      metric: z.enum(['completed', 'started', 'listenMs']).default('completed'),
+      metric: z.enum(TOP_METRICS).default('completed'),
       limit: z.coerce.number().int().min(1).max(50).default(10),
     })
     .strict(),
@@ -34,7 +37,7 @@ export const adminHeatmapQuerySchema = withRangeChecks(
   z
     .object({
       ...zAnalyticsRangeFields,
-      areaId: z.uuid(),
+      areaId: zUuidV7,
       hours: z.string().default('0-24').pipe(zHourBand),
     })
     .strict(),
@@ -46,12 +49,12 @@ export class AdminHeatmapQueryDto extends createZodDto(adminHeatmapQuerySchema) 
 /** The runtime lane's query: one Area's last hours (≤ 168, a week), or `current=true` for every Area now. */
 export const adminRuntimeQuerySchema = z
   .object({
-    areaId: z.uuid().optional(),
+    areaId: zUuidV7.optional(),
     hours: z.coerce.number().int().min(1).max(RUNTIME_HOURS_MAX).default(24),
-    current: z.enum(['true', 'false']).default('false'),
+    current: zBooleanParam.default(false),
   })
   .strict()
-  .refine((query) => query.current === 'true' || query.areaId !== undefined, {
+  .refine((query) => query.current || query.areaId !== undefined, {
     path: ['areaId'],
     message: 'An Area, unless current=true',
   });

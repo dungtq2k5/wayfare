@@ -3,13 +3,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { InfiniteData } from '@tanstack/react-query';
 import { useState } from 'react';
+import type { NotificationsList200 } from '@wayfare/api-client';
 import type { FeedNotification } from '../notifications/text';
 import { useSocketEvent } from './socket';
 
 export const UNREAD_KEY = ['notifications', 'unread'] as const;
 export const FEED_KEY = ['notifications', 'feed'] as const;
 
-export type FeedPage = { data: FeedNotification[]; meta: { nextCursor: string | null } };
+export type FeedPage = NotificationsList200;
 
 /**
  * The notifications on the shell's socket (K10): the unread count is the server's, never a local

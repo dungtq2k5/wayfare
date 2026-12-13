@@ -1,0 +1,10 @@
+# The analytics question (round 40), answered "No thanks" when it shows: a fresh install asks it
+# on the Map after the first story heard, which flows written before it don't expect. Nothing to
+# do when it does not show.
+appId: app.wayfare
+---
+- runFlow:
+    when:
+      visible: "Help Wayfare learn what's heard?"
+    commands:
+      - tapOn: 'No thanks'

@@ -47,6 +47,14 @@ describe('caller context over gRPC metadata', () => {
     expect(unpackCallerContext(packCallerContext(context))).toEqual(context);
   });
 
+  it('keeps only the permission codes this build knows', () => {
+    const metadata = packCallerContext(cases[2]!);
+    metadata.set('wf-caller-permissions', 'place.read,future.thing,user.read');
+    expect(unpackCallerContext(metadata)).toMatchObject({
+      permissions: ['place.read', 'user.read'],
+    });
+  });
+
   it('refuses missing metadata rather than assuming anonymous', () => {
     expect(() => unpackCallerContext(undefined)).toThrow(InvalidCallerContextError);
   });

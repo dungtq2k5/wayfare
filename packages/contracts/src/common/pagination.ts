@@ -23,6 +23,9 @@ export const zPageMeta = z
   })
   .strict();
 
+/** A page list's `meta`, as a type. */
+export type PageMeta = z.output<typeof zPageMeta>;
+
 /** Upper bound of a page list's free-text search. */
 export const MAX_SEARCH_LENGTH = 100;
 

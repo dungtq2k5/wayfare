@@ -10,6 +10,7 @@ import type { identityGrpc } from '@wayfare/contracts/grpc';
 import {
   fromOptionalProtoTimestamp,
   fromProtoTimestamp,
+  responseProtoEnum,
   toProtoTimestamp,
 } from '@wayfare/nest-common';
 import type {
@@ -19,8 +20,7 @@ import type {
   EmailDeliveryResponseDto,
 } from './dto/admin-user-response.dto';
 import type { DeactivateUserDto, ListUsersQueryDto, LockUserDto } from './dto/admin-user.dto';
-
-const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
+import { instantOrNull } from '@wayfare/contracts';
 
 /** An account, field by field; an absent optional becomes `null` (conventions §6.3). */
 export function toAdminUserResponseDto(
@@ -34,33 +34,23 @@ export function toAdminUserResponseDto(
     fullName: user.fullName ?? null,
     roles: user.roles.map((role) => ({ id: role.id, code: role.code, name: role.name })),
     isLocked: user.isLocked,
-    lockedUntil: iso(fromOptionalProtoTimestamp(user.lockedUntil, 'lockedUntil')),
+    lockedUntil: instantOrNull(fromOptionalProtoTimestamp(user.lockedUntil, 'lockedUntil')),
     ownerVerified: user.ownerVerified,
     isEmailVerified: user.isEmailVerified,
-    lastLoginAt: iso(fromOptionalProtoTimestamp(user.lastLoginAt, 'lastLoginAt')),
-    deletedAt: iso(fromOptionalProtoTimestamp(user.deletedAt, 'deletedAt')),
+    lastLoginAt: instantOrNull(fromOptionalProtoTimestamp(user.lastLoginAt, 'lastLoginAt')),
+    deletedAt: instantOrNull(fromOptionalProtoTimestamp(user.deletedAt, 'deletedAt')),
     createdAt: fromProtoTimestamp(user.createdAt, 'createdAt').toISOString(),
-    kind: known(accountKindProto, user.kind, 'kind'),
+    kind: responseProtoEnum(accountKindProto, user.kind, 'identity', 'kind'),
     ownerRegistrationStatus:
       user.ownerRegistrationStatus === undefined
         ? null
-        : known(
+        : responseProtoEnum(
             ownerRegistrationStatusProto,
             user.ownerRegistrationStatus,
+            'identity',
             'ownerRegistrationStatus',
           ),
   };
-}
-
-/** A proto enum value the gateway knows; an unknown one is an identity newer than this gateway. */
-function known<D extends string>(
-  bridge: { fromProto(value: number): D | null },
-  value: number,
-  field: string,
-): D {
-  const member = bridge.fromProto(value);
-  if (member === null) throw new Error(`identity sent an unknown ${field}: ${String(value)}`);
-  return member;
 }
 
 /** One list row: the placeholder for an erased account, the account otherwise. */
@@ -109,23 +99,24 @@ export function toAdminUserViewResponse(
     passwordSet: detail.passwordSet,
     googleEmail: detail.googleEmail ?? null,
     preferredLocale: detail.preferredLocale,
-    devicesLastSeenAt: iso(
+    devicesLastSeenAt: instantOrNull(
       fromOptionalProtoTimestamp(detail.devicesLastSeenAt, 'devicesLastSeenAt'),
     ),
     ownerRegistration:
       detail.ownerRegistration === undefined || detail.ownerRegistration === null
         ? null
         : {
-            status: known(
+            status: responseProtoEnum(
               ownerRegistrationStatusProto,
               detail.ownerRegistration.status,
+              'identity',
               'ownerRegistration.status',
             ),
             submittedAt: fromProtoTimestamp(
               detail.ownerRegistration.submittedAt,
               'ownerRegistration.submittedAt',
             ).toISOString(),
-            reviewedAt: iso(
+            reviewedAt: instantOrNull(
               fromOptionalProtoTimestamp(
                 detail.ownerRegistration.reviewedAt,
                 'ownerRegistration.reviewedAt',

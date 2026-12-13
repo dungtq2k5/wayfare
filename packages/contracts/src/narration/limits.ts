@@ -4,6 +4,9 @@ export const SYNTHESIS_TASK_ATTEMPTS = 3;
 /** The delay before each retry of a failed task, by attempt; the last entry repeats. */
 export const SYNTHESIS_RETRY_BACKOFF_MS = [5_000, 30_000] as const;
 
+/** The waits before a bundle translation or a dictionary fan-out runs again. */
+export const JOB_RETRY_BACKOFF_MS = [5_000, 30_000, 120_000] as const;
+
 /**
  * How long a task keeps retrying while no speech provider can be reached (rdm-spec N-2): such an
  * attempt spends none of `SYNTHESIS_TASK_ATTEMPTS`, so an outage that heals within the window

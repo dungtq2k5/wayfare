@@ -1,4 +1,4 @@
-import { MapPackStatus, parseEnum } from '@wayfare/contracts';
+import { dayOf, MapPackStatus, parseEnum } from '@wayfare/contracts';
 import type { MapPackObject } from '@wayfare/contracts';
 import { mapPackStatusProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
@@ -29,7 +29,7 @@ export function toMapPack(row: MapPackRow): catalogGrpc.MapPack {
     assets: files.map(toMapPackObject),
     totalBytes: String(packBytes(objects)),
     source: row.source,
-    sourceDate: row.sourceDate.toISOString().slice(0, 10),
+    sourceDate: dayOf(row.sourceDate),
     minZoom: row.minZoom,
     maxZoom: row.maxZoom,
     buildTool: row.buildTool,

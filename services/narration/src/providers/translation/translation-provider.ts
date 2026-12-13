@@ -1,5 +1,6 @@
 import type { Language } from '@wayfare/contracts';
 import type { TranslationProviderName } from '../../config/env.schema';
+import type { SOURCE_LANGUAGE } from '@wayfare/contracts';
 
 /** Injection token for the configured translation providers, in order. */
 export const TRANSLATION_PROVIDERS = Symbol('TRANSLATION_PROVIDERS');
@@ -13,5 +14,9 @@ export abstract class TranslationProvider {
   abstract readonly name: TranslationProviderName;
   /** Whether its language-code map has an entry: an unmapped language is never guessed. */
   abstract supports(lang: Language): boolean;
-  abstract translate(input: { text: string; from: 'vi'; to: Language }): Promise<string>;
+  abstract translate(input: {
+    text: string;
+    from: typeof SOURCE_LANGUAGE;
+    to: Language;
+  }): Promise<string>;
 }

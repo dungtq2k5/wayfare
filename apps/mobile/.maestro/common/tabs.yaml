@@ -1,8 +1,10 @@
 # Back to the tabs from a screen above them (a pack, Offline downloads), however deep.
+# Words in English, machine-translated ("[xx] …"), or in a launch language the app carries (vi,
+# zh-Hans, ja, ko), so the helper works from any language the app may be in.
 appId: app.wayfare
 ---
 - repeat:
     while:
-      visible: '(\[.*\] )?Back'
+      visible: '(\[.*\] )?Back|Quay lại|返回|戻る|뒤로'
     commands:
-      - tapOn: '(\[.*\] )?Back'
+      - tapOn: '(\[.*\] )?Back|Quay lại|返回|戻る|뒤로'

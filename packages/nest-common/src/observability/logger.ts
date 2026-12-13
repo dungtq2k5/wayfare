@@ -8,6 +8,7 @@ import type { Params } from 'nestjs-pino';
 export { Logger as PinoLogger } from 'nestjs-pino';
 import type { Request } from 'express';
 import type { LogLevel } from '../config/env-fields';
+import { POSITION_PARAMS, stripPosition } from './position';
 import { requestIdOfActiveTrace } from './trace';
 
 /**
@@ -64,6 +65,19 @@ export function createLoggerModuleAsync(): DynamicModule {
   });
 }
 
+/** A serialized request without its position: `lat` and `lng` dropped from the URL and the query. */
+export function withoutPosition<T extends { url?: string; query?: Record<string, unknown> }>(
+  req: T,
+): T {
+  if (req.url !== undefined) req.url = stripPosition(req.url);
+  if (req.query !== undefined) {
+    req.query = Object.fromEntries(
+      Object.entries(req.query).filter(([name]) => !POSITION_PARAMS.includes(name)),
+    );
+  }
+  return req;
+}
+
 /** The HTTP logger's options: what a request line holds — never its body (conventions §9.4). */
 export function loggerParams(level: LogLevel): Params {
   return {
@@ -72,6 +86,7 @@ export function loggerParams(level: LogLevel): Params {
     pinoHttp: {
       level,
       redact: { paths: LOG_REDACT_PATHS, censor: '[redacted]' },
+      serializers: { req: withoutPosition },
       genReqId: () => requestIdOfActiveTrace(),
       autoLogging: { ignore: (req) => /^\/(health|metrics)/.test((req as Request).url ?? '') },
     },

@@ -1,7 +1,6 @@
 import { Global, Module } from '@nestjs/common';
-import { SocketEmitter } from '@wayfare/nest-common';
+import { REDIS, SocketEmitter } from '@wayfare/nest-common';
 import type { Redis } from 'ioredis';
-import { REDIS } from '../redis/redis.module';
 import { ProgressService, SOCKET_EMITTER } from './progress.service';
 
 /**

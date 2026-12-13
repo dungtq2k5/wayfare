@@ -2,6 +2,7 @@ import {
   AnalyticsEventType,
   AnalyticsTrigger,
   AudioTier,
+  CodeTargetType,
   hasCoordinateField,
 } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
@@ -313,7 +314,7 @@ describe('recording', () => {
     const env = install();
     const client = await allowed(env);
     const tour = '01a0b373-d3eb-73c0-bd64-001fdcfca699';
-    await client.record({ type: AnalyticsEventType.QR_SCANNED, target: 'TOUR' });
+    await client.record({ type: AnalyticsEventType.QR_SCANNED, target: CodeTargetType.TOUR });
     await client.record({ type: AnalyticsEventType.LANGUAGE_SELECTED, lang: 'ja' });
     await client.record({ type: AnalyticsEventType.PACK_INSTALLED, props: { areaId: tour } });
     await client.record({ type: AnalyticsEventType.SEARCH_PERFORMED, resultCount: 4 });

@@ -4,8 +4,6 @@ import * as SystemUI from 'expo-system-ui';
 import { useAppStore } from '../state/app-store';
 import type { Appearance } from '../state/app-store';
 
-export const APPEARANCES: readonly Appearance[] = ['system', 'light', 'dark'];
-
 /**
  * Makes `appearance` the app's: NativeWind swaps the colour variables, and the window behind the
  * first frame takes the background token, so a dark phone never flashes white.

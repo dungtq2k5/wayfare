@@ -3,3 +3,9 @@ export const APP_VERSION_HEADER = 'x-wayfare-app-version';
 
 /** The `MIN_SUPPORTED_APP_VERSION` value that switches the version check off. */
 export const NO_APP_VERSION_FLOOR = '0.0.0';
+
+/** A version a client sends: `MAJOR.MINOR.PATCH`, with any pre-release or build suffix (`1.4.0-beta.1+7`). */
+export const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:[-+][0-9A-Za-z.+-]*)?$/;
+
+/** A release version, as an operator sets a floor: `MAJOR.MINOR.PATCH` and nothing after. */
+export const SEMVER_RELEASE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;

@@ -1,6 +1,7 @@
-import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  clampText,
+  IMMUTABLE_CACHE_CONTROL,
   MAX_LOCALIZED_TEXT_LENGTH,
   MAX_MENU_ITEM_DESCRIPTION_LENGTH,
   MAX_MENU_ITEM_NAME_LENGTH,
@@ -22,6 +23,7 @@ import { audioCacheKey, translationCacheKey } from '../tasks/domain/cache-keys';
 import { joinMp3 } from '../tasks/domain/mp3';
 import { splitSsml, wholeSsml } from '../tasks/domain/ssml';
 import type { PronunciationRule } from '../tasks/domain/ssml';
+import { sha256Hex } from '@wayfare/nest-common';
 
 /** Cached audio rows whose object was gone, so the caller synthesized again (rdm-spec N-3). */
 const audioCacheMissingTotal = new Counter({
@@ -30,7 +32,7 @@ const audioCacheMissingTotal = new Counter({
 });
 
 /** The cache policy of a stored audio file: content-addressed, so immutable (architecture §3.6). */
-const AUDIO_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+const AUDIO_CACHE_CONTROL = IMMUTABLE_CACHE_CONTROL;
 
 /** What is being localized: one target in one language, at one version of its source. */
 export interface LocalizationKey {
@@ -75,12 +77,6 @@ export interface FoundAudio extends Audio {
 export type Speaker = { readonly provider: SpeechProvider; readonly voice: VoiceSpec };
 
 /** Cuts text to `max` without splitting a surrogate pair. */
-function clamp(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
-}
-
 /**
  * The steps that turn a target's source text into audio: the translation and its corrections, the
  * dictionary, the audio cache and the store (rdm-spec N-3, N-4, N-5, N-7). The pipeline runs them
@@ -115,9 +111,9 @@ export class SynthesisService {
       origin: TranslationSource,
       provider: string | null,
     ): LocalizedText => ({
-      name: clamp(name, nameMax),
+      name: clampText(name, nameMax),
       description:
-        description === null || description === '' ? null : clamp(description, descriptionMax),
+        description === null || description === '' ? null : clampText(description, descriptionMax),
       source: origin,
       provider,
     });
@@ -333,7 +329,7 @@ export class SynthesisService {
           provider: provider.name,
           format: provider.format,
           objectPath,
-          sha256: createHash('sha256').update(joined.data).digest('hex'),
+          sha256: sha256Hex(joined.data),
           bytes: joined.data.length,
           durationMs: joined.durationMs,
           ssmlChars: ssml.length,

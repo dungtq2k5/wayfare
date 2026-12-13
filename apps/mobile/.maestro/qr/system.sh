@@ -11,7 +11,8 @@ cd "$(dirname "$0")"
 API=http://localhost:13000/api/v1
 JAR=$(mktemp)
 FONT=$(adb shell settings get system font_scale)
-CODE=SCT7J6K3
+# A Place in no tour: one in a listed tour can't be removed (409).
+CODE=3FTAX9DY
 PLACE=$(docker exec wayfare-catalog-db psql -U wayfare -d wayfare_catalog -Atc \
   "SELECT id FROM places WHERE public_code = '$CODE'")
 console() { curl -sS -b "$JAR" -c "$JAR" -H 'x-wayfare-client: console' -H 'content-type: application/json' "$@"; }

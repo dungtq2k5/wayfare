@@ -13,6 +13,12 @@ import type { ObjectMode } from './schemas';
  */
 export const zDatasetVersion = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
+/** A dataset version a client sends back, as the wire carries it: a non-negative safe integer, as a string. */
+export const zDatasetVersionParam = z
+  .string()
+  .regex(/^\d{1,16}$/)
+  .refine((value) => Number.isSafeInteger(Number(value)), { message: 'Too large' });
+
 /** An `int64` sync position from the wire, as a number; throws past the safe range. */
 export function datasetVersionFromWire(value: string): number {
   const parsed = Number(value);

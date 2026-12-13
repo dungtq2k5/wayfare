@@ -3,10 +3,9 @@ import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import { status } from '@grpc/grpc-js';
 import { WebSocketGateway, WsException } from '@nestjs/websockets';
 import type { GatewayMetadata } from '@nestjs/websockets';
-import { isErrorCode, SOCKET_EVENTS } from '@wayfare/contracts';
+import { isErrorCode, SOCKET_EVENTS, SOCKET_NAMESPACE } from '@wayfare/contracts';
 import type { ErrorCode } from '@wayfare/contracts';
 import { isGrpcServiceError, readGrpcErrorInfo } from '../errors/grpc-service-error';
-import { SOCKET_NAMESPACE } from './socket-emitter';
 
 /** A refusal a socket handler raises: answered as `error { code }`, the socket kept. */
 export class WsError extends WsException {

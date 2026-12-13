@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { zUuidV7 } from '../common/ids';
 import { JETSTREAM_STREAMS, streamsForSubject } from './streams';
 import type { StreamName } from './streams';
+import { zInstant } from '../common/time';
 
 /** The services that publish events; `any` is the two subjects every service publishes. */
 export type EventPublisher = 'identity' | 'catalog' | 'narration' | 'billing' | 'any';
@@ -17,8 +18,9 @@ export const PUBLISHER_STREAM = {
 /** A declared JetStream subject with its payload schema. A subject not declared this way does not exist. */
 export interface EventDefinition<
   Schema extends z.ZodType<{ eventId: string }> = z.ZodType<{ eventId: string }>,
+  Subject extends string = string,
 > {
-  readonly subject: string;
+  readonly subject: Subject;
   /** Who publishes it — `any` only for `audit.record` and `notification.create`. */
   readonly publisher: EventPublisher;
   readonly stream: StreamName;
@@ -71,9 +73,10 @@ function assertStrictWithEventId(subject: string, schema: z.ZodType): void {
  * for a named publisher, the stream is the publisher's own (or, for `any`, the one stream matching the
  * subject), and the schema is a strict object with a UUIDv7 `eventId` (api-endpoints-plan §10).
  */
-export function defineEvent<Schema extends z.ZodType<{ eventId: string }>>(
-  definition: EventDefinition<Schema>,
-): EventDefinition<Schema> {
+export function defineEvent<
+  Schema extends z.ZodType<{ eventId: string }>,
+  const Subject extends string,
+>(definition: EventDefinition<Schema, Subject>): EventDefinition<Schema, Subject> {
   const { subject, publisher, stream } = definition;
   if (publisher === 'any') {
     const matching = streamsForSubject(subject);
@@ -105,9 +108,6 @@ export function defineEvent<Schema extends z.ZodType<{ eventId: string }>>(
   return definition;
 }
 
-/** An instant in an event payload (api-endpoints-plan §10). */
-export const zEventInstant = z.iso.datetime({ offset: true });
-
 /** A SHA-256 hex digest — a content hash or a file checksum. */
 export const zSha256Hex = z.string().regex(/^[0-9a-f]{64}$/);
 
@@ -116,5 +116,5 @@ export const zSha256Hex = z.string().regex(/^[0-9a-f]{64}$/);
  * payload carries, then the subject's own fields — ids, versions and short values only.
  */
 export function eventSchema<Shape extends z.ZodRawShape>(shape: Shape) {
-  return z.object({ eventId: zUuidV7, occurredAt: zEventInstant, ...shape }).strict();
+  return z.object({ eventId: zUuidV7, occurredAt: zInstant, ...shape }).strict();
 }

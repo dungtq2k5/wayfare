@@ -2,15 +2,13 @@ import { zPlaceSubmissionPayload, zSubmissionDiffEntry } from '@wayfare/contract
 import { z } from 'zod';
 import { submissionKindProto, submissionStatusProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
-import { fromOptionalProtoTimestamp, fromProtoTimestamp } from '@wayfare/nest-common';
+import {
+  fromOptionalProtoTimestamp,
+  fromProtoTimestamp,
+  responseProtoEnum,
+} from '@wayfare/nest-common';
 import type { SubmissionResponseDto } from './dto/owner-submission-response.dto';
 import type { CreateSubmissionDto, OwnerSubmissionsQueryDto } from './dto/owner-submission.dto';
-
-/** An enum this build cannot read is catalog's fault, never the caller's. */
-function known<T>(value: T | null, what: string): T {
-  if (value === null) throw new Error(`catalog sent an unknown ${what}`);
-  return value;
-}
 
 /** catalog's submission; its payload travels as JSON (rdm-spec §2.5). */
 export function toSubmissionResponseDto(
@@ -19,8 +17,8 @@ export function toSubmissionResponseDto(
   if (submission == null) throw new Error('A response arrived without its submission');
   return {
     id: submission.id,
-    kind: known(submissionKindProto.fromProto(submission.kind), 'kind'),
-    status: known(submissionStatusProto.fromProto(submission.status), 'status'),
+    kind: responseProtoEnum(submissionKindProto, submission.kind, 'catalog', 'kind'),
+    status: responseProtoEnum(submissionStatusProto, submission.status, 'catalog', 'status'),
     placeId: submission.placeId ?? null,
     ownerUserId: submission.ownerUserId,
     payload: zPlaceSubmissionPayload.parse(JSON.parse(submission.payloadJson)),

@@ -1,22 +1,13 @@
+import { committedLocales, storyNoticeKey } from '@wayfare/i18n/client';
 import { describe, expect, it } from 'vitest';
-import { BUNDLED, createTranslator, ENGLISH, sharedNames } from './messages';
+import { BUNDLED, createTranslator, ENGLISH } from './messages';
 
 describe('the web’s messages (K1)', () => {
   it('ships English and Vietnamese, each with the Android app’s category and area names', () => {
-    expect(Object.keys(BUNDLED).sort((a, b) => a.localeCompare(b))).toEqual(['en', 'vi']);
+    const byCode = (a: string, b: string) => a.localeCompare(b);
+    expect(Object.keys(BUNDLED).sort(byCode)).toEqual([...committedLocales('web')].sort(byCode));
     expect(ENGLISH['category.CAFE']).toBeTypeOf('string');
     expect(BUNDLED.vi!['category.CAFE']).not.toBe(ENGLISH['category.CAFE']);
-  });
-
-  it('takes only the shared families from the app’s bundle', () => {
-    expect(
-      sharedNames({
-        'category.CAFE': 'Café',
-        'area.d1.subtitle': 'Downtown',
-        'area.d1.extra.deep': 'no',
-        'player.play': 'no',
-      }),
-    ).toEqual({ 'category.CAFE': 'Café', 'area.d1.subtitle': 'Downtown' });
   });
 });
 
@@ -44,5 +35,18 @@ describe('a translator', () => {
     expect(tDynamic('player.playInPlain')).toBe(ENGLISH['error.generic']);
     expect(tDynamic('player.playIn', undefined, 'try later')).toBe('try later');
     expect(tDynamic('error.RATE_LIMITED')).toBe(ENGLISH['error.RATE_LIMITED']);
+  });
+});
+
+describe('the line under a story (Terms §3)', () => {
+  it('follows the language of the story shown, a fallback included, in the page’s own words', () => {
+    const { t } = createTranslator('ja', BUNDLED.ja!);
+    // A Japanese story: translated. A fallback to Vietnamese: the voice only. To English: translated.
+    expect(t(storyNoticeKey('ja'))).toBe('自動翻訳を合成音声で読み上げています。');
+    expect(t(storyNoticeKey('vi'))).toBe('合成音声で読み上げています。');
+    expect(t(storyNoticeKey('en'))).toBe('自動翻訳を合成音声で読み上げています。');
+    expect(createTranslator('vi', BUNDLED.vi!).t(storyNoticeKey('vi'))).toBe(
+      'Được đọc bằng giọng máy.',
+    );
   });
 });

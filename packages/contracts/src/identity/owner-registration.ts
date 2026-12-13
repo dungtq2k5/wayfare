@@ -15,8 +15,7 @@ import {
   MAX_REVEAL_REASON_LENGTH,
   MIN_REVEAL_REASON_LENGTH,
 } from './limits';
-
-const zInstant = z.iso.datetime({ offset: true });
+import { zInstant } from '../common/time';
 
 /** User text, normalized before its bounds are checked (conventions §11.1). */
 const zText = (max: number, options: { singleLine?: boolean } = {}) =>

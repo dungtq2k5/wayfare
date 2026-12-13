@@ -1,12 +1,12 @@
 import type { SubscriptionStatus } from '../billing/enums';
 import { VOUCHERS_AVAILABLE } from '../billing/vouchers';
 import type { EntitlementsRaisedData, EntitlementsReducedData } from '../notifications/data';
-import { PLATFORM_CEILINGS } from './ceilings';
+import { LIMIT_DIMENSIONS, PLATFORM_CEILINGS } from './ceilings';
 import type { LimitDimension } from './ceilings';
 import { AnalyticsLevel, NarrationLanguageScope, subscribedPlanApplies } from './entitlements';
 import type { Entitlements } from './entitlements';
 
-const DIMENSIONS = Object.keys(PLATFORM_CEILINGS) as LimitDimension[];
+const DIMENSIONS = LIMIT_DIMENSIONS;
 
 const SCOPE_RANK: Readonly<Record<NarrationLanguageScope, number>> = {
   [NarrationLanguageScope.BASIC]: 0,

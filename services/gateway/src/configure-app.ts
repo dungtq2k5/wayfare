@@ -1,12 +1,13 @@
 import { RequestMethod, VersioningType } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { APP_VERSION_HEADER } from '@wayfare/contracts';
+import { APP_VERSION_HEADER, CLIENT_HEADER } from '@wayfare/contracts';
 import {
   AccountTokenVerifier,
   createRequestContextMiddleware,
   ErrorFilter,
   ETagInterceptor,
+  IDEMPOTENCY_HEADER,
   isProductionEnv,
   RateLimiter,
   RateLimitRefundInterceptor,
@@ -18,12 +19,13 @@ import {
 import { ZodValidationPipe } from 'nestjs-zod';
 import type { Env as GatewayEnv, GatewayConfig } from './config/env.schema';
 
-/** Routes outside the global prefix: probes and the printed QR URL (ADR 0057). */
+/** Routes outside the global prefix: probes, the printed QR URL (ADR 0057), and app links. */
 export const UNPREFIXED_ROUTES = [
   'health',
   'health/ready',
   'version',
   { path: 'q/:publicCode', method: RequestMethod.GET },
+  { path: '.well-known/assetlinks.json', method: RequestMethod.GET },
 ];
 
 /** The title and version the OpenAPI document carries, served and emitted alike. */
@@ -51,9 +53,9 @@ export function configureApp(app: NestExpressApplication, config: GatewayConfig)
     allowedHeaders: [
       'Content-Type',
       'Authorization',
-      'X-Wayfare-Client',
+      CLIENT_HEADER,
       APP_VERSION_HEADER,
-      'Idempotency-Key',
+      IDEMPOTENCY_HEADER,
     ],
     // The wait a 429 or 503 asks for, readable by a client that reads headers (ours read the same
     // wait from the body's `details.retryAfterSeconds`).

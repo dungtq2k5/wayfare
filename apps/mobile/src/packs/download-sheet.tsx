@@ -5,13 +5,12 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { create } from 'zustand';
 import { errorMessage } from '../i18n';
-import { LANGUAGE_NAMES } from '../i18n/languages';
+import { languageName } from '../i18n/languages';
 import { useTourist } from '../i18n/use-tourist';
 import { Icon } from '../theme/icon';
 import { BottomSheet } from '../ui/bottom-sheet';
 import { InlineAlert } from '../ui/inline-alert';
 import { showToast } from '../ui/toast';
-import type { Language } from '@wayfare/contracts';
 import { areaName } from './area-name';
 import { startDownload } from './controller';
 import { SPACE_MARGIN } from './engine';
@@ -74,7 +73,7 @@ function Sheet({ areaId, lang }: { areaId: string; lang: string }) {
       </Text>
       <ScrollView contentContainerClassName="gap-3">
         <Text className="text-body text-muted-foreground">
-          {t('pack.sheet.body', { language: LANGUAGE_NAMES[lang as Language] ?? lang })}
+          {t('pack.sheet.body', { language: languageName(lang) })}
         </Text>
         {data === undefined ? (
           plan.isError ? (

@@ -1,7 +1,7 @@
 'use client';
 
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ApiError } from '@wayfare/api-client';
+import { ApiError, hasErrorCode } from '@wayfare/api-client';
 import { Toaster } from '@wayfare/ui/toaster';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -12,7 +12,7 @@ import { I18nProvider } from '../i18n/provider';
 import type { ConsoleLocale } from '../i18n/messages';
 import { signInHref } from '../session/next';
 import { THEME_COOKIE } from '../theme';
-import type { Theme } from '../theme';
+import type { Theme } from '@wayfare/ui/theme';
 
 interface ThemeState {
   theme: Theme;
@@ -46,8 +46,7 @@ function onQueryError(error: unknown): void {
     window.location.assign(signInHref(`${location.pathname}${location.search}`, true));
   }
   // New terms (K18): the shell's server check shows the page that asks for them.
-  if (error instanceof ApiError && error.code === 'LEGAL_VERSION_OUTDATED')
-    window.location.reload();
+  if (hasErrorCode(error, 'LEGAL_VERSION_OUTDATED')) window.location.reload();
 }
 
 export function Providers({

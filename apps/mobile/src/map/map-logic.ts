@@ -1,6 +1,7 @@
+import type { LatLng } from '@wayfare/core';
 import { distanceMeters } from '@wayfare/core';
+import { categoryIconKey } from '@wayfare/contracts';
 import type { PlaceSyncRecordStored } from '@wayfare/contracts';
-import { categoryKey } from '../ui/category-key';
 
 /** The pack's two styles, as the area's manifest names them. */
 export interface PackStyles {
@@ -45,7 +46,7 @@ export function placeFeature(record: PlaceSyncRecordStored, visited = false) {
   return {
     type: 'Feature' as const,
     id: record.id,
-    properties: { id: record.id, category: categoryKey(record.categoryCode), visited },
+    properties: { id: record.id, category: categoryIconKey(record.categoryCode), visited },
     geometry: { type: 'Point' as const, coordinates: [record.location.lng, record.location.lat] },
   };
 }
@@ -70,7 +71,7 @@ export function clusteredFeatures(
 /** The Place nearest to `position`, or null with no position or no Places. */
 export function nearestPlace(
   records: readonly PlaceSyncRecordStored[],
-  position: { lat: number; lng: number } | null,
+  position: LatLng | null,
 ): PlaceSyncRecordStored | null {
   if (position === null) return null;
   let best: PlaceSyncRecordStored | null = null;

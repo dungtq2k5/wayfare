@@ -7,6 +7,7 @@ import {
   authLogoutAll,
   emailChangeRequestChange,
   emailChangeRequestVerification,
+  hasErrorCode,
   passwordChange,
   usersUnlinkGoogle,
   usersUpdate,
@@ -161,7 +162,7 @@ export function AccountView() {
       router.refresh();
       return true;
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'CONFIRMATION_EXPIRED') {
+      if (hasErrorCode(error, 'CONFIRMATION_EXPIRED')) {
         // Lapsed before *Send link*: back to the button, with its line.
         setConfirmation(null);
         setConfirmLine(t('account.confirmExpired'));

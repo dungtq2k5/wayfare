@@ -12,3 +12,16 @@ export function parseEnum<E extends Record<string, string>>(
   }
   return value as E[keyof E];
 }
+
+/**
+ * A value from the generated API client (Orval's string union) as its contracts enum member, with
+ * no run-time check: the compiler does it. The parameter takes only the enum's own values, so when
+ * the server adds a value and the client is regenerated, every call site whose union grew fails to
+ * compile until the enum knows it. The other way, an enum member is already assignable to the union.
+ */
+export function fromWire<E extends Record<string, string>>(
+  _enumObject: E,
+  value: `${E[keyof E]}`,
+): E[keyof E] {
+  return value as E[keyof E];
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, ownerStatsExport } from '@wayfare/api-client';
+import { hasErrorCode, ownerStatsExport } from '@wayfare/api-client';
 import { Button } from '@wayfare/ui/button';
 import { EmptyState } from '@wayfare/ui/states';
 import { toast } from '@wayfare/ui/toaster';
@@ -73,7 +73,7 @@ export function ExportButton({ from, to }: { from: string; to: string }) {
       URL.revokeObjectURL(url);
     } catch (error) {
       toast.error(
-        error instanceof ApiError && error.code === 'ANALYTICS_LEVEL_INSUFFICIENT'
+        hasErrorCode(error, 'ANALYTICS_LEVEL_INSUFFICIENT')
           ? t('stats.exportRefused')
           : t('stats.exportFailed'),
       );

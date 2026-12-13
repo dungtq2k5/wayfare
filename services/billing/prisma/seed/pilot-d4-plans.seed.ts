@@ -7,14 +7,14 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { BillingEventStatus, FREE_PLAN_CODE, StripeEndpoint, zUuidV7 } from '@wayfare/contracts';
-import { packageRoot } from '@wayfare/nest-common';
+import { assertNotProduction, DEFAULT_SEED_WAIT, packageRoot } from '@wayfare/nest-common';
 import { config } from 'dotenv';
 import { z } from 'zod';
 import type { Prisma } from '../../generated/prisma/client';
 import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/modules/prisma/prisma.service';
 import { WebhooksService } from '../../src/modules/webhooks/webhooks.service';
-import { assertNotProduction } from './dev-plans.seed';
+import type { SeedWait } from '@wayfare/nest-common';
 
 const REPO_ROOT = resolve(packageRoot(__dirname), '../..');
 
@@ -56,19 +56,11 @@ export interface PlansSeedDeps {
   readonly webhooks: Pick<WebhooksService, 'process'>;
 }
 
-/** How long to wait for the accounts identity's approvals open, and how often to look. */
-export interface SeedWait {
-  readonly timeoutMs: number;
-  readonly intervalMs: number;
-}
-
-const DEFAULT_WAIT: SeedWait = { timeoutMs: 60_000, intervalMs: 500 };
-
 /** Waits until every owner has a billing account; throws naming who is missing. */
 export async function waitForAccounts(
   prisma: PrismaService,
   ownerUserIds: readonly string[],
-  wait: SeedWait = DEFAULT_WAIT,
+  wait: SeedWait = DEFAULT_SEED_WAIT,
 ): Promise<void> {
   const deadline = Date.now() + wait.timeoutMs;
   for (;;) {

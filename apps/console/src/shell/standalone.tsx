@@ -1,8 +1,7 @@
 'use client';
 
 import { usersAccept } from '@wayfare/api-client';
-import { LEGAL_DOCUMENT_VERSIONS } from '@wayfare/contracts';
-import type { LegalDocument } from '@wayfare/contracts';
+import { fromWire, LEGAL_DOCUMENT_VERSIONS, LegalDocument } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { Banner } from '@wayfare/ui/states';
 import { Card } from '@wayfare/ui/surfaces';
@@ -73,7 +72,7 @@ export function StandaloneError({ failure }: { failure: Failure }) {
  * New terms (K18): round 31's A10 at web scale — a full page, *Accept and continue*, *Sign out
  * instead*.
  */
-export function NewTerms({ documents }: { documents: readonly string[] }) {
+export function NewTerms({ documents }: { documents: readonly `${LegalDocument}`[] }) {
   const { t } = useConsole();
   const [busy, setBusy] = useState(false);
   return (
@@ -112,8 +111,8 @@ export function NewTerms({ documents }: { documents: readonly string[] }) {
               void Promise.all(
                 documents.map((document) =>
                   usersAccept({
-                    document: document as LegalDocument,
-                    version: LEGAL_DOCUMENT_VERSIONS[document as LegalDocument],
+                    document,
+                    version: LEGAL_DOCUMENT_VERSIONS[fromWire(LegalDocument, document)],
                   }),
                 ),
               ).then(

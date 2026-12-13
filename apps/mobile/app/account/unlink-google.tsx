@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ApiError } from '@wayfare/api-client';
+import { hasErrorCode } from '@wayfare/api-client';
 import { ErrorBanner, FormBody, LinkButton } from '../../src/account/components';
 import { formErrorOf } from '../../src/account/form-errors';
 import type { FormError } from '../../src/account/form-errors';
@@ -36,7 +36,7 @@ export default function UnlinkGoogleScreen() {
         showToast(t('account.unlink.done'));
         router.back();
       } catch (caught) {
-        if (caught instanceof ApiError && caught.code === 'PASSWORD_REQUIRED') {
+        if (hasErrorCode(caught, 'PASSWORD_REQUIRED')) {
           Alert.alert(
             t('account.unlink.needPassword.title'),
             t('account.unlink.needPassword.body'),

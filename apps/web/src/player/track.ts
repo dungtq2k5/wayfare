@@ -1,4 +1,5 @@
 import type { StoredAudio } from './ladder';
+import type { Language } from '@wayfare/contracts';
 
 /** One story the player can play: a Place's text in one language, and its audio if made. */
 export interface Track {
@@ -9,7 +10,7 @@ export interface Track {
   readonly areaCode: string | null;
   readonly photoUrl: string | null;
   /** The language the story is told in: the text's own (WQ3 names it when it isn't the page's). */
-  readonly lang: string;
+  readonly lang: Language;
   /** The transcript. */
   readonly text: string;
   readonly audio: StoredAudio | null;

@@ -78,9 +78,7 @@ appId: app.wayfare
 # A code during a walk, with a story playing and Up next waiting (edge 6): the code's Place plays,
 # the walk carries on, Up next is kept.
 - tapOn: 'Settings'
-- scrollUntilVisible:
-    element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+- runFlow: ../common/diagnostics.yaml
 - scrollUntilVisible:
     element: 'Simulate walk'
 - tapOn: 'Simulate walk'

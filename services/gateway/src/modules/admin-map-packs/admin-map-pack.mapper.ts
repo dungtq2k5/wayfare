@@ -1,7 +1,11 @@
-import type { MapPackStatus, MapPack, MapPackObject } from '@wayfare/contracts';
+import type { MapPack, MapPackObject } from '@wayfare/contracts';
 import { mapPackStatusProto } from '@wayfare/contracts/grpc';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
-import { fromOptionalProtoTimestamp, fromProtoTimestamp } from '@wayfare/nest-common';
+import {
+  fromOptionalProtoTimestamp,
+  fromProtoTimestamp,
+  responseProtoEnum,
+} from '@wayfare/nest-common';
 import type { RegisterMapPackDto } from './dto/admin-map-pack.dto';
 import type { NamedPerson } from '../people-names/people-names.service';
 
@@ -9,13 +13,6 @@ import type { NamedPerson } from '../people-names/people-names.service';
 export function toMapPackObject(object: catalogGrpc.MapPackObject | undefined): MapPackObject {
   if (object === undefined) throw new Error('catalog sent a map pack without an object');
   return { path: object.path, sha256: object.sha256, bytes: Number(object.bytes) };
-}
-
-/** A pack's status; an unknown value is a catalog newer than this gateway. */
-function statusOf(value: number): MapPackStatus {
-  const status = mapPackStatusProto.fromProto(value);
-  if (status === null) throw new Error(`catalog sent an unknown map pack status: ${value}`);
-  return status;
 }
 
 /** A map pack as the console lists it. */
@@ -28,7 +25,7 @@ export function toMapPack(
     id: pack.id,
     areaId: pack.areaId,
     version: pack.version,
-    status: statusOf(pack.status),
+    status: responseProtoEnum(mapPackStatusProto, pack.status, 'catalog', 'map pack status'),
     pmtiles: toMapPackObject(pack.pmtiles),
     style: toMapPackObject(pack.style),
     styleDark: pack.styleDark === undefined ? null : toMapPackObject(pack.styleDark),

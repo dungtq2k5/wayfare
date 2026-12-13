@@ -1,18 +1,18 @@
 import {
   PlaceStatus,
+  TOUR_GATE_MISSING,
   TourStatus,
   TranslationSource,
   zGeoPoint,
+  zInstant,
   zPhotoView,
   zUuidV7,
 } from '@wayfare/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
-const zInstant = z.iso.datetime({ offset: true });
-
 /** What a tour's gate still waits for: its English text and the request (rdm-spec C-8). */
-const zTourGateMissing = z.enum(['en.text', 'activation']);
+const zTourGateMissing = z.enum(TOUR_GATE_MISSING);
 
 /** A console table row (api-endpoints-plan §3.6). */
 export const adminTourListItemResponseSchema = z.object({

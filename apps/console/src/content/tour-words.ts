@@ -1,3 +1,4 @@
+import type { TourStatus } from '@wayfare/contracts';
 import type { ConsoleLocale } from '../i18n/messages';
 
 /** A distance as the tour pages write it: metres under a kilometre, then one decimal of a km. */
@@ -23,7 +24,7 @@ export function tourTime(
 
 /** Why a tour waits, under its status (TA1): not asked yet, translating, or an admin's hold. */
 export function tourWaitKey(tour: {
-  readonly status: string;
+  readonly status: `${TourStatus}`;
   readonly activationRequested: boolean;
   readonly inactiveByAdmin: boolean;
 }): 'tours.notRequested' | 'tours.translating' | 'tours.hiddenByAdmin' | null {

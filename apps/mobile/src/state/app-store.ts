@@ -4,8 +4,9 @@ import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-/** The user's choice: follow the system, or stay light or dark. */
-export type Appearance = 'system' | 'light' | 'dark';
+/** The user's choice: follow the system, or stay light or dark, in the picker's order. */
+export const APPEARANCES = ['system', 'light', 'dark'] as const;
+export type Appearance = (typeof APPEARANCES)[number];
 
 /** The narration speeds, in the order the pill cycles through them. */
 export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5] as const;

@@ -2,6 +2,7 @@ import translate from 'google-translate-api-x';
 import type { Language } from '@wayfare/contracts';
 import { googleTranslateCode } from './language-codes';
 import { TranslationProvider } from './translation-provider';
+import type { SOURCE_LANGUAGE } from '@wayfare/contracts';
 
 /** The free call, so a test can stand in for it. */
 export type FreeTranslate = (
@@ -24,7 +25,11 @@ export class FreeTranslationProvider extends TranslationProvider {
     return googleTranslateCode(lang) !== null;
   }
 
-  async translate(input: { text: string; from: 'vi'; to: Language }): Promise<string> {
+  async translate(input: {
+    text: string;
+    from: typeof SOURCE_LANGUAGE;
+    to: Language;
+  }): Promise<string> {
     const result = await this.call(input.text, {
       from: googleTranslateCode(input.from)!,
       to: googleTranslateCode(input.to)!,

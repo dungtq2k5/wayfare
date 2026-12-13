@@ -19,7 +19,7 @@ appId: app.wayfare
 - tapOn:
     id: 'sign-in-submit'
 - extendedWaitUntil:
-    visible: 'Save password to Google\?|Settings'
+    visible: 'Save password to Google.*\?|Settings'
     timeout: 15000
 - runFlow: ../../common/no-password-save.yaml
 - extendedWaitUntil:

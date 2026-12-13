@@ -71,6 +71,7 @@ describe('openCode', () => {
   it.each([
     [new ApiError(404, 'PLACE_UNAVAILABLE', 'gone'), 'no-longer'],
     [new ApiError(404, 'RESOURCE_NOT_FOUND', 'none'), 'no-such-code'],
+    [new ApiError(400, 'VALIDATION_FAILED', 'not a code'), 'no-such-code'],
     [new ApiError(0, 'NETWORK_ERROR', 'down'), 'offline'],
   ])('ends a failed lookup in its sheet', async (error, kind) => {
     const { opener, shown, log } = harness({ fetchByCode: () => Promise.reject(error) });

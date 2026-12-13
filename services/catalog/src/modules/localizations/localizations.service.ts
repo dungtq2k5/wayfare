@@ -1,9 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  ACTIVATION_LANGUAGE,
+  AudioStatus,
   AUDIT_RECORD,
   AuditAction,
   AuditActorType,
-  AudioStatus,
   CATALOG_PLACE_STATUS_CHANGED,
   LocalizationTargetType,
   NOTIFICATION_CREATE,
@@ -240,7 +241,11 @@ export class LocalizationsService {
       // A deleted Place's gate is never evaluated: English arriving after its deletion makes it
       // neither live nor audited.
       let opened = false;
-      if (place.status === PlaceStatus.PROCESSING && payload.lang === 'en' && !place.deleted) {
+      if (
+        place.status === PlaceStatus.PROCESSING &&
+        payload.lang === ACTIVATION_LANGUAGE &&
+        !place.deleted
+      ) {
         const gate = await this.places.openGateIfReady(tx, payload.targetId, place);
         opened = gate.open;
         if (gate.open) {
@@ -386,7 +391,8 @@ export class LocalizationsService {
         select: { lang: true },
       });
       const opened =
-        payload.lang === 'en' && (await this.tours.openGateIfReady(tx, payload.targetId));
+        payload.lang === ACTIVATION_LANGUAGE &&
+        (await this.tours.openGateIfReady(tx, payload.targetId));
       // The row's own version, then the tour's when its gate opened (its status changed).
       await stampLocalizationVersion(
         tx,

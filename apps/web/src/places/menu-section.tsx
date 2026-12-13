@@ -3,7 +3,8 @@
 import { ChevronDown, ChevronUp, EyeOff, Languages } from 'lucide-react';
 import { useState } from 'react';
 import { useWeb } from '../i18n/provider';
-import { price } from './format';
+import { formatPrice } from '@wayfare/core';
+import type { MenuCurrency } from '@wayfare/contracts';
 
 export interface MenuRow {
   readonly id: string;
@@ -20,7 +21,13 @@ export interface MenuRow {
 const FIRST = 3;
 
 /** The menu as the venue wrote it (WQ1): one currency, prices never converted. */
-export function MenuSection({ rows, currency }: { rows: readonly MenuRow[]; currency: string }) {
+export function MenuSection({
+  rows,
+  currency,
+}: {
+  rows: readonly MenuRow[];
+  currency: MenuCurrency;
+}) {
   const { t, tDynamic, locale } = useWeb();
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, FIRST);
@@ -76,7 +83,7 @@ export function MenuSection({ rows, currency }: { rows: readonly MenuRow[]; curr
                     : 'text-sm font-medium whitespace-nowrap text-muted-foreground'
                 }
               >
-                {price(row.priceMinor, currency, locale)}
+                {formatPrice({ amountMinor: row.priceMinor, currency }, locale)}
               </p>
             )}
           </li>

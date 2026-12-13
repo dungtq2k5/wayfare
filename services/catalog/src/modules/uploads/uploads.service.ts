@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  IMMUTABLE_CACHE_CONTROL,
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_PIXELS,
   newId,
@@ -20,6 +20,7 @@ import {
   requireAccountContext,
   requireProtoEnum,
   rpcError,
+  sha256Hex,
   toProtoTimestamp,
 } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
@@ -38,7 +39,7 @@ import { CONFIRMED_UPLOAD_SELECT, toConfirmUploadResponse } from './upload.mappe
 export const MAX_CONCURRENT_CONFIRMS = 2;
 
 /** Variants never change at a path, so caches may keep them forever (api-endpoints-plan §0.7). */
-export const VARIANT_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+export const VARIANT_CACHE_CONTROL = IMMUTABLE_CACHE_CONTROL;
 
 /** Where an upload's original lands, generated server-side (rdm-spec C-12). */
 export const originalPath = (uploadId: string) => `uploads/${uploadId}/original`;
@@ -46,8 +47,6 @@ export const originalPath = (uploadId: string) => `uploads/${uploadId}/original`
 /** Where a confirmed upload's variants live — immutable, content-bound paths. */
 export const variantPath = (uploadId: string, variant: string) =>
   `photos/${uploadId}/${variant}.webp`;
-
-const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 
 const createFields = z.object({
   purpose: z.number(),
@@ -180,7 +179,7 @@ export class UploadsService {
       cacheControl: 'private, no-store',
     });
     await this.confirmUpload({ uploadId: id }, context);
-    return { uploadId: id, sha256: sha256(file.bytes) };
+    return { uploadId: id, sha256: sha256Hex(file.bytes) };
   }
 
   /**
@@ -234,7 +233,7 @@ export class UploadsService {
       });
       storedVariants[variant.name] = {
         objectPath,
-        sha256: sha256(variant.data),
+        sha256: sha256Hex(variant.data),
         bytes: variant.data.length,
         width: variant.width,
         height: variant.height,
@@ -247,7 +246,7 @@ export class UploadsService {
       data: {
         sniffedContentType: upload.declaredContentType,
         bytes: original.length,
-        sha256: sha256(original),
+        sha256: sha256Hex(original),
         variants,
         confirmedAt: new Date(),
       },

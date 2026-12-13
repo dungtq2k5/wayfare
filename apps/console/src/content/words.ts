@@ -1,27 +1,36 @@
+import { formatPublicCode, PUBLIC_CODE_LENGTH, SOURCE_LANGUAGE } from '@wayfare/contracts';
+import { formatPrice } from '@wayfare/core';
+import type {
+  AudioStatus,
+  MenuCurrency,
+  PlaceInactiveReason,
+  PlaceKind,
+  PlaceStatus,
+  TourStatus,
+} from '@wayfare/contracts';
 import type { StatusTone } from '@wayfare/ui/surfaces';
+import type { ConsoleLocale } from '../i18n/messages';
 
-/** A Place's lifecycle, as the API names it. */
-export type PlaceStatus = 'DRAFT' | 'PROCESSING' | 'ACTIVE' | 'INACTIVE';
-export type InactiveReason = 'ADMIN' | 'OWNER' | 'ENTITLEMENT';
-export type PlaceKind = 'EDITORIAL' | 'VENUE';
+/** A Place's or a tour's lifecycle (the two share their values), as the API names it. */
+type Lifecycle = `${PlaceStatus | TourStatus}`;
 
 const STATUS_TONES = {
   DRAFT: 'draft',
   PROCESSING: 'processing',
   ACTIVE: 'active',
   INACTIVE: 'inactive',
-} as const satisfies Record<PlaceStatus, StatusTone>;
+} as const satisfies Record<Lifecycle, StatusTone>;
 
 /** The badge's tone for a status. */
-export const statusTone = (status: PlaceStatus): StatusTone => STATUS_TONES[status];
+export const statusTone = (status: Lifecycle): StatusTone => STATUS_TONES[status];
 
 /**
  * Why a row waits (K1): the line under its status — the same words round 36's owner pages use.
  * An active Place waits for nothing.
  */
 export function waitKey(
-  status: PlaceStatus,
-  reason: InactiveReason | null,
+  status: `${PlaceStatus}`,
+  reason: `${PlaceInactiveReason}` | null,
 ): `wait.${string}` | null {
   if (status === 'PROCESSING') return 'wait.PROCESSING';
   if (status === 'DRAFT') return 'wait.DRAFT';
@@ -34,7 +43,8 @@ export interface LocalizationState {
   readonly lang: string;
   readonly textReady: boolean;
   readonly stale: boolean;
-  readonly audioStatus: string;
+  /** `NONE`: no localization in that language yet (a blank row). */
+  readonly audioStatus: `${AudioStatus}` | 'NONE';
   readonly audioStale: boolean;
   /** The ready audio's length and voice; absent where the read doesn't carry them. */
   readonly audioDurationMs?: number | null;
@@ -52,7 +62,7 @@ export function touristsGet(
   lang: string,
   localizations: readonly LocalizationState[],
 ): TouristsGet {
-  if (lang === 'vi') return 'self';
+  if (lang === SOURCE_LANGUAGE) return 'self';
   const ready = (code: string) => localizations.some((row) => row.lang === code && row.textReady);
   if (ready(lang)) return 'self';
   return ready('en') ? 'english' : 'source';
@@ -66,13 +76,13 @@ export type UndoableAction = 'deactivate' | 'delete' | 'approve' | 'reject';
  * call and nobody else has seen the action — an Editorial Place's deactivation. A Venue's owner is
  * told at once; a delete stops the stickers at once; a decision is mailed.
  */
-export function hasUndo(action: UndoableAction, kind: PlaceKind): boolean {
+export function hasUndo(action: UndoableAction, kind: `${PlaceKind}`): boolean {
   return action === 'deactivate' && kind === 'EDITORIAL';
 }
 
 /** A public code as stickers print it: 4 + 4. */
 export const printedCode = (code: string): string =>
-  code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code;
+  code.length === PUBLIC_CODE_LENGTH ? formatPublicCode(code) : code;
 
 /** The radius's street comparison (L6): small, about half a block, or about a block. */
 export function radiusComparison(
@@ -82,3 +92,10 @@ export function radiusComparison(
   if (metres <= 60) return 'editorial.halfBlock';
   return 'editorial.aBlock';
 }
+
+/** A dish's price in its menu's own currency (ADR 0046): đồng in Vietnam's form, dollars in theirs. */
+export const dishPrice = (
+  priceMinor: number,
+  currency: MenuCurrency,
+  locale: ConsoleLocale,
+): string => formatPrice({ amountMinor: priceMinor, currency }, locale);

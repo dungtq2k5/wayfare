@@ -2,11 +2,11 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ApiError,
   adminOwnerRegistrationsApprove,
   adminOwnerRegistrationsGet,
   adminOwnerRegistrationsReject,
   adminOwnerRegistrationsReveal,
+  hasErrorCode,
 } from '@wayfare/api-client';
 import { MAX_REVEAL_REASON_LENGTH, MIN_REVEAL_REASON_LENGTH } from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
@@ -94,10 +94,10 @@ export function RegistrationPage({ initial }: { initial: Detail }) {
       setNumber(revealed.nationalId);
       setRevealing(false);
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'NATIONAL_ID_REDACTED') {
+      if (hasErrorCode(error, 'NATIONAL_ID_REDACTED')) {
         setRedacted(true);
         setRevealing(false);
-      } else if (error instanceof ApiError && error.code === 'RATE_LIMITED') {
+      } else if (hasErrorCode(error, 'RATE_LIMITED')) {
         setRevealAlert(t('reveal.rateLimited', { minutes: retryMinutes(error) }));
       } else {
         setRevealAlert(errorText(error, translator));
@@ -123,11 +123,11 @@ export function RegistrationPage({ initial }: { initial: Detail }) {
       toast.success(which === 'approve' ? t('approve.done') : t('reject.done'));
       router.push('/registrations');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'INVALID_STATE') {
+      if (hasErrorCode(error, 'INVALID_STATE')) {
         setDialog(null);
         setDecided(true);
         void detail.refetch();
-      } else if (error instanceof ApiError && error.code === 'PERMISSION_DENIED') {
+      } else if (hasErrorCode(error, 'PERMISSION_DENIED')) {
         setDialog(null);
         setOwn(true);
       } else {

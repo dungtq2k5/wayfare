@@ -12,11 +12,10 @@ import { I18nProvider } from '../i18n/provider';
 import { AccountOfferProvider } from '../favourites/account-offer';
 import { PlayerSurfaces } from '../player/surfaces';
 import { ConsentHost } from '../analytics/consent-dialog';
-import { ToastHost } from '../ui/toast';
 import { InstallPrompt } from '../prompts/install-prompt';
 import { LanguagePickerProvider } from '../shell/language-picker-state';
 import { THEME_COOKIE } from '../theme';
-import type { Theme } from '../theme';
+import type { Theme } from '@wayfare/ui/theme';
 
 interface ThemeState {
   theme: Theme;
@@ -79,7 +78,6 @@ export function Providers({
             <AccountOfferProvider>{children}</AccountOfferProvider>
             <PlayerSurfaces />
             <ConsentHost />
-            <ToastHost />
             <InstallPrompt />
             <Toaster theme={theme} />
           </LanguagePickerProvider>

@@ -6,42 +6,10 @@ import { Card } from '@wayfare/ui/surfaces';
 import { CircleCheck, Link2Off } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { readPageCookie } from '@wayfare/ui/cookies';
 import { SIGNED_IN_MARKER } from '../client/cookies';
 import { useConsole } from '../i18n/provider';
-
-/** What an emailed link carries in its fragment, which never reaches a server (K8). */
-export interface LinkFragment {
-  readonly token: string | null;
-  readonly id: string | null;
-}
-
-/**
- * Reads `#token=` (and `#id=`) once, then strips the fragment from the address bar, so the token
- * is neither bookmarked nor shown. `null` until read.
- */
-export function useLinkFragment(): LinkFragment | null {
-  const [fragment, setFragment] = useState<LinkFragment | null>(null);
-  // Read once: a second run of the effect comes after the fragment is gone.
-  const read = useRef<LinkFragment | null>(null);
-  useEffect(() => {
-    if (read.current === null) {
-      const params = new URLSearchParams(window.location.hash.slice(1));
-      read.current = { token: params.get('token'), id: params.get('id') };
-      if (window.location.hash !== '') {
-        window.history.replaceState(
-          null,
-          '',
-          `${window.location.pathname}${window.location.search}`,
-        );
-      }
-    }
-    setFragment(read.current);
-  }, []);
-  return fragment;
-}
 
 /**
  * Who this browser is signed in as, when a link answered for another account (K8, `sameAccount`

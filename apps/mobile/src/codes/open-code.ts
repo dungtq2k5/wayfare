@@ -1,11 +1,13 @@
-import { ApiError } from '@wayfare/api-client';
+import type { LatLng } from '@wayfare/core';
+import { ApiError, hasErrorCode } from '@wayfare/api-client';
+import { CodeTargetType, fromWire } from '@wayfare/contracts';
 import type { CodeResult } from './store';
 
 /** A Place a code resolved to, with what the Map and the player need. */
 export interface ResolvedPlace<P> {
   readonly id: string;
   readonly areaId: string | null;
-  readonly location: { readonly lat: number; readonly lng: number };
+  readonly location: LatLng;
   /** What the player takes (a `PlayerPlace` in the app). */
   readonly player: P;
 }
@@ -31,19 +33,22 @@ export interface OpenCodeDeps<P> {
   /** The id of the phone's own tour with this code, or null. */
   findLocalTour(code: string): Promise<string | null>;
   /** `GET /codes/:code`: what the code names; throws the API's error. */
-  resolve(code: string): Promise<{ readonly type: 'PLACE' | 'TOUR'; readonly id: string }>;
+  resolve(code: string): Promise<{ readonly type: `${CodeTargetType}`; readonly id: string }>;
   /** Opens a tour's screen, which answers for a tour no longer shown itself. */
   openTour(id: string, code: string): void;
   /** A sticker's code resolved — scanned, typed, or a camera's `?via=qr` link: analytics' scan. */
-  scanned?(target: 'PLACE' | 'TOUR'): void;
+  scanned?(target: CodeTargetType): void;
 }
 
 /** What a failed lookup means for the tourist. */
 export function resultOf(error: unknown, code: string): CodeResult {
-  if (error instanceof ApiError && error.code === 'PLACE_UNAVAILABLE') {
+  if (hasErrorCode(error, 'PLACE_UNAVAILABLE')) {
     return { kind: 'no-longer', code };
   }
+  // Not found, or not a code at all (a malformed one the gateway refuses): either way no such code,
+  // never "offline".
   if (error instanceof ApiError && error.status === 404) return { kind: 'no-such-code', code };
+  if (hasErrorCode(error, 'VALIDATION_FAILED')) return { kind: 'no-such-code', code };
   return { kind: 'offline', code };
 }
 
@@ -78,18 +83,18 @@ export function createCodeOpener<P>(deps: OpenCodeDeps<P>) {
         if (options.printed && deps.online()) deps.count(code);
         const local = await deps.findLocal(code);
         if (mine !== sequence) return;
-        const scanned = (target: 'PLACE' | 'TOUR') => {
+        const scanned = (target: CodeTargetType) => {
           if (options.scanned === true) deps.scanned?.(target);
         };
         if (local !== null) {
-          scanned('PLACE');
+          scanned(CodeTargetType.PLACE);
           return opened(local);
         }
         const tour = await deps.findLocalTour(code);
         if (mine !== sequence) return;
         if (tour !== null) {
           deps.show(null);
-          scanned('TOUR');
+          scanned(CodeTargetType.TOUR);
           return deps.openTour(tour, code);
         }
         if (!deps.online()) {
@@ -105,9 +110,9 @@ export function createCodeOpener<P>(deps: OpenCodeDeps<P>) {
           // One code space: the resolver says whether the code is a Place's or a tour's.
           const target = await deps.resolve(code);
           if (mine !== sequence) return;
-          if (target.type === 'TOUR') {
+          if (fromWire(CodeTargetType, target.type) === CodeTargetType.TOUR) {
             deps.show(null);
-            scanned('TOUR');
+            scanned(CodeTargetType.TOUR);
             return deps.openTour(target.id, code);
           }
           fetched = await deps.fetchByCode(code);
@@ -124,7 +129,7 @@ export function createCodeOpener<P>(deps: OpenCodeDeps<P>) {
           return;
         }
         if (mine === sequence) {
-          scanned('PLACE');
+          scanned(CodeTargetType.PLACE);
           opened(fetched);
         }
       } finally {

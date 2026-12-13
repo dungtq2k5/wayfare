@@ -3,10 +3,19 @@ import {
   AnalyticsEventType,
   EVENT_CLOCK_PAST_MS,
   geohashOf,
+  HOUR_MS,
   zAnalyticsEvent,
 } from '@wayfare/contracts';
 import { civilDate } from '../hours/opening-state';
-import type { AnalyticsEventProps, AnalyticsTrigger, AudioTier } from '@wayfare/contracts';
+import type {
+  AnalyticsEventProps,
+  AnalyticsSendResult,
+  AnalyticsTrigger,
+  AudioTier,
+  CodeTargetType,
+  ConsentState,
+  Language,
+} from '@wayfare/contracts';
 import {
   ASK_LIMIT,
   isCounting,
@@ -36,8 +45,6 @@ export const CELL_FIX_MAX_AGE_MS = 5 * 60 * 1000;
 export const BACKOFF_FIRST_MS = 30_000;
 export const BACKOFF_MAX_MS = 30 * 60 * 1000;
 
-const HOUR_MS = 60 * 60 * 1000;
-
 /** One queued event: validated, under the id it was recorded with. */
 export interface QueuedEvent {
   readonly id: string;
@@ -59,18 +66,13 @@ export interface AnalyticsQueue {
 }
 
 /** An answer from the gateway, as much as the client needs of it. */
-export type SendResult =
-  | { readonly status: 202 | 204 }
-  | { readonly status: 400 | 403 }
-  | { readonly status: 409; readonly currentVersion: string | null }
-  | { readonly status: 429; readonly retryAfterMs: number }
-  | { readonly status: 'failed' };
+export type SendResult = AnalyticsSendResult;
 
 /** The two routes, as each app reaches them. */
 export interface AnalyticsTransport {
   consent(body: {
     analyticsDeviceId: string;
-    state: 'GRANTED' | 'WITHDRAWN';
+    state: `${ConsentState}`;
     policyVersion: string;
   }): Promise<SendResult>;
   events(
@@ -103,7 +105,7 @@ export interface AnalyticsDeps {
 export interface NarrationFields {
   readonly placeId: string;
   /** The language the story played in. */
-  readonly lang: string;
+  readonly lang: Language;
 }
 
 /** What `record` takes: the type's own fields; the client adds the rest. */
@@ -121,8 +123,8 @@ export type RecordInput =
       listenMs: number;
     }
   | { type: AnalyticsEventType.PLACE_OPENED; placeId: string }
-  | { type: AnalyticsEventType.QR_SCANNED; target: 'PLACE' | 'TOUR' }
-  | { type: AnalyticsEventType.LANGUAGE_SELECTED; lang: string }
+  | { type: AnalyticsEventType.QR_SCANNED; target: CodeTargetType }
+  | { type: AnalyticsEventType.LANGUAGE_SELECTED; lang: Language }
   | {
       type: AnalyticsEventType.PACK_INSTALLED;
       props: AnalyticsEventProps[AnalyticsEventType.PACK_INSTALLED];

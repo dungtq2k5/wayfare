@@ -3,7 +3,7 @@ import { SubscriptionStatus } from '../billing/enums';
 import { BASIC_LANGUAGES, CONTENT_LANGUAGES, LONG_TAIL_LANGUAGES } from '../common/languages';
 import type { Language } from '../common/languages';
 import { MAX_VOUCHER_COMMISSION_BPS } from '../money/fees';
-import { PLATFORM_CEILINGS } from './ceilings';
+import { LIMIT_DIMENSIONS, PLATFORM_CEILINGS } from './ceilings';
 import type { LimitDimension } from './ceilings';
 
 /** Which languages a plan narrates — rdm-spec B-1 `narration_language_scope`. */
@@ -110,7 +110,5 @@ export function scopeCoversLanguage(scope: NarrationLanguageScope, lang: Languag
 
 /** True when every limit in `plan` is within its ceiling — checked when a plan is saved (conventions §4.4). */
 export function planWithinCeilings(plan: Entitlements): boolean {
-  return (Object.keys(PLATFORM_CEILINGS) as LimitDimension[]).every(
-    (dimension) => plan[dimension] <= PLATFORM_CEILINGS[dimension],
-  );
+  return LIMIT_DIMENSIONS.every((dimension) => plan[dimension] <= PLATFORM_CEILINGS[dimension]);
 }

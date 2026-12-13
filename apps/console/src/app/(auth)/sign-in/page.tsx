@@ -1,4 +1,4 @@
-import { safeNext } from '../../../session/next';
+import { safeNext } from '@wayfare/ui/next';
 import { SignInForm } from './sign-in-form';
 
 /** Sign in (C1–C1c, C5). */

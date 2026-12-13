@@ -13,13 +13,19 @@ import {
   LONG_TAIL_LANGUAGES,
   CONTENT_LANGUAGES,
 } from '@wayfare/contracts';
-import { BUNDLE_LOCALES, bundleSourceHash, readUiBundle, UI_NAMESPACES } from '@wayfare/i18n';
+import {
+  bundleSourceHash,
+  committedLocales,
+  isCommitted,
+  readUiBundle,
+  UI_NAMESPACES,
+} from '@wayfare/i18n';
 import { PrismaClient } from '../../generated/prisma/client';
 
-/** The languages an app may ask for that nobody has committed a translation of yet. */
-function uncommitted(): string[] {
+/** The languages an app may ask for that nobody has committed `namespace`'s translation of yet. */
+function uncommitted(namespace: (typeof UI_NAMESPACES)[number]): string[] {
   return [...CONTENT_LANGUAGES, ...LONG_TAIL_LANGUAGES].filter(
-    (lang) => !(BUNDLE_LOCALES as readonly string[]).includes(lang),
+    (lang) => !isCommitted(namespace, lang),
   );
 }
 
@@ -28,7 +34,7 @@ export async function seedSystemBundles(prisma: PrismaClient): Promise<string[]>
   const lines: string[] = [];
   for (const namespace of UI_NAMESPACES) {
     const sourceHash = bundleSourceHash(namespace);
-    for (const locale of BUNDLE_LOCALES) {
+    for (const locale of committedLocales(namespace)) {
       const messages = readUiBundle(locale, namespace);
       const existing = await prisma.uiBundle.findUnique({
         where: { namespace_locale_sourceHash: { namespace, locale, sourceHash } },
@@ -81,10 +87,12 @@ async function main(): Promise<void> {
         `(${process.env.PRISMA_DB ?? 'working'})`,
     );
     // Said plainly, because it is the difference between a translated app and an English one.
-    console.log(
-      `  committed locales: ${BUNDLE_LOCALES.join(', ')}; machine-translated on first request: ` +
-        `${uncommitted().join(', ')}`,
-    );
+    for (const namespace of UI_NAMESPACES) {
+      console.log(
+        `  ${namespace}: committed ${committedLocales(namespace).join(', ')}; ` +
+          `machine-translated on first request: ${uncommitted(namespace).join(', ')}`,
+      );
+    }
   } finally {
     await prisma.$disconnect();
   }

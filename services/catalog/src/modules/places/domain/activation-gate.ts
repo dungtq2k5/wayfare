@@ -1,10 +1,11 @@
 import { AudioStatus } from '@wayfare/contracts';
+import type { PlaceGateMissing } from '@wayfare/contracts';
 
 // Widened: statuses are read from the database as plain strings.
 const READY: string = AudioStatus.READY;
 
 /** What the gate may still wait for. */
-export type GateMissing = 'en.text' | 'en.audio' | 'activation';
+export type GateMissing = PlaceGateMissing;
 
 /** The Place side of the gate. */
 export interface GatePlace {

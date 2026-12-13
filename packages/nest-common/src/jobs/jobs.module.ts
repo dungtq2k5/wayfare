@@ -38,11 +38,35 @@ export interface JobsOptions {
   /** Where runs are recorded (rdm-spec §2.12). */
   readonly db: RawSqlTx;
   readonly jobs: readonly ScheduledJob[];
+  /**
+   * The service's `SCHEDULED_JOBS`, the list its health is judged against (rdm-spec §2.12): the
+   * scheduled names must be exactly these, or the service refuses to start.
+   */
+  readonly expected: readonly string[];
   /** False in tests: nothing is scheduled and no worker starts. */
   readonly enabled: boolean;
 }
 
 const JOBS_OPTIONS = Symbol('JOBS_OPTIONS');
+
+/**
+ * Throws unless the jobs handed to `JobsModule` are, by name, exactly the service's
+ * `SCHEDULED_JOBS`, each once: a job listed but never scheduled, scheduled but never listed, or
+ * named twice would otherwise go unnoticed until someone read `job_runs`.
+ */
+export function assertSchedule(options: Pick<JobsOptions, 'service' | 'jobs' | 'expected'>): void {
+  const names = options.jobs.map((job) => job.name);
+  const twice = names.filter((name, at) => names.indexOf(name) !== at);
+  const missing = options.expected.filter((name) => !names.includes(name));
+  const unlisted = names.filter((name) => !options.expected.includes(name));
+  if (twice.length + missing.length + unlisted.length === 0) return;
+  throw new Error(
+    `${options.service}: the scheduled jobs don't match SCHEDULED_JOBS` +
+      (missing.length > 0 ? `; listed, not scheduled: ${missing.join(', ')}` : '') +
+      (unlisted.length > 0 ? `; scheduled, not listed: ${unlisted.join(', ')}` : '') +
+      (twice.length > 0 ? `; scheduled twice: ${twice.join(', ')}` : ''),
+  );
+}
 
 /** A `redis://` URL as BullMQ connection options. Workers need `maxRetriesPerRequest: null`. */
 export function bullConnection(redisUrl: string, connectionName: string): ConnectionOptions {
@@ -73,6 +97,7 @@ export class JobScheduler implements OnApplicationBootstrap, OnApplicationShutdo
   private readonly recorder: JobRunRecorder;
 
   constructor(@Inject(JOBS_OPTIONS) private readonly options: JobsOptions) {
+    assertSchedule(options);
     this.recorder = new JobRunRecorder(options.db);
     this.queue = options.enabled
       ? new Queue(this.queueName, {

@@ -6,9 +6,7 @@ appId: app.wayfare
 - launchApp:
     clearState: false
 - tapOn: 'Settings'
-- scrollUntilVisible:
-    element: 'Diagnostics'
-- tapOn: 'Diagnostics'
+- runFlow: ../../common/diagnostics.yaml
 - scrollUntilVisible:
     element: 'Offer two places to the player'
 - tapOn: 'Offer two places to the player'

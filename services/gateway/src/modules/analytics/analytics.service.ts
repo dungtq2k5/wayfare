@@ -2,12 +2,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   APP_VERSION_HEADER,
   CLIENT_HEADER,
+  MAX_VERSION_LENGTH,
   Platform,
   RUNTIME_KEY_TTL_SECONDS,
   runtimeKey,
 } from '@wayfare/contracts';
 import { consentStateProto } from '@wayfare/contracts/grpc';
-import { deviceIdOf } from '@wayfare/nest-common';
+import { deviceIdOf, REDIS } from '@wayfare/nest-common';
 import type { RequestContext } from '@wayfare/nest-common';
 import type { Request } from 'express';
 import type { Redis } from 'ioredis';
@@ -16,13 +17,13 @@ import {
   AnalyticsServiceGrpcClient,
 } from '../analytics-client/analytics-service-grpc.client';
 import { CatalogServiceGrpcClient } from '../catalog/catalog-service-grpc.client';
-import { REDIS } from '../ops/redis.module';
 import type {
   AnalyticsConsentDto,
   AnalyticsEventsDto,
   TelemetryActivityDto,
 } from './dto/analytics.dto';
 import type { AnalyticsEventsResponseDto } from './dto/analytics-response.dto';
+import type { WayfareClient } from '@wayfare/contracts';
 
 /** How long the live Areas are trusted before catalog is asked again. */
 const AREAS_TTL_MS = 5 * 60_000;
@@ -67,9 +68,14 @@ export class AnalyticsService {
       {
         analyticsDeviceId: body.analyticsDeviceId,
         eventsJson: body.events.map((event) => JSON.stringify(event)),
-        platform: request.header(CLIENT_HEADER) === 'web' ? Platform.WEB : Platform.ANDROID,
+        platform:
+          request.header(CLIENT_HEADER) === ('web' satisfies WayfareClient)
+            ? Platform.WEB
+            : Platform.ANDROID,
         appVersion:
-          version === undefined || version === '' ? UNKNOWN_VERSION : version.slice(0, 32),
+          version === undefined || version === ''
+            ? UNKNOWN_VERSION
+            : version.slice(0, MAX_VERSION_LENGTH),
       },
       ANALYTICS_CALLER,
     );

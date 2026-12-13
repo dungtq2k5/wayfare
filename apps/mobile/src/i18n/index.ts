@@ -1,23 +1,12 @@
-// Hermes has no complete Intl.PluralRules, and ICU plurals (`{count, plural, …}`) need it: without
-// it every plural renders as its raw message. The polyfill installs only where it is missing.
-// Every served language: a long-tail switch shows that language's machine-translated bundle.
-import '@formatjs/intl-pluralrules/polyfill.js';
-import '@formatjs/intl-pluralrules/locale-data/en.js';
-import '@formatjs/intl-pluralrules/locale-data/vi.js';
-import '@formatjs/intl-pluralrules/locale-data/zh.js';
-import '@formatjs/intl-pluralrules/locale-data/ja.js';
-import '@formatjs/intl-pluralrules/locale-data/ko.js';
-import '@formatjs/intl-pluralrules/locale-data/fr.js';
-import '@formatjs/intl-pluralrules/locale-data/de.js';
-import '@formatjs/intl-pluralrules/locale-data/es.js';
-import '@formatjs/intl-pluralrules/locale-data/ru.js';
-import '@formatjs/intl-pluralrules/locale-data/th.js';
-import '@formatjs/intl-pluralrules/locale-data/id.js';
-import '@formatjs/intl-pluralrules/locale-data/ms.js';
-import '@formatjs/intl-pluralrules/locale-data/hi.js';
+// Hermes' missing Intl APIs first: every message is formatted through them (./intl says why).
+import './intl';
 import { i18nBundle, NETWORK_ERROR_CODE, ApiError } from '@wayfare/api-client';
+import { isCommitted } from '@wayfare/i18n/client';
 import en from '@wayfare/i18n/locales/en/tourist.json';
+import ja from '@wayfare/i18n/locales/ja/tourist.json';
+import ko from '@wayfare/i18n/locales/ko/tourist.json';
 import vi from '@wayfare/i18n/locales/vi/tourist.json';
+import zhHans from '@wayfare/i18n/locales/zh-Hans/tourist.json';
 import { Directory, File, Paths } from 'expo-file-system';
 import { getLocales } from 'expo-localization';
 import i18next from 'i18next';
@@ -29,14 +18,16 @@ import { useSwitchHolds } from './switch-holds';
 import { touristFrom } from './tourist';
 import type { Tourist } from './tourist';
 import type { BundleLoaderDeps, BundleOutcome, CachedBundle } from './bundles';
-import { normalizeLang } from '@wayfare/contracts';
+import { normalizeLang, UiBundleNamespace, UiBundleStatus } from '@wayfare/contracts';
+import type { Language } from '@wayfare/contracts';
 
-export const NAMESPACE = 'tourist';
+export const NAMESPACE = UiBundleNamespace.TOURIST;
 
-/** Bundled in the app: the picker and the first run work with no network. */
-const BUNDLED = ['en', 'vi'] as const;
-export const isBundled = (language: string): boolean =>
-  (BUNDLED as readonly string[]).includes(language);
+/**
+ * Bundled in the app (the tourist namespace's committed locales): the picker, the first run and a
+ * switch work with no network and no wait.
+ */
+export const isBundled = (locale: string): boolean => isCommitted('tourist', locale);
 
 /** The phone's own language when the app ships its strings, English otherwise. */
 function deviceLanguage(): string {
@@ -54,7 +45,13 @@ void i18next
     fallbackLng: 'en',
     ns: [NAMESPACE],
     defaultNS: NAMESPACE,
-    resources: { en: { [NAMESPACE]: en }, vi: { [NAMESPACE]: vi } },
+    resources: {
+      en: { [NAMESPACE]: en },
+      vi: { [NAMESPACE]: vi },
+      'zh-Hans': { [NAMESPACE]: zhHans },
+      ja: { [NAMESPACE]: ja },
+      ko: { [NAMESPACE]: ko },
+    },
     keySeparator: false,
     nsSeparator: false,
     interpolation: { escapeValue: false },
@@ -73,7 +70,7 @@ const deps: BundleLoaderDeps = {
     const { data } = await i18nBundle(NAMESPACE, locale, sourceHash ? { sourceHash } : undefined);
     // Diagnostics' hold: the bundle answers as still translating, with English, as the server does.
     if (useSwitchHolds.getState().holdBundle) {
-      return { ...data, status: 'PENDING', messages: {}, retryAfterMs: null };
+      return { ...data, status: UiBundleStatus.PENDING, messages: {}, retryAfterMs: null };
     }
     return data;
   },
@@ -124,8 +121,8 @@ export async function uiFromPhone(locale: string): Promise<boolean> {
  * react-i18next re-renders on a language change, not on added messages; `landed` is told.
  */
 export async function showLanguage(
-  language: string,
-  landed: (language: string) => void,
+  language: Language,
+  landed: (language: Language) => void,
 ): Promise<void> {
   await i18next.changeLanguage(language);
   if (isBundled(language)) return;

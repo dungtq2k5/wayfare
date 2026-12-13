@@ -1,4 +1,4 @@
-import { ApiError } from '@wayfare/api-client';
+import { hasErrorCode } from '@wayfare/api-client';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CircleCheck, Clock, ShieldCheck, User } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
@@ -27,7 +27,7 @@ import { TextField } from '../../src/ui/text-field';
 import { showToast } from '../../src/ui/toast';
 import { FormScroll } from '../../src/ui/form-scroll';
 
-const expired = (error: unknown) => error instanceof ApiError && error.code === 'TOKEN_EXPIRED';
+const expired = (error: unknown) => hasErrorCode(error, 'TOKEN_EXPIRED');
 
 type State =
   | { kind: 'loading' }

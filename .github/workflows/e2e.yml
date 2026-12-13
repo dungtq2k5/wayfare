@@ -111,7 +111,10 @@ jobs:
       - name: Sample the runner's load
         run: (vmstat -t 5 > "$RUNNER_TEMP/vmstat.log" &)
 
+      # The screens' analytics count to a pinned day; the flows' to yesterday (stack.sh).
       - name: A fresh stack, migrated and seeded
+        env:
+          STACK_SUITE: ${{ matrix.flows && 'flows' || 'screens' }}
         run: apps/console/e2e/screens/stack.sh up
 
       - name: ${{ matrix.name }}
