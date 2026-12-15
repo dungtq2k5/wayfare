@@ -3,6 +3,8 @@
 import { ApiError, uploadsConfirm, uploadsCreate } from '@wayfare/api-client';
 import { MAX_UPLOAD_BYTES, UPLOAD_CONTENT_TYPES } from '@wayfare/contracts';
 
+const STORAGE_PUT_TIMEOUT_MS = 120_000;
+
 /** A photo the form holds: one already on the Place, or a new confirmed upload. */
 export type FormPhoto =
   | { readonly key: string; readonly photoId: string; readonly preview: string; altTextVi: string }
@@ -13,7 +15,7 @@ export type FormPhoto =
       altTextVi: string;
     };
 
-/** Why a file was refused before or while uploading, as an API code with its details. */
+/** Why a file was refused before or while uploading, as a failure code with its details. */
 export class UploadRefused extends Error {
   constructor(
     readonly code: string,
@@ -53,15 +55,18 @@ function put(
   file: File,
   onProgress: (percent: number) => void,
 ): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open('PUT', url);
+    request.timeout = STORAGE_PUT_TIMEOUT_MS;
     for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
     };
     request.onload = () => resolve(request.status >= 200 && request.status < 300);
     request.onerror = () => resolve(false);
+    request.ontimeout = () => reject(new UploadRefused('UPLOAD_TIMEOUT'));
+    request.onabort = () => reject(new UploadRefused('UPLOAD_ABORTED'));
     request.send(file);
   });
 }

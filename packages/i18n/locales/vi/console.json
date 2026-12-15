@@ -467,6 +467,8 @@
   "placeForm.created": "Đã tạo địa điểm",
   "error.UPLOAD_TOO_LARGE": "Ảnh này nặng {size} MB. Hãy dùng ảnh dưới 5 MB.",
   "error.UPLOAD_TYPE_MISMATCH": "Tệp này không phải ảnh JPEG, PNG hoặc WebP.",
+  "error.UPLOAD_TIMEOUT": "Đã hết thời gian tải ảnh. Hãy kiểm tra kết nối và thử lại.",
+  "error.UPLOAD_ABORTED": "Đã hủy tải ảnh. Hãy chọn lại ảnh để thử lại.",
   "error.UPLOAD_NOT_READY": "Ảnh chưa tải lên xong. Hãy thêm lại.",
   "error.CATEGORY_NOT_APPLICABLE": "Loại này dành cho cơ sở có chủ. Hãy chọn loại khác.",
   "error.LOCATION_OUTSIDE_AREAS": "Ghim nằm ngoài mọi khu vực Wayfare phục vụ. Hãy đặt vào trong một khu vực.",

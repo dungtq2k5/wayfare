@@ -467,6 +467,8 @@
   "placeForm.created": "Place created",
   "error.UPLOAD_TOO_LARGE": "That photo is {size} MB. Use one under 5 MB.",
   "error.UPLOAD_TYPE_MISMATCH": "That file isn't a JPEG, PNG or WebP photo.",
+  "error.UPLOAD_TIMEOUT": "The photo upload timed out. Check your connection and try again.",
+  "error.UPLOAD_ABORTED": "The photo upload was canceled. Add the photo again to retry.",
   "error.UPLOAD_NOT_READY": "That photo didn't finish uploading. Add it again.",
   "error.CATEGORY_NOT_APPLICABLE": "That category is for venues with an owner. Choose another.",
   "error.LOCATION_OUTSIDE_AREAS": "The pin is outside every area Wayfare covers. Move it into one.",

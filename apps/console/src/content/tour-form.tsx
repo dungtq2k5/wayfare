@@ -51,7 +51,7 @@ import { useMapStyle } from './place-page';
 import { useAreas, useNames } from './reference';
 import type { TourDetail } from './tour-page';
 import { formatDistance } from './tour-words';
-import { uploadPhoto } from './uploads';
+import { UploadRefused, uploadPhoto } from './uploads';
 import { printedCode, statusTone } from './words';
 
 /** A stop the form holds: its Place as the editor shows it. */
@@ -270,11 +270,16 @@ export function TourForm({ tour }: { tour: TourDetail | null }) {
   };
 
   const pickCover = async (file: File) => {
+    setAlert(null);
     try {
       const photo = await uploadPhoto(file, undefined, 'TOUR_COVER');
       setCover({ uploadId: 'uploadId' in photo ? photo.uploadId : null, url: photo.preview });
     } catch (error) {
-      setAlert(errorText(error, translator));
+      setAlert(
+        error instanceof UploadRefused
+          ? tDynamic(`error.${error.code}`, error.details)
+          : errorText(error, translator),
+      );
     }
   };
 

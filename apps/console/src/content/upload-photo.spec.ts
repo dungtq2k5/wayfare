@@ -16,11 +16,12 @@ const { UploadRefused, uploadPhoto } = await import('./uploads');
 /** The storage `PUT`, as far as the upload uses it: the test says how it ends. */
 class FakeRequest {
   static last: FakeRequest | null = null;
-  static outcome: { status: number } | 'error' = { status: 200 };
+  static outcome: { status: number } | 'error' | 'timeout' | 'abort' = { status: 200 };
   static progress: { lengthComputable: boolean; loaded: number; total: number }[] = [];
   method = '';
   url = '';
   status = 0;
+  timeout = 0;
   headers: Record<string, string> = {};
   sent: unknown = null;
   upload: {
@@ -29,6 +30,8 @@ class FakeRequest {
   } = { onprogress: null };
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
+  ontimeout: (() => void) | null = null;
+  onabort: (() => void) | null = null;
   constructor() {
     FakeRequest.last = this;
   }
@@ -43,6 +46,8 @@ class FakeRequest {
     this.sent = body;
     for (const event of FakeRequest.progress) this.upload.onprogress?.(event);
     if (FakeRequest.outcome === 'error') this.onerror?.();
+    else if (FakeRequest.outcome === 'timeout') this.ontimeout?.();
+    else if (FakeRequest.outcome === 'abort') this.onabort?.();
     else {
       this.status = FakeRequest.outcome.status;
       this.onload?.();
@@ -131,6 +136,21 @@ describe('one photo through the uploads (K4)', () => {
     FakeRequest.outcome = 'error';
     await expect(uploadPhoto(photo)).rejects.toMatchObject({ code: 'UPLOAD_NOT_READY' });
     expect(api.uploadsConfirm).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['timeout', 'UPLOAD_TIMEOUT'],
+    ['abort', 'UPLOAD_ABORTED'],
+  ] as const)('skips confirmation after %s and allows a fresh upload', async (outcome, code) => {
+    FakeRequest.outcome = outcome;
+    await expect(uploadPhoto(photo)).rejects.toMatchObject({ code });
+    expect(FakeRequest.last?.timeout).toBe(120_000);
+    expect(api.uploadsConfirm).not.toHaveBeenCalled();
+
+    FakeRequest.outcome = { status: 200 };
+    api.uploadsCreate.mockResolvedValueOnce({ data: { ...signed.data, uploadId: 'retry' } });
+    await expect(uploadPhoto(photo)).resolves.toMatchObject({ uploadId: 'retry' });
+    expect(api.uploadsConfirm).toHaveBeenCalledExactlyOnceWith('retry');
   });
 
   it('turns a refused confirmation into its code, and passes anything else on', async () => {
