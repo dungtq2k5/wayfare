@@ -26,6 +26,54 @@ async function asAdmin(page: Page) {
   await signIn(page, admin.email, admin.password);
 }
 
+async function mockRegistrations(page: Page) {
+  const requests: URLSearchParams[] = [];
+  await page.route('**/api/v1/admin/owner-registrations?*', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    if (query.get('pageSize') === '1') return route.fallback();
+    requests.push(query);
+    const number = Number(query.get('page'));
+    const status = query.get('status') ?? 'PENDING';
+    const row = {
+      id: '0190a0b0-0000-7000-8000-000000000002',
+      businessName: `${query.get('q') ?? 'All'} ${status} page ${number}`,
+      businessRegistrationNo: null,
+      contactName: 'Test contact',
+      contactPhone: '+84900000000',
+      submittedAt: new Date().toISOString(),
+      status,
+    };
+    return route.fulfill({
+      json: { data: number > 2 ? [] : [row], meta: { page: number, pageSize: 20, total: 21 } },
+    });
+  });
+  return requests;
+}
+
+test('registration search waits for the final term and resets the page once', async ({ page }) => {
+  await asAdmin(page);
+  const requests = await mockRegistrations(page);
+  await page.clock.install();
+  await page.goto('/registrations');
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page.getByRole('link', { name: 'All PENDING page 2' })).toBeVisible();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  requests.length = 0;
+  const search = page.getByRole('searchbox', { name: 'Search a business or a contact' });
+  await search.fill('Ca');
+  await page.clock.runFor(200);
+  await search.fill('  Cafe  ');
+  await page.clock.runFor(200);
+  expect(requests).toHaveLength(0);
+  await page.clock.runFor(100);
+  await page.clock.resume();
+  await expect(page.getByRole('link', { name: 'Cafe PENDING page 1' })).toBeVisible();
+  expect(requests.map((query) => [query.get('q'), query.get('page')])).toEqual([['Cafe', '1']]);
+
+  await search.clear();
+  await expect(page.getByRole('link', { name: 'All PENDING page 1' })).toBeVisible();
+});
+
 test('submission filters and page survive reload and reset when the filter changes', async ({
   page,
 }) => {

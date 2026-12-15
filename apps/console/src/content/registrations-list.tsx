@@ -17,7 +17,7 @@ import { EmptyState } from '@wayfare/ui/states';
 import { StatusBadge } from '@wayfare/ui/surfaces';
 import { SearchX, UserPlus } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { failureOf } from '../client/errors';
 import { ClearFilters, Filter } from '../components/filter';
 import { useConsole } from '../i18n/provider';
@@ -27,6 +27,7 @@ import { ErrorView } from '../states/states';
 import { REGISTRATION_TONES } from './registration-page';
 
 const PAGE_SIZE = 20;
+const SEARCH_DELAY_MS = 300;
 
 type Row = Awaited<ReturnType<typeof adminOwnerRegistrationsList>>['data'][number];
 
@@ -37,7 +38,18 @@ export function RegistrationsList() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<OwnerRegistrationStatus | null>(null);
   const [page, setPage] = useState(1);
-  const q = search.trim();
+  const [q, setQ] = useState('');
+  const term = search.trim();
+  useEffect(() => {
+    if (term === q) return;
+    // Apply the search and page together to avoid fetching page one of the old results.
+    const timer = window.setTimeout(() => {
+      setQ(term);
+      setPage(1);
+    }, SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [term, q]);
+
   const params: AdminOwnerRegistrationsListParams = {
     page,
     pageSize: PAGE_SIZE,
@@ -84,8 +96,12 @@ export function RegistrationsList() {
           placeholder={t('registrations.search')}
           value={search}
           onChange={(event) => {
-            setSearch(event.target.value);
-            setPage(1);
+            const value = event.target.value;
+            setSearch(value);
+            if (value.trim() === '' && q !== '') {
+              setQ('');
+              setPage(1);
+            }
           }}
         />
         <Filter
@@ -101,11 +117,12 @@ export function RegistrationsList() {
             setPage(1);
           }}
         />
-        {q !== '' || status !== null ? (
+        {term !== '' || status !== null ? (
           <ClearFilters
             label={t('places.clearFilters')}
             onClear={() => {
               setSearch('');
+              setQ('');
               setStatus(null);
               setPage(1);
             }}
