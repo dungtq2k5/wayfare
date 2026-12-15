@@ -129,6 +129,29 @@ test('little data: counts, "—", why the chart is quiet, a real zero', async ({
   await expect(page.getByText(/^Live since /)).toBeVisible();
 });
 
+test('a nonexistent calendar day stays editable and never reaches the stats API', async ({
+  page,
+}) => {
+  await as(page, 'owner-2@wayfare.test');
+  await page.goto('/owner/stats');
+  await expect(page.getByText(/^Counted through/)).toBeVisible();
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/owner/stats/places?')) requests.push(request.url());
+  });
+  await page.getByRole('button', { name: 'Custom…' }).click();
+  const from = page.getByRole('textbox', { name: 'From' });
+  await from.fill('2026-02-31');
+  await page.getByRole('textbox', { name: 'To' }).fill('2026-03-05');
+  await page.getByRole('button', { name: 'Show' }).click();
+  await expect(from).toHaveValue('2026-02-31');
+  await expect(page.getByText('Enter valid dates for both the start and the end.')).toBeVisible();
+  expect(requests).toEqual([]);
+  await from.fill('2026-02-28');
+  await page.getByRole('button', { name: 'Show' }).click();
+  await expect(page).toHaveURL(/from=2026-02-28&to=2026-03-05/);
+});
+
 test('range sabotage: 94 days refused unasked; fast clicks end on the last; reload; not found; the plan changed', async ({
   page,
 }) => {

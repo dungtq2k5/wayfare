@@ -36,6 +36,31 @@ describe('the range', () => {
     },
   );
 
+  it('keeps a one-day leap-year range and counts both ends across February', () => {
+    const leap = { from: '2024-02-29', to: '2024-02-29' };
+    expect(parseRange(new URLSearchParams(leap))).toEqual({ kind: 'custom', ...leap });
+    expect(daysIn(leap.from, leap.to)).toBe(1);
+    expect(daysIn('2024-02-28', '2024-03-01')).toBe(3);
+  });
+
+  it('moves the quick range at midnight in Vietnam, including across years', () => {
+    const quick = { kind: 'quick', days: 7 } as const;
+    expect(rangeDays(quick, new Date('2026-12-31T16:59:59Z')).to).toBe('2026-12-30');
+    expect(rangeDays(quick, new Date('2026-12-31T17:00:00Z'))).toEqual({
+      from: '2026-12-25',
+      to: '2026-12-31',
+    });
+  });
+
+  it('falls back to the quick range for incomplete links and removes stale dates', () => {
+    const params = new URLSearchParams('metric=started&range=7&from=2026-01-01');
+    expect(parseRange(params)).toEqual({ kind: 'quick', days: 7 });
+    params.set('to', '2026-01-02');
+    expect(parseRange(params).kind).toBe('custom');
+    expect(rangeQuery(params, { kind: 'quick', days: 90 })).toBe('metric=started&range=90');
+    expect(params.get('to')).toBe('2026-01-02');
+  });
+
   it('round-trips the address, keeping its other parameters; 30 days by default', () => {
     const custom = { kind: 'custom', from: '2026-10-01', to: '2026-10-31' } as const;
     const query = rangeQuery(new URLSearchParams('metric=started&range=7'), custom);
