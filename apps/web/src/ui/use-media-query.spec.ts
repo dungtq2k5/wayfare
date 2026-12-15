@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook, settle } from '@wayfare/ui/testing';
 import { DESK, TABLET, useMediaQuery } from './use-media-query';
@@ -38,5 +40,13 @@ describe('useMediaQuery (the handoff’s widths)', () => {
     expect(rendered.current()).toBe(true);
     rendered.unmount();
     expect(media.listeners.size).toBe(0);
+  });
+
+  it('answers false on the server even when the window is wide', () => {
+    fakeMatchMedia(true);
+    function Probe() {
+      return createElement('span', null, useMediaQuery(TABLET) ? 'wide' : 'narrow');
+    }
+    expect(renderToString(createElement(Probe))).toBe('<span>narrow</span>');
   });
 });
