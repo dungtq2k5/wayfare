@@ -37,6 +37,7 @@ import { useConsole } from '../i18n/provider';
 import { relativeTime } from '../notifications/text';
 import { useCan } from '../shell/can';
 import { useMe } from '../shell/me';
+import { invalidateReviewQueue } from '../shell/queue-counts';
 import { DecisionDialog } from './decision-dialog';
 import type { DecisionNotes } from './decision-dialog';
 import { insidePolygon } from '@wayfare/ui/geo';
@@ -222,8 +223,7 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
   const fieldList = [...conflicted].map((field) => tDynamic(`field.${field}`)).join(', ');
 
   const finished = () => {
-    void queries.invalidateQueries({ queryKey: ['submissions'] });
-    void queries.invalidateQueries({ queryKey: ['nav-counts'] });
+    void invalidateReviewQueue(queries, 'submissions');
   };
   const refusal = async (error: unknown) => {
     if (hasErrorCode(error, 'INVALID_STATE')) {

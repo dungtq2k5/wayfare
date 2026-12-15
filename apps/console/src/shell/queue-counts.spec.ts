@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('@wayfare/api-client', () => api);
 
-const { useQueueCounts } = await import('./queue-counts');
+const { invalidateReviewQueue, useQueueCounts } = await import('./queue-counts');
 const { useCan } = await import('./can');
 
 const counts = async () => {
@@ -31,6 +31,35 @@ describe('the waiting counts beside the queues (K9)', () => {
       pageSize: 1,
     });
   });
+
+  it.each(['submissions', 'registrations'] as const)(
+    'refreshes just the %s list and badge after a decision',
+    async (queue) => {
+      me.permissions = ['submission.read', 'owner_registration.read'];
+      const { queries, current, unmount } = await renderHook(useQueueCounts);
+      await settle();
+      expect(current()).toEqual({ submissions: 7, registrations: 2 });
+      const other = queue === 'submissions' ? 'registrations' : 'submissions';
+      const params = { page: 2, status: 'PENDING' };
+      queries.setQueryData([queue, params], []);
+      queries.setQueryData([other, params], []);
+      const read =
+        queue === 'submissions' ? api.adminSubmissionsList : api.adminOwnerRegistrationsList;
+      read.mockResolvedValueOnce({ meta: { total: 0 } });
+
+      await invalidateReviewQueue(queries, queue);
+      await settle();
+
+      expect(current()).toEqual({ submissions: 7, registrations: 2, [queue]: 0 });
+      expect(queries.getQueryState([queue, params])?.isInvalidated).toBe(true);
+      expect(queries.getQueryState([other, params])?.isInvalidated).toBe(false);
+      expect(api.adminSubmissionsList).toHaveBeenCalledTimes(queue === 'submissions' ? 2 : 1);
+      expect(api.adminOwnerRegistrationsList).toHaveBeenCalledTimes(
+        queue === 'registrations' ? 2 : 1,
+      );
+      unmount();
+    },
+  );
 
   it('asks nothing, and shows no count, for a queue the person can’t read', async () => {
     me.permissions = ['submission.read'];

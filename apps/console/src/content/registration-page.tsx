@@ -26,6 +26,7 @@ import { useConsole } from '../i18n/provider';
 import { relativeTime } from '../notifications/text';
 import { useCan } from '../shell/can';
 import { useMe } from '../shell/me';
+import { invalidateReviewQueue } from '../shell/queue-counts';
 import { DecisionDialog } from './decision-dialog';
 import type { DecisionNotes } from './decision-dialog';
 import { Facts } from './place-sections';
@@ -118,8 +119,7 @@ export function RegistrationPage({ initial }: { initial: Detail }) {
           decisionNote: notes.decisionNote ?? '',
           ...notes,
         });
-      void queries.invalidateQueries({ queryKey: ['registrations'] });
-      void queries.invalidateQueries({ queryKey: ['nav-counts'] });
+      void invalidateReviewQueue(queries, 'registrations');
       toast.success(which === 'approve' ? t('approve.done') : t('reject.done'));
       router.push('/registrations');
     } catch (error) {
