@@ -604,6 +604,15 @@ export function MapPage({
   );
 }
 
+/** Arrow keys move the list's tab, the tab pattern (WAI-ARIA). */
+const TAB_STEPS: Record<string, number> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
+const LIST_TABS = ['places', 'tours'] as const;
+
 /** *Places · Tours* (TW1): an area's Places and its tours, the list's two views. */
 function ListTabs({
   tab,
@@ -613,11 +622,22 @@ function ListTabs({
   onTab: (tab: 'places' | 'tours') => void;
 }) {
   const { t } = useWeb();
+  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = TAB_STEPS[event.key];
+    if (step === undefined) return;
+    const next = LIST_TABS[(LIST_TABS.indexOf(tab) + step + LIST_TABS.length) % LIST_TABS.length];
+    if (next === undefined) return;
+    onTab(next);
+    event.currentTarget.querySelector<HTMLButtonElement>(`[data-value="${next}"]`)?.focus();
+    event.preventDefault();
+  };
   const item = (value: 'places' | 'tours', Icon: typeof MapPin, label: string) => (
     <button
       type="button"
       role="tab"
       aria-selected={tab === value}
+      tabIndex={tab === value ? 0 : -1}
+      data-value={value}
       onClick={() => onTab(value)}
       className={cn(
         'inline-flex h-11 items-center gap-2 border-b-2 px-4 text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -631,7 +651,7 @@ function ListTabs({
     </button>
   );
   return (
-    <div role="tablist" className="mx-4 flex border-b border-border">
+    <div role="tablist" onKeyDown={onKey} className="mx-4 flex border-b border-border">
       {item('places', MapPin, t('tours.places'))}
       {item('tours', Route, t('tours.tours'))}
     </div>
