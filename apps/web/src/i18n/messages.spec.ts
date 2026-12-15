@@ -9,6 +9,13 @@ describe('the web’s messages (K1)', () => {
     expect(ENGLISH['category.CAFE']).toBeTypeOf('string');
     expect(BUNDLED.vi!['category.CAFE']).not.toBe(ENGLISH['category.CAFE']);
   });
+
+  it('ships every English key in each bundled language, so none falls back to English unseen', () => {
+    for (const [lang, messages] of Object.entries(BUNDLED)) {
+      const missing = Object.keys(ENGLISH).filter((key) => messages?.[key] === undefined);
+      expect(missing, lang).toEqual([]);
+    }
+  });
 });
 
 describe('a translator', () => {
