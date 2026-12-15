@@ -21,8 +21,20 @@ describe('the range', () => {
     expect(daysIn('2026-08-06', '2026-11-06')).toBe(93);
     expect(customProblem('2026-08-05', '2026-11-06')).toBe('tooLong');
     expect(customProblem('2026-11-06', '2026-11-01')).toBe('order');
-    expect(customProblem('6 Nov', '2026-11-01')).toBe('order');
+    expect(customProblem('6 Nov', '2026-11-01')).toBe('invalid');
   });
+
+  it.each(['2026-02-29', '2026-02-31', '2026-04-31', '2026-13-01'])(
+    'rejects a nonexistent day %s in either field and in a shared link',
+    (day) => {
+      expect(customProblem(day, '2026-12-31')).toBe('invalid');
+      expect(customProblem('2026-01-01', day)).toBe('invalid');
+      expect(parseRange(new URLSearchParams({ from: day, to: day }))).toEqual({
+        kind: 'quick',
+        days: 30,
+      });
+    },
+  );
 
   it('round-trips the address, keeping its other parameters; 30 days by default', () => {
     const custom = { kind: 'custom', from: '2026-10-01', to: '2026-10-31' } as const;

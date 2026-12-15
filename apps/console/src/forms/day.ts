@@ -1,3 +1,8 @@
+import { zBusinessDay } from '@wayfare/contracts';
+
+/** Only format or send complete ISO days that exist on the calendar. */
+export const isDay = (value: string) => zBusinessDay.safeParse(value).success;
+
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 /**
@@ -18,7 +23,6 @@ export function parseDay(text: string): string | null {
   else if (numbers.length === 3 && numbers[0]! > 999) [year, month, day] = numbers;
   else if (numbers.length === 3) [day, month, year] = numbers;
   if (day === undefined || month === undefined || year === undefined || year < 1000) return null;
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
-  return date.toISOString().slice(0, 10);
+  const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return isDay(iso) ? iso : null;
 }

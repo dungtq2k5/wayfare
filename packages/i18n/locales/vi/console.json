@@ -2785,6 +2785,7 @@
   "range.to": "Đến ngày",
   "range.show": "Xem",
   "range.tooLong": "Chọn tối đa 93 ngày.",
+  "range.invalid": "Hãy nhập ngày bắt đầu và ngày kết thúc hợp lệ.",
   "range.order": "Ngày đầu không được sau ngày cuối.",
   "range.fresh": "Đếm đến hết {date} · cập nhật mỗi đêm",
   "range.freshHour": "Đếm đến hết {date} · cập nhật mỗi giờ",

@@ -54,7 +54,7 @@ export function RangePicker({
   const [custom, setCustom] = useState(range.kind === 'custom');
   const [from, setFrom] = useState(range.kind === 'custom' ? range.from : '');
   const [to, setTo] = useState(range.kind === 'custom' ? range.to : '');
-  const [problem, setProblem] = useState<'order' | 'tooLong' | null>(null);
+  const [problem, setProblem] = useState<ReturnType<typeof customProblem>>(null);
   const errorId = useId();
   const fromId = useId();
   const toId = useId();
@@ -133,9 +133,7 @@ export function RangePicker({
           </Button>
           {shownProblem === null ? null : (
             <div className="basis-full">
-              <FieldError id={errorId}>
-                {shownProblem === 'tooLong' ? t('range.tooLong') : t('range.order')}
-              </FieldError>
+              <FieldError id={errorId}>{t(`range.${shownProblem}`)}</FieldError>
             </div>
           )}
         </form>

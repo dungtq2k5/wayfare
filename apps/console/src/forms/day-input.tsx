@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { formatDate } from '../i18n/format';
 import { useConsole } from '../i18n/provider';
-import { parseDay } from './day';
+import { isDay, parseDay } from './day';
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+export { isDay };
 
 /**
  * A day, typed as the console shows it ("30 Oct 2026", "30 thg 10, 2026"): a text field, not
@@ -24,7 +24,7 @@ export function DayInput({
   onChange: (day: string) => void;
 }) {
   const { t, locale } = useConsole();
-  const shown = (day: string) => (ISO_DAY.test(day) ? formatDate(`${day}T12:00:00`, locale) : day);
+  const shown = (day: string) => (isDay(day) ? formatDate(`${day}T12:00:00`, locale) : day);
   const [text, setText] = useState(() => shown(value));
   // What this field last said; a different value came from outside (a reset), so it is shown.
   const said = useRef(value);
@@ -48,12 +48,9 @@ export function DayInput({
       }}
       onBlur={(event) => {
         // Read back as the console writes it.
-        if (ISO_DAY.test(said.current)) setText(shown(said.current));
+        if (isDay(said.current)) setText(shown(said.current));
         onBlur?.(event);
       }}
     />
   );
 }
-
-/** Whether a {@link DayInput}'s value is a day. */
-export const isDay = (value: string) => ISO_DAY.test(value);

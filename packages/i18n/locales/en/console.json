@@ -2785,6 +2785,7 @@
   "range.to": "To",
   "range.show": "Show",
   "range.tooLong": "Choose at most 93 days.",
+  "range.invalid": "Enter valid dates for both the start and the end.",
   "range.order": "The first day can't be after the last.",
   "range.fresh": "Counted through {date} · refreshed each night",
   "range.freshHour": "Counted through {date} · refreshed each hour",

@@ -1,4 +1,5 @@
 import { ANALYTICS_RANGE_MAX_DAYS, businessDay } from '@wayfare/contracts';
+import { isDay } from '../forms/day';
 
 /** A dashboard's range: a quick one ending yesterday, or two days chosen. */
 export type Range =
@@ -9,7 +10,6 @@ export const QUICK_DAYS = [7, 30, 90] as const;
 export type QuickDays = (typeof QUICK_DAYS)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A business day `n` days after another (negative: before). */
 export function addDays(day: string, n: number): string {
@@ -30,9 +30,9 @@ export function rangeDays(range: Range, now: Date): { from: string; to: string }
   return { from: addDays(to, -(range.days - 1)), to };
 }
 
-/** What is wrong with two days chosen, before anything is asked: the order, or over 93 days. */
-export function customProblem(from: string, to: string): 'order' | 'tooLong' | null {
-  if (!ISO_DAY.test(from) || !ISO_DAY.test(to)) return 'order';
+/** Reject impossible dates before Date.parse can roll them into the next month. */
+export function customProblem(from: string, to: string): 'invalid' | 'order' | 'tooLong' | null {
+  if (!isDay(from) || !isDay(to)) return 'invalid';
   if (from > to) return 'order';
   return daysIn(from, to) > ANALYTICS_RANGE_MAX_DAYS ? 'tooLong' : null;
 }

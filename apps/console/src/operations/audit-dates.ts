@@ -1,4 +1,5 @@
 import { AUDIT_QUERY_MAX_DAYS } from '@wayfare/contracts';
+import { isDay } from '../forms/day';
 
 /** The range the log opens on: the last 7 days, today included (the product owner, K22). */
 const DEFAULT_DAYS = 7;
@@ -22,8 +23,9 @@ export const dayRange = (from: string, to: string) => ({
   to: new Date(`${to}T23:59:59.999`).toISOString(),
 });
 
-/** What is wrong with a range (H1b), checked before asking: backwards, or over 93 days. */
-export function rangeError(from: string, to: string): 'backwards' | 'tooLong' | null {
+/** Validate before converting the local dates to instants for the audit query. */
+export function rangeError(from: string, to: string): 'invalid' | 'backwards' | 'tooLong' | null {
+  if (!isDay(from) || !isDay(to)) return 'invalid';
   const { from: start, to: end } = dayRange(from, to);
   const span = Date.parse(end) - Date.parse(start);
   if (Number.isNaN(span) || span < 0) return 'backwards';

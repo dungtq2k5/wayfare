@@ -134,7 +134,7 @@ export function AuditLog() {
     staleTime: 30 * 60_000,
   });
   const params: AuditLogsListParams = {
-    ...dayRange(days.from, days.to),
+    ...days,
     limit: PAGE_SIZE,
     ...(who === null ? {} : { actorUserId: who.id }),
     ...(action === null ? {} : { action }),
@@ -145,7 +145,11 @@ export function AuditLog() {
     queryKey: ['audit-log', params],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      auditLogsList({ ...params, ...(pageParam === undefined ? {} : { cursor: pageParam }) }),
+      auditLogsList({
+        ...params,
+        ...dayRange(days.from, days.to),
+        ...(pageParam === undefined ? {} : { cursor: pageParam }),
+      }),
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
     enabled: error === null,
   });
@@ -310,7 +314,7 @@ export function AuditLog() {
         {error === null ? null : (
           <p id="audit-dates-error" className="flex items-center gap-1 text-xs text-destructive">
             <CircleAlert aria-hidden className="size-3" />
-            {error === 'tooLong' ? t('auditLog.tooLong') : t('auditLog.backwards')}
+            {error === 'invalid' ? t('range.invalid') : t(`auditLog.${error}`)}
           </p>
         )}
       </div>
@@ -455,6 +459,7 @@ function DatesField({
 }) {
   const { t, locale } = useConsole();
   const [draft, setDraft] = useState(days);
+  const [invalidDay, setInvalidDay] = useState(false);
   const [open, setOpen] = useState(false);
   const label = t('auditLog.range', {
     from: formatDate(`${days.from}T12:00:00`, locale),
@@ -465,7 +470,10 @@ function DatesField({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setDraft(days);
+        if (next) {
+          setInvalidDay(false);
+          setDraft(days);
+        }
       }}
     >
       <PopoverTrigger asChild>
@@ -488,7 +496,10 @@ function DatesField({
           onSubmit={(event) => {
             event.preventDefault();
             // Applied once both read as days; the field marks the one that doesn't.
-            if (!isDay(draft.from) || !isDay(draft.to)) return;
+            if (!isDay(draft.from) || !isDay(draft.to)) {
+              setInvalidDay(true);
+              return;
+            }
             onChange(draft);
             setOpen(false);
           }}
@@ -500,10 +511,18 @@ function DatesField({
                 required
                 aria-invalid={draft[end] !== '' && !isDay(draft[end]) ? true : undefined}
                 value={draft[end]}
-                onChange={(day) => setDraft((now) => ({ ...now, [end]: day }))}
+                onChange={(day) => {
+                  setInvalidDay(false);
+                  setDraft((now) => ({ ...now, [end]: day }));
+                }}
               />
             </label>
           ))}
+          {invalidDay ? (
+            <p role="alert" className="text-xs text-destructive">
+              {t('range.invalid')}
+            </p>
+          ) : null}
           <Button type="submit" size="sm">
             {t('auditLog.apply')}
           </Button>
