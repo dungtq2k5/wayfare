@@ -103,7 +103,7 @@ export function MiniPlayer() {
   );
 }
 
-/** The scrubber (round 26): a slider with the time as its text value, ±10 s by the arrows. */
+/** The scrubber (round 26): a slider with the time as its text value, ±10 s by the arrows, Home and End at the ends. */
 function Scrubber() {
   const { t } = useWeb();
   const state = usePlayer();
@@ -118,6 +118,8 @@ function Scrubber() {
       player.seek(state.elapsedMs - 10_000);
     else if (event.key === 'ArrowRight' || event.key === 'ArrowUp')
       player.seek(state.elapsedMs + 10_000);
+    else if (event.key === 'Home') player.seek(0);
+    else if (event.key === 'End') player.seek(duration);
     else return;
     event.preventDefault();
   };
