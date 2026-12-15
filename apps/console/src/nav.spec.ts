@@ -1,4 +1,4 @@
-import { SYSTEM_ROLE_GRANTS, SystemRole } from '@wayfare/contracts';
+import { DEFAULT_ROLES, SYSTEM_ROLE_GRANTS, SystemRole } from '@wayfare/contracts';
 import type { PermissionCode } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import { mayOpen, navItemFor, navigationFor, ownershipOf } from './nav';
@@ -61,6 +61,35 @@ describe('the navigation (K5)', () => {
     expect(labels([])).toEqual([]);
   });
 
+  it('requires read access to list Places even when a role can update them', () => {
+    expect(labels(['place.read'])).toEqual([['nav.group.catalog', ['nav.places']]]);
+    expect(labels(['place.update'])).toEqual([]);
+    expect(mayOpen(navItemFor('/places/new')!, ['place.update'])).toBe(false);
+    expect(navItemFor('/places-extra')).toBeUndefined();
+  });
+
+  it('opens Areas for either manager but reserves Categories for taxonomy managers', () => {
+    const areas = navItemFor('/areas/123')!;
+    expect(mayOpen(areas, ['map_pack.manage'])).toBe(true);
+    expect(mayOpen(areas, ['catalog.taxonomy.manage'])).toBe(true);
+    expect(labels(['map_pack.manage'])).toEqual([['nav.group.catalog', ['nav.areas']]]);
+    expect(labels(['catalog.taxonomy.manage'])).toEqual([
+      ['nav.group.catalog', ['nav.categories', 'nav.areas']],
+    ]);
+  });
+
+  it('keeps the seeded moderator out of People and Billing', () => {
+    expect(labels(DEFAULT_ROLES.CONTENT_MODERATOR).map(([group]) => group)).toEqual([
+      'nav.group.review',
+      'nav.group.catalog',
+      'nav.group.narration',
+    ]);
+  });
+
+  it('gives event readers only the Stripe events menu', () => {
+    expect(labels(['billing.event.read'])).toEqual([['nav.group.billing', ['nav.stripeEvents']]]);
+  });
+
   it('finds the guarded item of a path, and whether it may be opened', () => {
     const places = navItemFor('/places/0190a0b0-0000-7000-8000-000000000000');
     expect(places?.label).toBe('nav.places');
@@ -84,6 +113,12 @@ describe("an account's ownership (K1)", () => {
     expect(ownershipOf({ owner, ownerVerified: false, permissions: ['submission.read'] })).toBe(
       'applicant',
     );
+  });
+
+  it('does not turn an admin into a business owner through owner.access alone', () => {
+    const permissions = SYSTEM_ROLE_GRANTS[SystemRole.ADMIN];
+    expect(permissions).toContain('owner.access');
+    expect(ownershipOf({ owner: null, ownerVerified: false, permissions })).toBeNull();
   });
 
   it('keeps a verified owner and staff who never applied apart', () => {
