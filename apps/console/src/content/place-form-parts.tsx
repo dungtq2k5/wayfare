@@ -9,7 +9,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { DayInput } from '../forms/day-input';
 import { useConsole } from '../i18n/provider';
-import { UploadRefused, uploadPhoto } from './uploads';
+import { UploadRefused, uploadPhoto, uploadRefusalText } from './uploads';
 import type { FormPhoto } from './uploads';
 
 /** A file on its way, or refused (F4): its row until it lands or is removed. */
@@ -47,21 +47,14 @@ export function PhotosEditor({
   altPlaceholder?: string;
   fileRows?: boolean;
 }) {
-  const { t, tDynamic } = useConsole();
+  const translator = useConsole();
+  const { t } = translator;
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [rows, setRows] = useState<FileRow[]>([]);
   const patchRow = (key: string, patch: Partial<FileRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
-  const failureText = (failure: unknown) =>
-    failure instanceof UploadRefused
-      ? tDynamic(
-          `upload.${failure.code}`,
-          failure.details,
-          tDynamic(`error.${failure.code}`, failure.details),
-        )
-      : t('upload.UPLOAD_NOT_READY');
   // Refs, not state: a batch of files is added one await after another, before React re-renders.
   const latest = useRef(photos);
   latest.current = photos;
@@ -87,13 +80,14 @@ export function PhotosEditor({
         onChange(next);
         if (fileRows) setRows((current) => current.filter((row) => row.key !== key));
       } catch (failure) {
-        if (fileRows) patchRow(key, { failure: failureText(failure) });
-        else
-          setRefusal(
-            failure instanceof UploadRefused
-              ? tDynamic(`error.${failure.code}`, failure.details)
-              : t('error.UPLOAD_NOT_READY'),
-          );
+        const message =
+          failure instanceof UploadRefused
+            ? uploadRefusalText(failure, translator, fileRows)
+            : fileRows
+              ? t('upload.UPLOAD_NOT_READY')
+              : t('error.UPLOAD_NOT_READY');
+        if (fileRows) patchRow(key, { failure: message });
+        else setRefusal(message);
       } finally {
         inFlight.current -= 1;
         setUploading(inFlight.current);

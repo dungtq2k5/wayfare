@@ -51,7 +51,7 @@ import { useMapStyle } from './place-page';
 import { useAreas, useNames } from './reference';
 import type { TourDetail } from './tour-page';
 import { formatDistance } from './tour-words';
-import { UploadRefused, uploadPhoto } from './uploads';
+import { UploadRefused, uploadPhoto, uploadRefusalText } from './uploads';
 import { printedCode, statusTone } from './words';
 
 /** A stop the form holds: its Place as the editor shows it. */
@@ -277,7 +277,7 @@ export function TourForm({ tour }: { tour: TourDetail | null }) {
     } catch (error) {
       setAlert(
         error instanceof UploadRefused
-          ? tDynamic(`error.${error.code}`, error.details)
+          ? uploadRefusalText(error, translator)
           : errorText(error, translator),
       );
     }

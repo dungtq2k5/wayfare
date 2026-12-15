@@ -270,7 +270,7 @@ test('2: a conflict keeps Approve off until I’ve seen… is ticked, then ackno
   await page.waitForURL(`**/places/${venueId}`);
 });
 
-test('3: create with no name, a ninth photo and a 7 MB photo — each said (L4b)', async ({
+test('3: create with no name, a ninth photo and a 7 MiB photo — each said (L4b)', async ({
   page,
 }) => {
   await asAdmin(page);
@@ -284,7 +284,7 @@ test('3: create with no name, a ninth photo and a 7 MB photo — each said (L4b)
     mimeType: 'image/jpeg',
     buffer: Buffer.alloc(7 * 1024 * 1024, 1),
   });
-  await expect(page.getByText('That photo is 7 MB. Use one under 5 MB.')).toBeVisible();
+  await expect(page.getByText('That photo is 7 MiB. Choose one up to 5 MiB.')).toBeVisible();
   await page
     .locator('input[type=file]')
     .setInputFiles(

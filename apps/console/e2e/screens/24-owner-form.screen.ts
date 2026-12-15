@@ -123,7 +123,7 @@ test('F4 uploads', async ({ page }) => {
     { name: 'IMG_2041.HEIC', mimeType: 'image/heic', buffer: Buffer.alloc(2048) },
     photoFile('mat-tien.png', [190, 120, 60]),
   ]);
-  await expect(page.getByText('8.2 MB — use a photo under 5 MB')).toBeVisible();
+  await expect(page.getByText('8.2 MiB — choose a photo up to 5 MiB')).toBeVisible();
   await expect(page.getByText('Not a photo — use JPEG, PNG or WebP')).toBeVisible();
   await expect(page.getByText("HEIC isn't accepted")).toBeVisible();
   await expect(page.getByText(/^Uploading… \d+ %$/)).toBeVisible();

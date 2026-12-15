@@ -2,8 +2,11 @@
 
 import { ApiError, uploadsConfirm, uploadsCreate } from '@wayfare/api-client';
 import { MAX_UPLOAD_BYTES, UPLOAD_CONTENT_TYPES } from '@wayfare/contracts';
+import { intlLocale } from '../i18n/format';
+import type { Translator } from '../i18n/messages';
 
 const STORAGE_PUT_TIMEOUT_MS = 120_000;
+const MIB = 1024 * 1024;
 
 /** A photo the form holds: one already on the Place, or a new confirmed upload. */
 export type FormPhoto =
@@ -41,11 +44,31 @@ export function photoRefusal(file: {
     return new UploadRefused('UPLOAD_TYPE_MISMATCH');
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return new UploadRefused('UPLOAD_TOO_LARGE', {
-      size: Math.round((file.size / 1024 / 1024) * 10) / 10,
-    });
+    return new UploadRefused('UPLOAD_TOO_LARGE', { bytes: file.size });
   }
   return null;
+}
+
+/** A local refusal knows the byte count. Catalog can also reject a photo for its pixel count. */
+export function uploadRefusalText(
+  failure: UploadRefused,
+  { locale, t, tDynamic }: Translator,
+  fileRow = false,
+): string {
+  if (failure.code === 'UPLOAD_TOO_LARGE') {
+    const bytes = failure.details.bytes;
+    if (typeof bytes !== 'number') return t('error.UPLOAD_IMAGE_LIMIT');
+    const format = new Intl.NumberFormat(intlLocale(locale));
+    const rounded = Math.round((bytes / MIB) * 10) / 10;
+    // Even one byte over the limit must not read as an accepted size.
+    const size =
+      rounded * MIB <= MAX_UPLOAD_BYTES
+        ? `${MAX_UPLOAD_BYTES / MIB} MiB + ${format.format(bytes - MAX_UPLOAD_BYTES)} B`
+        : `${format.format(rounded)} MiB`;
+    return fileRow ? t('upload.UPLOAD_TOO_LARGE', { size }) : t('error.UPLOAD_TOO_LARGE', { size });
+  }
+  const message = tDynamic(`error.${failure.code}`, failure.details);
+  return fileRow ? tDynamic(`upload.${failure.code}`, failure.details, message) : message;
 }
 
 /** The storage `PUT`, reporting how much has gone (F4's percent). */

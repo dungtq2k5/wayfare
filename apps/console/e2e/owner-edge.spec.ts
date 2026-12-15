@@ -189,7 +189,7 @@ test('3: Google with an address it does not own → N3 → a wrong password → 
   await expect(page.getByText(`Linked as ${email}`)).toBeVisible();
 });
 
-test('4: past the place limit (M1b, F6); a photo past the plan (F3); 7 MB and HEIC refused (F4)', async ({
+test('4: past the place limit (M1b, F6); a photo past the plan (F3); 7 MiB and HEIC refused (F4)', async ({
   page,
 }) => {
   const admin = await adminActor();
@@ -202,7 +202,7 @@ test('4: past the place limit (M1b, F6); a photo past the plan (F3); 7 MB and HE
     { name: 'big.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(7 * 1024 * 1024) },
     { name: 'IMG_1.heic', mimeType: 'image/heic', buffer: Buffer.alloc(1024) },
   ]);
-  await expect(page.getByText('7 MB — use a photo under 5 MB')).toBeVisible();
+  await expect(page.getByText('7 MiB — choose a photo up to 5 MiB')).toBeVisible();
   await expect(page.getByText("HEIC isn't accepted")).toBeVisible();
   await expectAccessible(page);
   await page

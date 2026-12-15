@@ -23,7 +23,7 @@ test('L4 create an Editorial Place, L4b with errors', async ({ page }) => {
     mimeType: 'image/jpeg',
     buffer: Buffer.alloc(7 * 1024 * 1024, 1),
   });
-  await expect(page.getByText('That photo is 7 MB. Use one under 5 MB.')).toBeVisible();
+  await expect(page.getByText('That photo is 7 MiB. Choose one up to 5 MiB.')).toBeVisible();
   await look(page, 'l4b-create-errors');
 });
 
