@@ -49,6 +49,37 @@ test('F6 staff Home: a failed stuck read is said, not "nothing needs your attent
   await expect(errorView(page)).toHaveCount(0);
 });
 
+for (const [path, endpoint, empty] of [
+  ['/submissions', '/admin/submissions', en['submissions.emptyTitle']],
+  ['/registrations', '/admin/owner-registrations', en['registrations.emptyTitle']],
+] as const) {
+  test(`${path}: a 503 shows an error, then Retry reloads the review queue`, async ({ page }) => {
+    await signIn(page, SUPER_ADMIN.email, SUPER_ADMIN.password);
+    const up = await down(page, endpoint);
+    await page.goto(path);
+    await expect(errorView(page)).toBeVisible();
+    await expect(page.getByText(empty)).toHaveCount(0);
+
+    await up();
+    // The navigation badge also calls this endpoint, but only asks for one row.
+    const loaded = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === `/api/v1${endpoint}` &&
+        url.searchParams.get('page') === '1' &&
+        response.request().method() === 'GET' &&
+        response.ok()
+      );
+    });
+    await retry(page).click();
+    const response = await loaded;
+    const { data } = (await response.json()) as { data: unknown[] };
+    await expect(errorView(page)).toHaveCount(0);
+    if (data.length === 0) await expect(page.getByText(empty)).toBeVisible();
+    else await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(data.length);
+  });
+}
+
 test('F7 registration: a failed read never says "You haven’t applied yet"', async ({ page }) => {
   const email = `k7-applicant-${Date.now().toString(36)}@example.com`;
   await verifiedUser(email);
