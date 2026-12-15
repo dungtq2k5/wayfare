@@ -270,6 +270,22 @@ describe('the player’s ladder (K6)', () => {
       AnalyticsTrigger.TAP,
     ]);
   });
+
+  it('falls to the voice when the cache cannot be read offline', async () => {
+    browser.onLine = false;
+    vi.stubGlobal('caches', { match: () => Promise.reject(new Error('denied')) });
+    const player = new NarrationPlayer();
+    await player.play(track());
+    expect(player.getState()).toMatchObject({ source: 'voice', offline: true });
+  });
+
+  it('says it cannot play a story on demand in a browser with no speech at all', async () => {
+    vi.stubGlobal('speechSynthesis', undefined);
+    api.narrationOnDemand.mockResolvedValue({ data: { status: 'UNAVAILABLE' } });
+    const player = new NarrationPlayer();
+    await player.play(track({ audio: null }));
+    expect(player.getState()).toMatchObject({ phase: 'unavailable', offline: false });
+  });
 });
 
 describe('the browser’s refusals (WN4b)', () => {
@@ -303,6 +319,24 @@ describe('the browser’s refusals (WN4b)', () => {
     FakeAudio.last!.emit('error');
     await flush();
     expect(api.narrationStreamTicket).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing can play it when play fails with a plain error', async () => {
+    const player = new NarrationPlayer();
+    await player.play(track());
+    FakeAudio.last!.refusal = new Error('boom');
+    await player.play(track());
+    expect(player.getState().phase).toBe('unavailable');
+  });
+
+  it('does not restart the live reading when the file fails offline', async () => {
+    const player = new NarrationPlayer();
+    await player.play(track());
+    browser.onLine = false;
+    FakeAudio.last!.emit('error');
+    await flush();
+    expect(api.narrationStreamTicket).not.toHaveBeenCalled();
+    expect(player.getState().source).toBe('file');
   });
 });
 
@@ -525,5 +559,12 @@ describe('the lock screen (WN5)', () => {
     expect(browser.mediaSession.metadata?.artwork).toEqual([]);
     player.stop();
     expect(browser.mediaSession.metadata).toBeNull();
+  });
+
+  it('plays normally when the browser has no media session', async () => {
+    vi.stubGlobal('navigator', { onLine: true });
+    const player = new NarrationPlayer();
+    await player.play(track());
+    expect(player.getState()).toMatchObject({ phase: 'playing', source: 'file' });
   });
 });
