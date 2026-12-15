@@ -8,7 +8,11 @@ import {
   adminOwnerRegistrationsReveal,
   hasErrorCode,
 } from '@wayfare/api-client';
-import { MAX_REVEAL_REASON_LENGTH, MIN_REVEAL_REASON_LENGTH } from '@wayfare/contracts';
+import {
+  MAX_REVEAL_REASON_LENGTH,
+  MIN_REVEAL_REASON_LENGTH,
+  OWNER_REGISTRATION_STATUSES,
+} from '@wayfare/contracts';
 import { Button } from '@wayfare/ui/button';
 import { ReasonDialog } from '@wayfare/ui/dialogs';
 import { PageHeader } from '@wayfare/ui/list';
@@ -17,11 +21,12 @@ import type { StatusTone } from '@wayfare/ui/surfaces';
 import { toast } from '@wayfare/ui/toaster';
 import { CircleCheck, Eye, EyeOff, Info } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { errorText, retryMinutes } from '../client/errors';
 import { EmailAddress } from '../components/email-address';
+import { oneOf } from '../components/one-of';
 import { useConsole } from '../i18n/provider';
 import { relativeTime } from '../notifications/text';
 import { useCan } from '../shell/can';
@@ -40,6 +45,23 @@ export const REGISTRATION_TONES: Record<Detail['status'], StatusTone> = {
   REJECTED: 'rejected',
   WITHDRAWN: 'inactive',
 };
+
+/** Only the filter and page travel between the list and detail. Searches can contain contacts. */
+export function registrationSearch(status: Detail['status'] | null, page: number): string {
+  const query = new URLSearchParams();
+  if (status !== null) query.set('status', status);
+  if (page > 1) query.set('page', String(page));
+  return query.size === 0 ? '' : `?${query.toString()}`;
+}
+
+export function useRegistrationQueue() {
+  const params = useSearchParams();
+  const status = oneOf(OWNER_REGISTRATION_STATUSES, params.get('status'));
+  const rawPage = params.get('page') ?? '';
+  // The gateway expects a positive int32.
+  const page = /^[1-9]\d*$/.test(rawPage) && Number(rawPage) <= 2_147_483_647 ? Number(rawPage) : 1;
+  return { status, page, suffix: registrationSearch(status, page) };
+}
 
 function Panel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -64,6 +86,8 @@ export function RegistrationPage({ initial }: { initial: Detail }) {
   const can = useCan();
   const me = useMe();
   const router = useRouter();
+  const { suffix } = useRegistrationQueue();
+  const queueHref = `/registrations${suffix}`;
   const queries = useQueryClient();
   const detail = useQuery({
     queryKey: ['registration', initial.id],
@@ -121,7 +145,7 @@ export function RegistrationPage({ initial }: { initial: Detail }) {
         });
       void invalidateReviewQueue(queries, 'registrations');
       toast.success(which === 'approve' ? t('approve.done') : t('reject.done'));
-      router.push('/registrations');
+      router.push(queueHref);
     } catch (error) {
       if (hasErrorCode(error, 'INVALID_STATE')) {
         setDialog(null);
@@ -183,7 +207,7 @@ export function RegistrationPage({ initial }: { initial: Detail }) {
     <>
       <PageHeader
         breadcrumb={
-          <Link href="/registrations" className="text-sm text-muted-foreground hover:underline">
+          <Link href={queueHref} className="text-sm text-muted-foreground hover:underline">
             {t('registrations.title')}
           </Link>
         }
@@ -228,7 +252,7 @@ export function RegistrationPage({ initial }: { initial: Detail }) {
             {t('decided.body')}
           </span>
           <Button asChild variant="outline">
-            <Link href="/registrations">{t('decided.back')}</Link>
+            <Link href={queueHref}>{t('decided.back')}</Link>
           </Button>
         </div>
       ) : null}

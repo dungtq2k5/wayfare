@@ -127,13 +127,17 @@ test('4: a registration → Reveal… with a reason → the number, Hide → app
   const applicant = await verifiedUser(`applicant-b4-${stamp}@example.com`);
   const id = await apply(applicant, `Quán ốc b4 ${stamp}`);
   await asAdmin(page);
-  await page.goto('/registrations');
+  await page.goto('/registrations?status=PENDING');
   await page.getByRole('searchbox', { name: 'Search a business or a contact' }).fill(`b4 ${stamp}`);
   await page
     .getByRole('link', { name: `Quán ốc b4 ${stamp}` })
     .first()
     .click();
-  await page.waitForURL(`**/registrations/${id}`);
+  await expect(page).toHaveURL(`/registrations/${id}?status=PENDING`);
+  await expect(page.getByRole('main').getByRole('link', { name: 'Registrations' })).toHaveAttribute(
+    'href',
+    '/registrations?status=PENDING',
+  );
   await expect(page.getByText('•••• 1234')).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Reveal…' }).click();
@@ -151,7 +155,7 @@ test('4: a registration → Reveal… with a reason → the number, Hide → app
     .getByRole('dialog', { name: `Approve Quán ốc b4 ${stamp}?` })
     .getByRole('button', { name: 'Approve', exact: true })
     .click();
-  await page.waitForURL('**/registrations');
+  await expect(page).toHaveURL('/registrations?status=PENDING');
   await expect(page.getByText('Approved').first()).toBeVisible();
 });
 

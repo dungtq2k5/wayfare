@@ -74,6 +74,44 @@ test('registration search waits for the final term and resets the page once', as
   await expect(page.getByRole('link', { name: 'All PENDING page 1' })).toBeVisible();
 });
 
+test('registration links keep only a valid status and page, including after reload', async ({
+  page,
+}) => {
+  await asAdmin(page);
+  const requests = await mockRegistrations(page);
+  const detail = '/registrations/0190a0b0-0000-7000-8000-000000000002';
+  await page.goto('/registrations?status=bad&page=2147483648&q=private');
+  await expect(page.getByRole('link', { name: 'All PENDING page 1' })).toHaveAttribute(
+    'href',
+    detail,
+  );
+  expect(requests.at(-1)?.has('status')).toBe(false);
+  await page.getByRole('button', { name: /^Status/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Approved' }).click();
+  await expect(page.getByRole('link', { name: 'All APPROVED page 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page).toHaveURL(/\/registrations\?status=APPROVED&page=2$/);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'All APPROVED page 2' })).toHaveAttribute(
+    'href',
+    `${detail}?status=APPROVED&page=2`,
+  );
+
+  await page.getByRole('searchbox', { name: 'Search a business or a contact' }).fill('Contact');
+  await expect(page.getByRole('link', { name: 'Contact APPROVED page 1' })).toHaveAttribute(
+    'href',
+    `${detail}?status=APPROVED`,
+  );
+  await expect(page).toHaveURL(/\/registrations\?status=APPROVED$/);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL(/\/registrations$/);
+  await expect(page.getByRole('link', { name: 'All PENDING page 1' })).toBeVisible();
+
+  await page.goto('/registrations?status=PENDING&page=3');
+  await expect(page).toHaveURL(/\/registrations\?status=PENDING&page=2$/);
+  await expect(page.getByRole('link', { name: 'All PENDING page 2' })).toBeVisible();
+});
+
 test('submission filters and page survive reload and reset when the filter changes', async ({
   page,
 }) => {

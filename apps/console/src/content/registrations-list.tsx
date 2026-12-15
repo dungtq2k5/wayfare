@@ -3,7 +3,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { adminOwnerRegistrationsList } from '@wayfare/api-client';
 import type { AdminOwnerRegistrationsListParams } from '@wayfare/api-client';
-import type { OwnerRegistrationStatus } from '@wayfare/contracts';
 import { OWNER_REGISTRATION_STATUSES } from '@wayfare/contracts';
 import {
   DataList,
@@ -13,21 +12,26 @@ import {
   RowChevron,
   SearchField,
 } from '@wayfare/ui/list';
+import { pageCount } from '@wayfare/ui/paging';
 import { EmptyState } from '@wayfare/ui/states';
 import { StatusBadge } from '@wayfare/ui/surfaces';
 import { SearchX, UserPlus } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { failureOf } from '../client/errors';
 import { ClearFilters, Filter } from '../components/filter';
 import { useConsole } from '../i18n/provider';
 import { formatPhone, lowerFirst } from '../i18n/format';
 import { relativeTime } from '../notifications/text';
 import { ErrorView } from '../states/states';
-import { REGISTRATION_TONES } from './registration-page';
+import { REGISTRATION_TONES, registrationSearch, useRegistrationQueue } from './registration-page';
 
 const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 300;
+
+function replaceQueue(suffix: string) {
+  window.history.replaceState(null, '', `/registrations${suffix}`);
+}
 
 type Row = Awaited<ReturnType<typeof adminOwnerRegistrationsList>>['data'][number];
 
@@ -36,19 +40,20 @@ export function RegistrationsList() {
   const translator = useConsole();
   const { t, tDynamic } = translator;
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<OwnerRegistrationStatus | null>(null);
-  const [page, setPage] = useState(1);
+  const { status, page, suffix } = useRegistrationQueue();
   const [q, setQ] = useState('');
   const term = search.trim();
   useEffect(() => {
     if (term === q) return;
     // Apply the search and page together to avoid fetching page one of the old results.
     const timer = window.setTimeout(() => {
-      setQ(term);
-      setPage(1);
+      startTransition(() => {
+        setQ(term);
+        replaceQueue(registrationSearch(status, 1));
+      });
     }, SEARCH_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [term, q]);
+  }, [term, q, status]);
 
   const params: AdminOwnerRegistrationsListParams = {
     page,
@@ -59,13 +64,24 @@ export function RegistrationsList() {
   const list = useQuery({
     queryKey: ['registrations', params],
     queryFn: () => adminOwnerRegistrationsList(params),
+    // The URL may update before React commits the new term. Never request that intermediate page.
+    enabled: term === q,
     placeholderData: keepPreviousData,
   });
+  // A review can remove the last row. Wait for this page's own total before redirecting.
+  const total =
+    term === q && list.isSuccess && !list.isPlaceholderData && !list.isFetching
+      ? list.data.meta.total
+      : undefined;
+  const lastPage = total === undefined ? page : pageCount(total, PAGE_SIZE);
+  useEffect(() => {
+    if (page > lastPage) replaceQueue(registrationSearch(status, lastPage));
+  }, [page, lastPage, status]);
   const now = new Date();
   const business = (row: Row) => (
     <span className="flex flex-col">
       <Link
-        href={`/registrations/${row.id}`}
+        href={`/registrations/${row.id}${suffix}`}
         className="font-medium text-foreground hover:underline"
       >
         {row.businessName}
@@ -99,8 +115,10 @@ export function RegistrationsList() {
             const value = event.target.value;
             setSearch(value);
             if (value.trim() === '' && q !== '') {
-              setQ('');
-              setPage(1);
+              startTransition(() => {
+                setQ('');
+                replaceQueue(registrationSearch(status, 1));
+              });
             }
           }}
         />
@@ -112,19 +130,17 @@ export function RegistrationsList() {
             value,
             label: tDynamic(`regStatus.${value}`),
           }))}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
+          onChange={(value) => replaceQueue(registrationSearch(value, 1))}
         />
         {term !== '' || status !== null ? (
           <ClearFilters
             label={t('places.clearFilters')}
             onClear={() => {
               setSearch('');
-              setQ('');
-              setStatus(null);
-              setPage(1);
+              startTransition(() => {
+                setQ('');
+                replaceQueue('');
+              });
             }}
           />
         ) : null}
@@ -178,7 +194,7 @@ export function RegistrationsList() {
               <ListCard
                 name={
                   <Link
-                    href={`/registrations/${row.id}`}
+                    href={`/registrations/${row.id}${suffix}`}
                     className="font-medium text-foreground hover:underline"
                   >
                     {row.businessName}
@@ -203,7 +219,7 @@ export function RegistrationsList() {
               page={page}
               pageSize={PAGE_SIZE}
               total={list.data.meta.total}
-              onPage={setPage}
+              onPage={(next) => replaceQueue(registrationSearch(status, next))}
               labels={{
                 range: (range) => t('paging.range', range),
                 previous: t('paging.previous'),
