@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_BYTES } from '@wayfare/contracts';
 import { ApiError } from '@wayfare/api-client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -81,6 +82,14 @@ describe('one photo through the uploads (K4)', () => {
       code: 'UPLOAD_TYPE_MISMATCH',
     });
     expect(api.uploadsCreate).not.toHaveBeenCalled();
+  });
+
+  it('rejects even one extra byte before requesting a signed URL', async () => {
+    await expect(uploadPhoto({ ...photo, size: MAX_UPLOAD_BYTES + 1 })).rejects.toMatchObject({
+      code: 'UPLOAD_TOO_LARGE',
+    });
+    expect(api.uploadsCreate).not.toHaveBeenCalled();
+    expect(api.uploadsConfirm).not.toHaveBeenCalled();
   });
 
   it('signs, puts it with exactly the headers asked for, confirms, and shows its thumbnail', async () => {

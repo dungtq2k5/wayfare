@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_BYTES } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import { photoRefusal } from './uploads';
 
@@ -12,6 +13,16 @@ describe('a photo checked before uploading (K9)', () => {
     expect(photoRefusal({ name: 'stall.heif', type: 'image/heif', size: MB })?.code).toBe(
       'UPLOAD_HEIC',
     );
+  });
+
+  it.each(['jpeg', 'png', 'webp'])('accepts %s at the exact byte limit', (format) => {
+    expect(
+      photoRefusal({ name: `venue.${format}`, type: `image/${format}`, size: MAX_UPLOAD_BYTES }),
+    ).toBeNull();
+  });
+
+  it('rejects a HEIF extension even with no browser MIME type', () => {
+    expect(photoRefusal({ name: 'IMG_2.HEIF', type: '', size: MB })?.code).toBe('UPLOAD_HEIC');
   });
 
   it('refuses another type and a photo over 5 MB, and passes a JPEG under it', () => {
