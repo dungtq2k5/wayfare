@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distance, formatDate, linkCode, printedCode, weekdayName } from './format';
+import { distance, formatDate, linkCode, printedCode, spaced, weekdayName } from './format';
 
 describe('the Place page formats', () => {
   it('writes a code as printed on the sticker and as a link', () => {
@@ -22,5 +22,12 @@ describe('the Place page formats', () => {
     expect(formatDate(day, 'en', 'UTC')).toBe('1 Sep 2026');
     expect(formatDate(day, 'vi', 'UTC')).toBe('1 thg 9, 2026');
     expect(formatDate(day, 'fr', 'UTC')).toBe('1 sept. 2026');
+  });
+
+  it('keeps very small distances in metres, spaces an hours range, and formats a local moment without a zone', () => {
+    expect(distance(4, 'en')).toEqual({ unit: 'm', n: '4' });
+    expect(distance(0, 'en')).toEqual({ unit: 'm', n: '0' });
+    expect(spaced('16:00–23:00')).toBe('16:00 – 23:00');
+    expect(formatDate(new Date(2026, 8, 1, 12, 0), 'en')).toBe('1 Sep 2026');
   });
 });
