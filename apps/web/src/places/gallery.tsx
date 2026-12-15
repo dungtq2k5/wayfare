@@ -12,6 +12,10 @@ export interface GalleryPhoto {
   readonly alt: string;
 }
 
+/** The previous and next buttons on the swiped strip (720 px): one look for both. */
+const ARROW_BUTTON =
+  'flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-2 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-0';
+
 /**
  * The photo gallery (WQ1): swiped on a phone, with the count; from 1200 px one large photo and two
  * beside it. A Place with no photo shows its category's icon on the muted surface.
@@ -85,7 +89,7 @@ export function PhotoGallery({
               aria-label={t('place.previousPhoto')}
               disabled={index === 0}
               onClick={() => go(index - 1)}
-              className="flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-2 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-0"
+              className={ARROW_BUTTON}
             >
               <ChevronLeft aria-hidden className="size-5" />
             </button>
@@ -94,7 +98,7 @@ export function PhotoGallery({
               aria-label={t('place.nextPhoto')}
               disabled={index === photos.length - 1}
               onClick={() => go(index + 1)}
-              className="flex size-11 items-center justify-center rounded-full bg-card/90 text-foreground shadow-2 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-0"
+              className={ARROW_BUTTON}
             >
               <ChevronRight aria-hidden className="size-5" />
             </button>
