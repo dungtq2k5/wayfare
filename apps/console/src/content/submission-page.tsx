@@ -30,7 +30,7 @@ import type { StatusTone } from '@wayfare/ui/surfaces';
 import { toast } from '@wayfare/ui/toaster';
 import { ExternalLink, Info, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { errorText } from '../client/errors';
 import { useConsole } from '../i18n/provider';
@@ -121,6 +121,8 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
   const can = useCan();
   const me = useMe();
   const router = useRouter();
+  const search = useSearchParams().toString();
+  const queueHref = search === '' ? '/submissions' : `/submissions?${search}`;
   const queries = useQueryClient();
   const names = useNames();
   const areas = useAreas();
@@ -266,9 +268,7 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
       finished();
       toast.success(t('approve.done'));
       router.push(
-        result.submission.placeId === null
-          ? '/submissions'
-          : `/places/${result.submission.placeId}`,
+        result.submission.placeId === null ? queueHref : `/places/${result.submission.placeId}`,
       );
     } catch (error) {
       await refusal(error);
@@ -284,7 +284,7 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
       await adminSubmissionsReject(id, { decisionNote: notes.decisionNote ?? '', ...notes });
       finished();
       toast.success(t('reject.done'));
-      router.push('/submissions');
+      router.push(queueHref);
     } catch (error) {
       await refusal(error);
     } finally {
@@ -304,7 +304,7 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
     <>
       <PageHeader
         breadcrumb={
-          <Link href="/submissions" className="text-sm text-muted-foreground hover:underline">
+          <Link href={queueHref} className="text-sm text-muted-foreground hover:underline">
             {t('submissions.adminTitle')}
           </Link>
         }
@@ -352,7 +352,7 @@ export function SubmissionPage({ initial }: { initial: Detail }) {
             {t('decided.body')}
           </span>
           <Button asChild variant="outline">
-            <Link href="/submissions">{t('decided.back')}</Link>
+            <Link href={queueHref}>{t('decided.back')}</Link>
           </Button>
         </div>
       ) : !pending ? (

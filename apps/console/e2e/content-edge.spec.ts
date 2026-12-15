@@ -26,6 +26,82 @@ async function asAdmin(page: Page) {
   await signIn(page, admin.email, admin.password);
 }
 
+test('submission filters and page survive reload and reset when the filter changes', async ({
+  page,
+}) => {
+  await asAdmin(page);
+  // Two pages regardless of the seed. Leave the navigation badge on its own real request.
+  const id = '0190a0b0-0000-7000-8000-000000000000';
+  const areaId = '0190a0b0-0000-7000-8000-000000000001';
+  await page.route('**/api/v1/areas', (route) =>
+    route.fulfill({
+      json: { data: [{ id: areaId, code: 'TEST_AREA', boundary: { coordinates: [] } }] },
+    }),
+  );
+  await page.route('**/api/v1/admin/submissions?*', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    if (query.get('pageSize') === '1') return route.fallback();
+    const number = Number(query.get('page'));
+    const status = query.get('status');
+    const kind = query.get('kind');
+    const row = {
+      id,
+      kind: kind ?? 'CREATE',
+      payload: venuePayload(`${status} ${kind ?? 'all'} page ${number}`),
+      changedFields: [],
+      conflictChangedFields: [],
+      submittedAt: new Date().toISOString(),
+    };
+    return route.fulfill({
+      json: {
+        data: number > 2 ? [] : [row],
+        meta: { page: number, pageSize: 20, total: 21 },
+      },
+    });
+  });
+
+  await page.goto('/submissions?status=bad&kind=bad&areaId=bad&page=-1');
+  await expect(page.getByRole('link', { name: 'PENDING all page 1' })).toHaveAttribute(
+    'href',
+    `/submissions/${id}`,
+  );
+  await page.getByRole('button', { name: /^Kind/ }).click();
+  await page.getByRole('menuitemradio', { name: 'New venue' }).click();
+  await expect(page.getByRole('link', { name: 'PENDING CREATE page 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page).toHaveURL(/\/submissions\?kind=CREATE&page=2$/);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'PENDING CREATE page 2' })).toHaveAttribute(
+    'href',
+    `/submissions/${id}?kind=CREATE&page=2`,
+  );
+
+  await page.getByRole('button', { name: /^Status/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Approved' }).click();
+  await expect(page).toHaveURL(/\/submissions\?status=APPROVED&kind=CREATE$/);
+  await expect(page.getByRole('link', { name: 'APPROVED CREATE page 1' })).toBeVisible();
+  await page.getByRole('button', { name: /^Area/ }).click();
+  const filtered = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      url.pathname === '/api/v1/admin/submissions' && url.searchParams.get('areaId') === areaId
+    );
+  });
+  await page.getByRole('menuitemradio', { name: 'TEST_AREA' }).click();
+  await filtered;
+  await expect(page.getByRole('link', { name: 'APPROVED CREATE page 1' })).toHaveAttribute(
+    'href',
+    `/submissions/${id}?status=APPROVED&kind=CREATE&areaId=${areaId}`,
+  );
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL(/\/submissions$/);
+  await expect(page.getByRole('link', { name: 'PENDING all page 1' })).toBeVisible();
+
+  await page.goto('/submissions?kind=CREATE&page=3');
+  await expect(page).toHaveURL(/\/submissions\?kind=CREATE&page=2$/);
+  await expect(page.getByRole('link', { name: 'PENDING CREATE page 2' })).toBeVisible();
+});
+
 test('1: Approve pressed twice sends one request; one decided elsewhere is S4b', async ({
   page,
 }) => {
@@ -56,7 +132,7 @@ test('1: Approve pressed twice sends one request; one decided elsewhere is S4b',
   await page.waitForURL(/\/places\//);
   expect(approvals).toBe(1);
 
-  await page.goto(`/submissions/${second}`);
+  await page.goto(`/submissions/${second}?kind=CREATE`);
   await page.waitForLoadState('networkidle');
   await admin.call('POST', `/admin/submissions/${second}/reject`, {
     decisionNote: 'Decided in another session.',
@@ -67,7 +143,9 @@ test('1: Approve pressed twice sends one request; one decided elsewhere is S4b',
     .getByRole('button', { name: 'Approve', exact: true })
     .click();
   await expect(page.getByText('Already decided')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Back to the queue' })).toBeVisible();
+  const back = page.getByRole('link', { name: 'Back to the queue' });
+  await expect(back).toBeVisible();
+  await expect(back).toHaveAttribute('href', '/submissions?kind=CREATE');
   await expect(page.getByRole('button', { name: 'Approve…' })).toHaveCount(0);
   await expectAccessible(page);
 });

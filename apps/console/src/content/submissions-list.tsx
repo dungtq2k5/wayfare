@@ -1,17 +1,25 @@
 'use client';
 
-import { SUBMISSION_STATUSES, SubmissionKind, SubmissionStatus } from '@wayfare/contracts';
+import {
+  isUuidV7,
+  SUBMISSION_STATUSES,
+  SubmissionKind,
+  SubmissionStatus,
+} from '@wayfare/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { adminSubmissionsList } from '@wayfare/api-client';
 import type { AdminSubmissionsListParams } from '@wayfare/api-client';
 import { ChangeChip, SubmissionKindChip } from '@wayfare/ui/content';
 import { DataList, ListCard, PageHeader, Pagination, RowChevron } from '@wayfare/ui/list';
+import { pageCount } from '@wayfare/ui/paging';
 import { EmptyState } from '@wayfare/ui/states';
 import { Inbox } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 import { failureOf } from '../client/errors';
-import { Filter } from '../components/filter';
+import { ClearFilters, Filter } from '../components/filter';
+import { oneOf } from '../components/one-of';
 import { lowerFirst } from '../i18n/format';
 import { useConsole } from '../i18n/provider';
 import { relativeTime } from '../notifications/text';
@@ -22,6 +30,26 @@ import { useAreas, useNames } from './reference';
 const PAGE_SIZE = 20;
 /** The menu's order: changes to live Places first. */
 const KINDS = [SubmissionKind.UPDATE, SubmissionKind.CREATE];
+
+interface QueueFilters {
+  status: SubmissionStatus;
+  kind: SubmissionKind | null;
+  area: string | null;
+}
+
+/** Omit defaults so an unfiltered queue and its detail links keep their original URLs. */
+function queueSearch({ status, kind, area }: QueueFilters, page: number): string {
+  const query = new URLSearchParams();
+  if (status !== SubmissionStatus.PENDING) query.set('status', status);
+  if (kind !== null) query.set('kind', kind);
+  if (area !== null) query.set('areaId', area);
+  if (page > 1) query.set('page', String(page));
+  return query.size === 0 ? '' : `?${query.toString()}`;
+}
+
+function replaceQueue(search: string) {
+  window.history.replaceState(null, '', `/submissions${search}`);
+}
 
 type Row = Awaited<ReturnType<typeof adminSubmissionsList>>['data'][number];
 
@@ -34,10 +62,18 @@ export function SubmissionsList() {
   const { t, tDynamic } = translator;
   const names = useNames();
   const areas = useAreas();
-  const [status, setStatus] = useState(SubmissionStatus.PENDING);
-  const [kind, setKind] = useState<SubmissionKind | null>(null);
-  const [area, setArea] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const search = useSearchParams();
+  const status = oneOf(SUBMISSION_STATUSES, search.get('status')) ?? SubmissionStatus.PENDING;
+  const kind = oneOf(KINDS, search.get('kind'));
+  const areaId = search.get('areaId');
+  const area = isUuidV7(areaId) ? areaId : null;
+  const rawPage = search.get('page') ?? '';
+  // The gateway forwards the page to Catalog as a positive int32.
+  const page = /^[1-9]\d*$/.test(rawPage) && Number(rawPage) <= 2_147_483_647 ? Number(rawPage) : 1;
+  const filters = { status, kind, area };
+  const suffix = queueSearch(filters, page);
+  const filter = (patch: Partial<QueueFilters>) =>
+    replaceQueue(queueSearch({ ...filters, ...patch }, 1));
   const params: AdminSubmissionsListParams = {
     page,
     pageSize: PAGE_SIZE,
@@ -50,12 +86,16 @@ export function SubmissionsList() {
     queryFn: () => adminSubmissionsList(params),
     placeholderData: keepPreviousData,
   });
-  const filter =
-    <V extends string>(set: (value: V | null) => void) =>
-    (value: V | null) => {
-      set(value);
-      setPage(1);
-    };
+  // A decision can remove the last row on a bookmarked page. Ignore the previous filter's total.
+  const total =
+    list.isSuccess && !list.isPlaceholderData && !list.isFetching
+      ? list.data.meta.total
+      : undefined;
+  const lastPage = total === undefined ? page : pageCount(total, PAGE_SIZE);
+  const corrected = page > lastPage ? queueSearch(filters, lastPage) : null;
+  useEffect(() => {
+    if (corrected !== null) replaceQueue(corrected);
+  }, [corrected]);
   const now = new Date();
   const areaOf = (row: Row) => {
     const area = areas.data?.find((candidate) =>
@@ -82,7 +122,10 @@ export function SubmissionsList() {
 
   const venueCell = (row: Row) => (
     <span className="flex flex-col">
-      <Link href={`/submissions/${row.id}`} className="font-medium text-foreground hover:underline">
+      <Link
+        href={`/submissions/${row.id}${suffix}`}
+        className="font-medium text-foreground hover:underline"
+      >
         {row.payload.nameVi}
       </Link>
       <span className="text-xs text-muted-foreground">
@@ -110,14 +153,14 @@ export function SubmissionsList() {
             value,
             label: tDynamic(`submissionStatus.${value}`),
           }))}
-          onChange={filter((value) => setStatus(value ?? SubmissionStatus.PENDING))}
+          onChange={(value) => filter({ status: value ?? SubmissionStatus.PENDING })}
         />
         <Filter
           name={t('places.kind')}
           allLabel={t('places.all')}
           value={kind}
           options={KINDS.map((value) => ({ value, label: tDynamic(`submissionKind.${value}`) }))}
-          onChange={filter<SubmissionKind>(setKind)}
+          onChange={(value) => filter({ kind: value })}
         />
         <Filter
           name={t('places.area')}
@@ -127,8 +170,11 @@ export function SubmissionsList() {
             value: row.id,
             label: names.area(row.code),
           }))}
-          onChange={filter(setArea)}
+          onChange={(value) => filter({ area: value })}
         />
+        {status !== SubmissionStatus.PENDING || kind !== null || area !== null ? (
+          <ClearFilters label={t('places.clearFilters')} onClear={() => replaceQueue('')} />
+        ) : null}
       </div>
       {list.isError ? (
         <ErrorView failure={failureOf(list.error)} onRetry={() => void list.refetch()} />
@@ -196,7 +242,7 @@ export function SubmissionsList() {
               page={page}
               pageSize={PAGE_SIZE}
               total={list.data.meta.total}
-              onPage={setPage}
+              onPage={(next) => replaceQueue(queueSearch(filters, next))}
               labels={{
                 range: (range) => t('paging.range', range),
                 previous: t('paging.previous'),
