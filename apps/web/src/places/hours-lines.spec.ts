@@ -38,4 +38,14 @@ describe('hoursLines', () => {
       { date: '2026-10-20', ranges: [], closed: true, today: false },
     ]);
   });
+
+  it('leaves an empty side for an open row whose opening or closing time was not filled in', () => {
+    const { week } = hoursLines(
+      [{ weekday: 3 }, { weekday: 4, opensAt: '08:00' }, { weekday: 5, closesAt: '17:00' }],
+      NOW,
+    );
+    expect(week[2]).toEqual({ weekday: 3, ranges: ['–'], closed: false, today: false });
+    expect(week[3]).toEqual({ weekday: 4, ranges: ['08:00–'], closed: false, today: false });
+    expect(week[4]).toEqual({ weekday: 5, ranges: ['–17:00'], closed: false, today: false });
+  });
 });
