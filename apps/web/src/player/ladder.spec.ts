@@ -127,4 +127,77 @@ describe('the audio ladder (K6)', () => {
     });
     expect(await resolveSource(null, value)).toEqual({ kind: 'discarded' });
   });
+
+  it('sends an unentitled language or a network error to the voice, and a server error to the stream', async () => {
+    const unentitled = deps({
+      onDemand: () =>
+        Promise.reject(
+          Object.assign(new Error('x'), { status: 403, code: 'LANGUAGE_NOT_ENTITLED' }),
+        ),
+    });
+    expect(await resolveSource(null, unentitled.value)).toEqual({ kind: 'voice', offline: false });
+    const network = deps({ onDemand: () => Promise.reject(new Error('offline')) });
+    expect(await resolveSource(null, network.value)).toEqual({ kind: 'voice', offline: false });
+    const server = deps({
+      onDemand: () => Promise.reject(Object.assign(new Error('x'), { status: 500 })),
+    });
+    expect(await resolveSource(null, server.value)).toEqual({ kind: 'stream' });
+  });
+
+  it('reads it live when the status check fails while waiting', async () => {
+    let statusCalls = 0;
+    const { value } = deps({
+      status: () => {
+        statusCalls++;
+        return Promise.reject(new Error('down'));
+      },
+    });
+    expect(await resolveSource(null, value)).toEqual({ kind: 'stream' });
+    expect(statusCalls).toBe(1);
+  });
+
+  it('drops a story the tourist leaves at the start, mid-wait, just after a finished file, or while cached', async () => {
+    const atStart = deps({ stale: () => true });
+    expect(await resolveSource(stored, atStart.value)).toEqual({ kind: 'discarded' });
+
+    let left = false;
+    const midWait = deps({
+      stale: () => left,
+      sleep: () => {
+        left = true;
+        return Promise.resolve();
+      },
+    });
+    expect(await resolveSource(null, midWait.value)).toEqual({ kind: 'discarded' });
+
+    let staleAfterMake = false;
+    const justMade = deps({
+      stale: () => staleAfterMake,
+      status: () => {
+        staleAfterMake = true;
+        return Promise.resolve(stored);
+      },
+    });
+    expect(await resolveSource(null, justMade.value)).toEqual({ kind: 'discarded' });
+
+    let checks = 0;
+    const whileCached = deps({
+      isOffline: () => true,
+      isCached: () => Promise.resolve(true),
+      stale: () => ++checks > 1,
+    });
+    expect(await resolveSource(stored, whileCached.value)).toEqual({ kind: 'discarded' });
+  });
+
+  it('falls to the voice when the connection drops before the live reading starts', async () => {
+    let checks = 0;
+    const { value } = deps({
+      isOffline: () => {
+        checks++;
+        return checks > 1;
+      },
+      onDemand: () => Promise.reject(Object.assign(new Error('x'), { status: 500 })),
+    });
+    expect(await resolveSource(null, value)).toEqual({ kind: 'voice', offline: true });
+  });
 });
