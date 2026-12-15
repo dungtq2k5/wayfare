@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@wayfare/ui/testing';
 
@@ -16,5 +17,16 @@ describe('the player’s state, for a component', () => {
     expect(rendered.current().nowPlayingOpen).toBe(false);
     act(() => player.setNowPlaying(true));
     expect(rendered.current().nowPlayingOpen).toBe(true);
+    act(() => player.setNowPlaying(false));
+  });
+
+  it('answers the state from module load on the server, not later changes', () => {
+    player.setNowPlaying(true);
+    function Probe() {
+      const state = usePlayer();
+      return createElement('span', null, `${state.phase}:${state.nowPlayingOpen}`);
+    }
+    expect(renderToString(createElement(Probe))).toBe('<span>idle:false</span>');
+    player.setNowPlaying(false);
   });
 });
