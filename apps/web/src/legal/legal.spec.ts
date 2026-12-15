@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { LEGAL_DOCUMENT_VERSIONS } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
@@ -103,6 +104,33 @@ describe('the legal text (K12)', () => {
     for (const lang of LEGAL_LANGUAGES) {
       const file = join(ROOT, page, `2026-09-01.${lang}.md`);
       expect(parseLegal(readFileSync(file, 'utf8')).length, file).toBeGreaterThan(3);
+    }
+  });
+
+  it('sorts versions newest first, ignores other files, and answers null when the requested text is absent', () => {
+    const root = mkdtempSync(join(tmpdir(), 'wf-legal-'));
+    try {
+      mkdirSync(join(root, 'privacy'));
+      writeFileSync(join(root, 'privacy', '2026-01-15.en.md'), '# Old\n\n## One\n\nOld text.');
+      writeFileSync(join(root, 'privacy', '2026-09-01.en.md'), '# New\n\n## One\n\nNew text.');
+      writeFileSync(join(root, 'privacy', 'notes.txt'), 'not a version');
+      const older = legalText('privacy', 'en', '2026-01-15', root);
+      expect(older).toMatchObject({
+        version: '2026-01-15',
+        lang: 'en',
+        translated: true,
+        versions: ['2026-09-01', '2026-01-15'],
+      });
+      expect(older?.blocks).toEqual([
+        { kind: 'heading', text: 'One' },
+        { kind: 'paragraph', spans: [{ text: 'Old text.' }] },
+      ]);
+      rmSync(join(root, 'privacy'), { recursive: true });
+      mkdirSync(join(root, 'privacy'));
+      writeFileSync(join(root, 'privacy', 'notes.txt'), 'not a version');
+      expect(legalText('privacy', 'en', null, root)).toBeNull();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });
