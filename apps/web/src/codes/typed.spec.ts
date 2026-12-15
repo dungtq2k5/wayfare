@@ -19,4 +19,9 @@ describe('a code typed by hand (WQ5)', () => {
     expect(formatTyping('k7m2')).toBe('K7M2');
     expect(formatTyping('k7-m2 9qxb')).toBe('K7M2 9QXB');
   });
+
+  it('keeps at most eight characters while typing, and an empty field counts zero', () => {
+    expect(formatTyping('k7m2 9qxb zz')).toBe('K7M2 9QXB');
+    expect(checkTypedCode('')).toEqual({ ok: false, error: 'short', count: 0 });
+  });
 });
