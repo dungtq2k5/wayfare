@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { THEMES } from '@wayfare/ui/theme';
 import { AnalyticsRow } from './analytics/analytics-row';
 import { useTheme } from './app/providers';
 import { APP_VERSION } from './env';
@@ -64,6 +65,14 @@ function ListRow({
   );
 }
 
+/** Arrow keys move the appearance choice, the radio pattern (WAI-ARIA). */
+const THEME_STEPS: Record<string, number> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
+
 /**
  * Settings (WS1): language; appearance (System, Light, Dark), kept per browser; the three legal
  * pages; *Add Wayfare to your Home Screen* — Chrome's own prompt on Android, the steps on an iPhone;
@@ -83,12 +92,23 @@ export function SettingsView() {
     window.addEventListener('beforeinstallprompt', keep);
     return () => window.removeEventListener('beforeinstallprompt', keep);
   }, []);
+  const onThemeKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = THEME_STEPS[event.key];
+    if (step === undefined) return;
+    const next = THEMES[(THEMES.indexOf(theme) + step + THEMES.length) % THEMES.length];
+    if (next === undefined) return;
+    setTheme(next);
+    event.currentTarget.querySelector<HTMLButtonElement>(`[data-value="${next}"]`)?.focus();
+    event.preventDefault();
+  };
   const segment = (value: Theme, label: string, Icon: typeof Sun) => (
     <button
       key={value}
       type="button"
       role="radio"
       aria-checked={theme === value}
+      tabIndex={theme === value ? 0 : -1}
+      data-value={value}
       onClick={() => setTheme(value)}
       className={cn(
         'flex h-11 flex-1 items-center justify-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -114,6 +134,7 @@ export function SettingsView() {
       <div
         role="radiogroup"
         aria-labelledby="appearance"
+        onKeyDown={onThemeKey}
         className="flex gap-1 rounded-lg bg-muted p-1"
       >
         {segment('system', t('settings.system'), SunMoon)}
