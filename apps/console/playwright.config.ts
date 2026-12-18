@@ -15,6 +15,11 @@ import { CONSOLE, GATEWAY, SCREENS_STACK } from './e2e/support/stack';
  */
 const port = new URL(CONSOLE).port;
 
+// A production build's own output is printed only if it fails: Next writes a type error to stdout,
+// which the webServer's default `stdout: 'ignore'` would drop, leaving "Failed to type check." alone.
+const quietBuild = (build: string): string =>
+  `log=$(mktemp) && (${build} > "$log" 2>&1 || { cat "$log" >&2; rm -f "$log"; exit 1; }) && rm -f "$log"`;
+
 export default defineConfig({
   testDir: 'e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -82,7 +87,7 @@ export default defineConfig({
     // development server compiles each route on its first visit and holds every one in memory,
     // gigabytes over a run, and a machine that swaps misses the gateway's deadlines.
     command: SCREENS_STACK
-      ? `pnpm exec next build && pnpm exec next start --port ${port}`
+      ? `${quietBuild('pnpm exec next build')} && pnpm exec next start --port ${port}`
       : `pnpm exec next dev --port ${port}`,
     url: `${CONSOLE}/sign-in`,
     reuseExistingServer: true,
