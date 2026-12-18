@@ -342,9 +342,163 @@ const PACKAGES = {
   gateway: {
     dir: 'services/gateway',
     reads: SERVICE_READS,
-    skip: [...SERVICE_SKIP],
-    // Measured at its first full run.
-    floor: 0,
+    skip: [
+      ...SERVICE_SKIP,
+      // Reached by no unit test, or under 10 % at import level; the e2e specs named test it
+      // (test/e2e/<name>.e2e.spec.ts).
+      // account-links.
+      'modules/email-change/**',
+      'modules/email-webhooks/**',
+      'modules/password/**',
+      // account-links, admin, analytics.
+      'modules/admin-recoveries/admin-recoveries.controller.ts',
+      'modules/admin-recoveries/admin-recoveries.service.ts',
+      'modules/admin-recoveries/dto/admin-recovery-response.dto.ts',
+      'modules/admin-recoveries/dto/admin-recovery.dto.ts',
+      'modules/roles/**',
+      // account-links, admin, recoveries.
+      'modules/admin-users/admin-users.controller.ts',
+      'modules/admin-users/dto/admin-user-response.dto.ts',
+      'modules/admin-users/dto/admin-user.dto.ts',
+      // account-links, auth, google.
+      'modules/auth/**',
+      // admin.
+      'modules/audit-logs/audit-logs.controller.ts',
+      'modules/audit-logs/audit-logs.service.ts',
+      'modules/audit-logs/dto/audit-log-response.dto.ts',
+      'modules/audit-logs/dto/audit-log.dto.ts',
+      // admin, analytics.
+      'modules/catalog/catalog-service-grpc.client.ts',
+      // analytics.
+      'modules/admin-analytics/**',
+      'modules/analytics/**',
+      'modules/analytics-client/**',
+      'modules/owner-stats/**',
+      // analytics, boosts, catalog.
+      'modules/places/dto/place-response.dto.ts',
+      'modules/places/dto/place.dto.ts',
+      'modules/places/places.controller.ts',
+      'modules/places/places.service.ts',
+      // app-links.
+      'modules/app-links/**',
+      // auth, billing, devices.
+      'modules/dev/**',
+      // auth, devices.
+      'modules/devices/devices.controller.ts',
+      'modules/devices/devices.service.ts',
+      'modules/devices/dto/device-response.dto.ts',
+      'modules/devices/dto/device.dto.ts',
+      // billing.
+      'modules/admin-plans/admin-plans.controller.ts',
+      'modules/admin-plans/admin-plans.service.ts',
+      'modules/admin-plans/dto/admin-plan-response.dto.ts',
+      'modules/admin-plans/dto/admin-plan.dto.ts',
+      'modules/owner-billing/**',
+      'modules/stripe-webhooks/**',
+      // billing, boosts.
+      'modules/admin-billing/admin-billing.controller.ts',
+      'modules/admin-billing/admin-billing.service.ts',
+      'modules/admin-billing/dto/admin-billing-response.dto.ts',
+      'modules/admin-billing/dto/admin-billing.dto.ts',
+      'modules/billing/billing-service-grpc.client.ts',
+      // billing, google, users.
+      'modules/users/dto/legal-acceptance-response.dto.ts',
+      'modules/users/dto/user-response.dto.ts',
+      'modules/users/dto/user.dto.ts',
+      'modules/users/users.controller.ts',
+      'modules/users/users.service.ts',
+      // boosts.
+      'modules/owner-boosts/**',
+      // boosts, catalog.
+      'modules/admin-places/admin-places.controller.ts',
+      'modules/admin-places/admin-places.service.ts',
+      'modules/admin-places/dto/admin-place-response.dto.ts',
+      'modules/admin-places/dto/admin-place.dto.ts',
+      // boosts, submissions.
+      'modules/owner-places/dto/owner-place-response.dto.ts',
+      'modules/owner-places/dto/owner-place.dto.ts',
+      'modules/owner-places/owner-places.controller.ts',
+      'modules/owner-places/owner-places.service.ts',
+      // catalog.
+      'modules/codes/**',
+      'modules/uploads/**',
+      // catalog, offline, taxonomy.
+      'modules/areas/**',
+      // catalog, submissions, tours.
+      'modules/qr/**',
+      // catalog, taxonomy.
+      'modules/categories/**',
+      // catalog, tours.
+      'modules/sync/**',
+      // every e2e spec boots the app through it.
+      'configure-app.ts',
+      // hotset.
+      'modules/i18n/**',
+      // hotset, narration, pronunciations.
+      'modules/narration/dto/narration-response.dto.ts',
+      'modules/narration/dto/narration.dto.ts',
+      'modules/narration/narration.controller.ts',
+      'modules/narration/narration.service.ts',
+      // narration.
+      'modules/narration-client/**',
+      // narration, pronunciations.
+      'modules/admin-narration/admin-narration.controller.ts',
+      'modules/admin-narration/admin-narration.service.ts',
+      'modules/admin-narration/dto/admin-narration-response.dto.ts',
+      'modules/admin-narration/dto/admin-narration.dto.ts',
+      // notifications.
+      'modules/notifications/**',
+      // offline.
+      'modules/admin-map-packs/admin-map-packs.controller.ts',
+      'modules/admin-map-packs/admin-map-packs.service.ts',
+      'modules/admin-map-packs/dto/admin-map-pack-response.dto.ts',
+      'modules/admin-map-packs/dto/admin-map-pack.dto.ts',
+      'modules/favorites/**',
+      'modules/offline/**',
+      // owner-registration.
+      'modules/admin-owner-registrations/admin-owner-registrations.controller.ts',
+      'modules/admin-owner-registrations/admin-owner-registrations.service.ts',
+      'modules/admin-owner-registrations/dto/admin-owner-registration-response.dto.ts',
+      'modules/admin-owner-registrations/dto/admin-owner-registration.dto.ts',
+      'modules/owner-registration/dto/owner-registration-response.dto.ts',
+      'modules/owner-registration/dto/owner-registration.dto.ts',
+      'modules/owner-registration/owner-registration.controller.ts',
+      'modules/owner-registration/owner-registration.service.ts',
+      // pronunciations.
+      'modules/admin-corrections/**',
+      'modules/admin-localizations/admin-localizations.controller.ts',
+      'modules/admin-localizations/admin-localizations.service.ts',
+      'modules/admin-localizations/dto/admin-localization-response.dto.ts',
+      'modules/admin-localizations/dto/admin-localization.dto.ts',
+      'modules/admin-pronunciations/admin-pronunciations.controller.ts',
+      'modules/admin-pronunciations/admin-pronunciations.service.ts',
+      'modules/admin-pronunciations/dto/admin-pronunciation-response.dto.ts',
+      'modules/admin-pronunciations/dto/admin-pronunciation.dto.ts',
+      // recoveries.
+      'modules/account-recoveries/**',
+      // route-contract.
+      'modules/identity/dto/owner-contact.dto.ts',
+      'modules/identity/identity-service-grpc.client.ts',
+      // sockets.
+      'redis-io.adapter.ts',
+      // submissions.
+      'modules/admin-submissions/**',
+      'modules/owner-submissions/**',
+      // taxonomy.
+      'modules/admin-areas/admin-areas.controller.ts',
+      'modules/admin-areas/admin-areas.service.ts',
+      'modules/admin-areas/dto/admin-area-response.dto.ts',
+      'modules/admin-areas/dto/admin-area.dto.ts',
+      'modules/admin-categories/admin-categories.controller.ts',
+      'modules/admin-categories/admin-categories.service.ts',
+      'modules/admin-categories/dto/admin-category-response.dto.ts',
+      'modules/admin-categories/dto/admin-category.dto.ts',
+      // tours.
+      'modules/admin-tours/**',
+      'modules/tours/**',
+    ],
+    // 71.72% at its first full run, 2026-12-18 (79.12% of covered mutants), its unit specs only.
+    floor: 71,
   },
 };
 
