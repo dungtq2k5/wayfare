@@ -500,6 +500,66 @@ const PACKAGES = {
     // 71.72% at its first full run, 2026-12-18 (79.12% of covered mutants), its unit specs only.
     floor: 71,
   },
+  'nest-common': {
+    reads: ['/packages/contracts/src'],
+    skip: [
+      // Fixtures and fakes the services' specs import (`@wayfare/nest-common/testing`).
+      'testing/**',
+      // Reached by no unit test, or under 10 % at import level; the suite named tests it.
+      // The services' seed specs (identity's, catalog's, billing's).
+      'config/seeds.ts',
+      // Each service's readiness and the system tests.
+      'grpc/grpc-health.controller.ts',
+      // Each service's prune jobs' integration specs.
+      'jobs/prune.ts',
+      // Loaded by each service's instrumentation.ts at boot; CI's images job.
+      'observability/instrumentation.ts',
+    ],
+    // 71.84% at its first full run, 2026-12-18 (78.50% of covered mutants).
+    floor: 71,
+  },
+  'api-client': {
+    reads: ['/packages/contracts/src'],
+    // Orval's output, generated from openapi.json: not code this repo writes.
+    skip: ['generated/**'],
+    // Measured at its first full run.
+    floor: 0,
+  },
+  i18n: {
+    reads: ['/packages/contracts/src'],
+    // The ICU argument types, generated from the locales (pnpm i18n:types).
+    skip: ['generated/**'],
+    // Measured at its first full run.
+    floor: 0,
+  },
+  web: {
+    dir: 'apps/web',
+    reads: [...SERVICE_READS, '/packages/api-client/src', '/packages/ui/src'],
+    // `.tsx` is never mutated (the screens suites and the flows prove the UI).
+    skip: ['testing/**'],
+    // Measured at its first full run.
+    floor: 0,
+  },
+  console: {
+    dir: 'apps/console',
+    reads: [...SERVICE_READS, '/packages/api-client/src', '/packages/ui/src'],
+    skip: ['testing/**'],
+    // Measured at its first full run.
+    floor: 0,
+  },
+  mobile: {
+    dir: 'apps/mobile',
+    // Its unit project resolves React through the web app's copy (vitest.config.mts).
+    reads: [
+      ...SERVICE_READS,
+      '/packages/api-client/src',
+      '/packages/ui/src',
+      '/apps/web/package.json',
+    ],
+    skip: ['testing/**'],
+    // Measured at its first full run.
+    floor: 0,
+  },
 };
 
 const name = process.env.MUTATION_PACKAGE;
