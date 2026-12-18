@@ -16,14 +16,14 @@ test('WQ1 the Place’s page', async ({ page }) => {
   await tabsThrough(page, [/^Save to favourites$/, /^Play the story/]);
 });
 
-test.describe('on an Android older than the app installs on (7.0)', () => {
+test.describe('on an Android older than the app installs on (8.0)', () => {
   test.use({
     userAgent:
-      'Mozilla/5.0 (Linux; Android 6.0.1; SM-G920F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/106.0.0.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (Linux; Android 7.1.2; SM-G920F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/106.0.0.0 Mobile Safari/537.36',
   });
-  test('WQ1b the app needs Android 7', async ({ page }) => {
+  test('WQ1b the app needs Android 8', async ({ page }) => {
     await page.goto(`/p/${state().church.code}`);
-    await expect(page.getByText(/^The app needs Android 7 or newer\./)).toBeVisible();
+    await expect(page.getByText(/^The app needs Android 8 or newer\./)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open in the app' })).toHaveCount(0);
     await look(page, 'wq1b-android-too-old');
   });

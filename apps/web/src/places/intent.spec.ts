@@ -20,7 +20,7 @@ describe('Open in the app (K10)', () => {
   });
 });
 
-describe('the Android floor (7.0): which phones the app bar and WO1 offer the app to', () => {
+describe('the Android floor (8.0): which phones the app bar and WO1 offer the app to', () => {
   const ua = (android: string) => `Mozilla/5.0 (Linux; ${android}; SM-G920F) AppleWebKit/537.36`;
 
   it('reads the version a user agent states, a patch number dropped', () => {
@@ -29,10 +29,11 @@ describe('the Android floor (7.0): which phones the app bar and WO1 offer the ap
     expect(androidVersionOf(ua('Android 9'))).toEqual([9, 0]);
   });
 
-  it('puts a phone below 7.0 under the floor, and 7.0 and newer above it', () => {
+  it('puts a phone below 8.0 under the floor, and 8.0 and newer above it', () => {
     expect(belowAndroidFloor(ua('Android 4.4.2'))).toBe(true);
     expect(belowAndroidFloor(ua('Android 6.0.1'))).toBe(true);
-    expect(belowAndroidFloor(ua('Android 7.0'))).toBe(false);
+    expect(belowAndroidFloor(ua('Android 7.1.2'))).toBe(true);
+    expect(belowAndroidFloor(ua('Android 8.0.0'))).toBe(false);
     expect(belowAndroidFloor(ua('Android 8.1.0'))).toBe(false);
   });
 

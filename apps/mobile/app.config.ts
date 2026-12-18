@@ -1,4 +1,5 @@
 import { colors } from '@wayfare/design-tokens/tokens';
+import { MIN_ANDROID } from '@wayfare/contracts';
 import type { ExpoConfig } from 'expo/config';
 import pkg from './package.json';
 
@@ -112,7 +113,10 @@ const config: ExpoConfig = {
       },
     ],
     // The gateway is plain http behind `adb reverse` until staging exists; release builds block that.
-    ['expo-build-properties', { android: { usesCleartextTraffic: true } }],
+    [
+      'expo-build-properties',
+      { android: { usesCleartextTraffic: true, minSdkVersion: MIN_ANDROID.apiLevel } },
+    ],
   ],
 };
 
