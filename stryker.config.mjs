@@ -529,8 +529,8 @@ const PACKAGES = {
     reads: ['/packages/contracts/src'],
     // The ICU argument types, generated from the locales (pnpm i18n:types).
     skip: ['generated/**'],
-    // Measured at its first full run.
-    floor: 0,
+    // 75.04% at its first full run, 2026-12-18 (77.24% of covered mutants).
+    floor: 75,
   },
   web: {
     dir: 'apps/web',
@@ -584,6 +584,9 @@ export default {
   testRunner: 'vitest',
   plugins: ['@stryker-mutator/vitest-runner'],
   coverageAnalysis: 'perTest',
+  // Leave the sandbox's files as they are: SWC never type-checks, and a `// @ts-nocheck` Stryker
+  // would prepend breaks the specs that compare generated files byte for byte (i18n's types).
+  disableTypeChecks: false,
   concurrency: 2,
   mutate: [
     `${dir}/src/**/*.ts`,
