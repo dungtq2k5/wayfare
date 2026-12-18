@@ -175,6 +175,16 @@ export const coverageExclude = [
  */
 const coverageBar = { lines: 90, branches: 90 };
 
+/**
+ * Under Stryker (`pnpm mutation:<package>`), only that package's unit project: its Vitest runner has
+ * no project option, and every other project would run for each mutant. Unset, every project.
+ */
+const mutationProject = process.env.MUTATION_PACKAGE;
+const onlyForMutation = <T extends { test?: { name?: string } }>(projects: T[]): T[] =>
+  mutationProject === undefined
+    ? projects
+    : projects.filter((project) => project.test?.name === `unit:${mutationProject}`);
+
 export default defineConfig({
   test: {
     // Both tiers write a blob report (`test:coverage`, `test:integration:coverage`); the merge
@@ -186,7 +196,7 @@ export default defineConfig({
       thresholds: process.argv.includes('--merge-reports') ? coverageBar : {},
       reporter: ['text-summary', 'json-summary', 'html', 'lcov'],
     },
-    projects: [
+    projects: onlyForMutation([
       unit('contracts', './packages/contracts', ['src/**/*.spec.ts']),
       unit('core', './packages/core', ['src/**/*.spec.ts']),
       unit('nest-common', './packages/nest-common', ['src/**/*.spec.ts']),
@@ -224,6 +234,6 @@ export default defineConfig({
       integration('narration', ['test/integration/**/*.spec.ts']),
       integration('billing', ['test/integration/**/*.spec.ts']),
       integration('analytics', ['test/integration/**/*.spec.ts']),
-    ],
+    ]),
   },
 });

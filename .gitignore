@@ -31,6 +31,8 @@ infra/load/results/
 graphify-out/
 # The closing run's reports (`pnpm closing-run`).
 /.cache/
+# Mutation testing's reports and incremental files (stryker.config.mjs).
+/reports/mutation/
 .mcp.json
 .sonar-config.json
 .claude/
