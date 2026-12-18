@@ -254,9 +254,42 @@ const PACKAGES = {
   narration: {
     dir: 'services/narration',
     reads: SERVICE_READS,
-    skip: [...SERVICE_SKIP],
-    // Measured at its first full run.
-    floor: 0,
+    skip: [
+      ...SERVICE_SKIP,
+      // Reached by no unit test, or under 10 % at import level; the integration spec named tests it.
+      // on-demand.spec, hotset.spec, tts-stream.spec: the peers' clients and what serves a phone.
+      'modules/billing/**',
+      'modules/catalog/**',
+      'modules/narration/**',
+      'modules/hotset/**',
+      'modules/tts-stream/**',
+      // corrections.spec, its prune jobs included.
+      'modules/corrections/correction.mapper.ts',
+      'modules/corrections/corrections-grpc.controller.ts',
+      'modules/corrections/corrections.service.ts',
+      'modules/scheduled/localization-overrides-prune.job.ts',
+      'modules/scheduled/synthesis-jobs-prune.job.ts',
+      'modules/scheduled/translation-cache-prune.job.ts',
+      // pronunciations.spec.
+      'modules/pronunciations/**',
+      'modules/dictionary-fanout/**',
+      // admin.spec, pipeline.spec.
+      'modules/jobs/job.mapper.ts',
+      'modules/jobs/jobs-grpc.controller.ts',
+      'modules/jobs/jobs.service.ts',
+      // pipeline.spec, recovery.spec, tasks-locks.spec.
+      'modules/menu-content/**',
+      'modules/place-content/**',
+      'modules/tour-content/**',
+      'modules/progress/**',
+      'modules/synthesis/**',
+      'modules/tasks/tasks.service.ts',
+      // ui-bundles.spec.
+      'modules/ui-bundles/**',
+      'modules/ui-bundle-jobs/**',
+    ],
+    // 74.26% at its first full run, 2026-12-18 (79.69% of covered mutants).
+    floor: 74,
   },
   billing: {
     dir: 'services/billing',
