@@ -266,7 +266,8 @@ test('4: a failed event (the marker) → Replay… → Received, then Failed aga
       metadata: { [FAKE_FAILURE]: 'true' },
     }),
   });
-  const event = await untilEvent(admin, id, ['FAILED'], 150_000);
+  // The screens stack retries an event after 1 s each time (WEBHOOK_RETRY_DELAYS_MS), not 10 s and 60 s.
+  const event = await untilEvent(admin, id, ['FAILED'], 30_000);
   const { admin: lan } = accounts();
   await signIn(page, lan.email, lan.password);
   await page.goto('/billing/events?status=FAILED');
@@ -284,7 +285,7 @@ test('4: a failed event (the marker) → Replay… → Received, then Failed aga
   const status = page.getByRole('main').locator('[aria-live="polite"]');
   await expect(status.getByText('Received', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Replay…' })).toHaveCount(0);
-  await untilEvent(admin, id, ['FAILED'], 150_000);
+  await untilEvent(admin, id, ['FAILED'], 30_000);
   await page.reload();
   await expect(status.getByText('Failed', { exact: true })).toBeVisible();
 });
