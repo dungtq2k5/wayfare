@@ -39,6 +39,16 @@ describe('billing env schema', () => {
     expect(() => parse({ STRIPE_MODE: 'live' })).toThrow(/Required in live mode/);
   });
 
+  it('waits 10 s then 60 s between webhook attempts, unless told otherwise', () => {
+    expect(parse({}).WEBHOOK_RETRY_DELAYS_MS).toEqual([10_000, 60_000]);
+    expect(parse({ WEBHOOK_RETRY_DELAYS_MS: '1000, 1000' }).WEBHOOK_RETRY_DELAYS_MS).toEqual([
+      1_000, 1_000,
+    ]);
+    for (const bad of ['1000', '1000,1000,1000', '1000,soon', '-1,1000']) {
+      expect(() => parse({ WEBHOOK_RETRY_DELAYS_MS: bad }), bad).toThrow();
+    }
+  });
+
   it('always needs the webhook secret', () => {
     expect(() => parse({ STRIPE_WEBHOOK_SECRET: '' })).toThrow(/STRIPE_WEBHOOK_SECRET/);
     expect(() => parse({ STRIPE_WEBHOOK_SECRET: 'not-a-secret' })).toThrow(/STRIPE_WEBHOOK_SECRET/);

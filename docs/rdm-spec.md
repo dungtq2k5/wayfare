@@ -383,7 +383,8 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | **app_version** | VARCHAR(32) | NOT NULL | Semver of the client build. Lets the gateway refuse a build known to be broken with a clear `426` instead of a crash. |
 | **os_version** | VARCHAR(32) | Nullable | — |
 | **content_locale** | VARCHAR(16) | NOT NULL | The narration language the device last selected. Used to prioritise hotset warmup, never for UI. |
-| **push_token** | VARCHAR(255) | Nullable, **UNIQUE** | Expo push token. Unique because the same token re-registered by a reinstall must move to the new device row, not be pushed twice. |
+| **ui_locale** | VARCHAR(16) | Nullable | The app's UI language, which the app sets. The language of the pushes this device receives ([ADR 0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)); English when NULL or not a launch language. |
+| **push_token** | VARCHAR(255) | Nullable, **UNIQUE** | The install's **FCM registration token** ([ADR 0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)), sent once notifications are allowed. Unique because the same token re-registered by a reinstall must move to the new device row, not be pushed twice. Cleared when FCM answers that it is no longer registered. |
 | **last_seen_at** | TIMESTAMPTZ(3) | NOT NULL, now() | Bumped **at most once per hour** per device — an unthrottled write on every request would make the device table the hottest write path in the system. |
 | **revoked_at** | TIMESTAMPTZ(3) | Nullable | A revoked device's secret no longer exchanges for a token. |
 | **created_at** | TIMESTAMPTZ(3) | NOT NULL, now() | — |
@@ -658,6 +659,32 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 - **Never for staff** ([ADR 0063](./decisions/0063-google-sign-in-reaches-the-web-and-owners-never-staff.md)): an account holding any role but `USER` and `VENUE_OWNER` cannot sign in with Google or gain a link; a link it already has stays, unused, until the role is gone.
 - **Linking and unlinking stamp `users.credentials_changed_at`** (the owner payout cooldown, ADR 0052). Unlinking needs a password on the account, and revokes every other session.
 - Deleted with the account (CASCADE) and by erasure.
+
+#### Table I-16: device_packs
+
+*Which areas' offline packs an install holds, as the install last reported them. Only for the `pack-update` push ([ADR 0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)).*
+
+| Field | Type | Constraints / Default | Description & business logic |
+| :---- | :---- | :---- | :---- |
+| **device_id** | UUID | PK (with area_id), FK ➔ devices.id, CASCADE | — |
+| **area_id** | UUID | PK (with device_id) | Catalog's area (C-3; no cross-service FK). |
+| **created_at** | TIMESTAMPTZ(3) | NOT NULL, now() | — |
+
+- **Replaced as a whole** by `PUT /devices/me/packs`: the rows not in the new set are deleted, the new ones inserted, in one transaction. At most `MAX_DEVICE_PACKS` (50) areas.
+- Deleted with the device (CASCADE: `devices-prune`, and *Forget this install*'s revocation also deletes them).
+
+#### Table I-17: area_pack_pushes
+
+*Where each area stood when its last `pack-update` push was sent, so the daily job pushes only what changed.*
+
+| Field | Type | Constraints / Default | Description & business logic |
+| :---- | :---- | :---- | :---- |
+| **area_id** | UUID | PK | Catalog's area (C-3). |
+| **map_pack_version** | INT | Nullable | The published map pack's version (C-14 `version`) at the last push; NULL when the area had none. |
+| **content_version** | BIGINT | NOT NULL | The area's content version at the last push: the greatest version, over every language, of the area's Places and the content rows their content chain reads (§1.7), from catalog's internal `AreaVersions` RPC. Not `GET /areas`' `datasetVersion`, which is one sync cap every area shares. A change in one language pushes every holder of the area, a known over-notice at pilot scale. |
+| **pushed_at** | TIMESTAMPTZ(3) | NOT NULL, now() | When the job last recorded or pushed this area. |
+
+- **The first sight of an area records it and sends nothing**, so deploying the job doesn't push every pack at once.
 
 ### 3.2 `catalog` — places, content, tours, sync (PostGIS)
 

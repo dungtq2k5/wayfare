@@ -136,7 +136,7 @@ Enforced by the gateway's `RateLimitGuard` with an atomic Redis counter script, 
 | :---- | :---- | :---- |
 | Public reads | IP | 120 / min |
 | Device reads | deviceId | 300 / min |
-| Device writes (`DEVICE_WRITE`: `PATCH` and `DELETE /devices/me`, `POST /devices/me/legal-acceptances`, `PUT` and `DELETE /me/favorites/:placeId`) | deviceId | 60 / min |
+| Device writes (`DEVICE_WRITE`: `PATCH` and `DELETE /devices/me`, `PUT /devices/me/packs`, `POST /devices/me/legal-acceptances`, `PUT` and `DELETE /me/favorites/:placeId`) | deviceId | 60 / min |
 | Device registration | IP | 60 / hour — a busy hotel's installs on one Wi-Fi |
 | Sign-in (`AUTH_LOGIN`: `POST /auth/login`, `POST /auth/google`) — **failed attempts only**: `401 INVALID_CREDENTIALS` on login, `401 INVALID_GOOGLE_TOKEN` on Google (whose body has no email, so its email bucket does not apply) | normalized email · deviceId (with a verified device token) · IP | email 10 · device 10 · IP 10 without a device token (the console, scripts), 30 with one — per 15 min |
 | Google nonces (`AUTH_NONCE`: `POST /auth/google/nonce`) | deviceId (with a device token) · IP (without one, the console) | 30 / 15 min each |
@@ -175,7 +175,8 @@ A new version is never used for an additive change. Within v1: fields are added,
 | :---- | :---- | :---- | :---- |
 | POST | `/devices` ✎ | Register an install. Body `{ platform, appVersion, osVersion?, contentLocale, privacyPolicyVersion }`. Creates I-2 and a `PRIVACY_POLICY` acceptance (I-12). Returns `{ deviceId, deviceSecret, accessToken, expiresIn }` — **`deviceSecret` is returned exactly once**; losing it means registering a new device. `426` when the body's `appVersion` is below `MIN_SUPPORTED_APP_VERSION`; `409 LEGAL_VERSION_OUTDATED` when `privacyPolicyVersion` is not the current one. | PUBLIC |
 | POST | `/devices/token` | Exchange `{ deviceId, deviceSecret }` for a fresh device access token (15 min). Looks the secret up by SHA-256. A revoked **or unknown** device — forgotten, or hard-deleted by `devices-prune` after 400 days unseen — answers `401 DEVICE_REVOKED`, and the client registers anew; the device routes answer the same for a token whose device is gone. A client registers anew on `DEVICE_REVOKED` only, never on a bare `401`, so a gateway fault can't make every install throw itself away. | PUBLIC |
-| PATCH | `/devices/me` | Update `{ appVersion?, osVersion?, contentLocale?, pushToken? }`. A `pushToken` already held by another device row moves to this one. | DEVICE |
+| PATCH | `/devices/me` | Update `{ appVersion?, osVersion?, contentLocale?, uiLocale?, pushToken? }`. `pushToken` is the install's FCM registration token ([ADR 0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)), `null` clears it. A `pushToken` already held by another device row moves to this one. | DEVICE |
+| PUT | `/devices/me/packs` | `{ areaIds: string[] }` (at most 50, unique UUIDs): the areas whose offline packs this install holds, replacing the last set (I-16). Unknown areas are kept, not checked: catalog's areas aren't identity's to validate, and an unknown one is never pushed. `204`. | DEVICE |
 | DELETE | `/devices/me` | Forget this install: revoke the device, publish `identity.device.forgotten` (catalog drops its favourites). The account, if any, is untouched, but the install's own sessions are revoked — a session bound to a phone nobody should be using any more. | DEVICE |
 | POST | `/devices/me/legal-acceptances` | Record acceptance of a new policy version `{ document, version }`. | DEVICE |
 

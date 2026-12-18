@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, HttpStatus, Patch, Post, Put } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   ApiEnvelope,
@@ -23,6 +23,7 @@ import {
   ExchangeDeviceTokenDto,
   RecordLegalAcceptanceDto,
   RegisterDeviceDto,
+  SetDevicePacksDto,
   UpdateDeviceDto,
 } from './dto/device.dto';
 
@@ -79,6 +80,19 @@ export class DevicesController {
     @Body() body: UpdateDeviceDto,
   ): Promise<DeviceResponseDto> {
     return this.devices.update(context, body);
+  }
+
+  @Put('me/packs')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Auth('DEVICE')
+  @RateLimit('DEVICE_WRITE')
+  @ApiOperation({
+    summary: 'Replace the areas whose offline packs this install holds, for pack-update pushes.',
+  })
+  @ApiEnvelope(null)
+  @ApiErrors('DEVICE_REVOKED')
+  async setPacks(@Ctx() context: RequestContext, @Body() body: SetDevicePacksDto): Promise<void> {
+    await this.devices.setPacks(context, body);
   }
 
   @Delete('me')

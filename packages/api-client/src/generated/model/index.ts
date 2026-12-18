@@ -861,6 +861,7 @@ export * from './rolesUpdate200.js';
 export * from './sessionResponseDto.js';
 export * from './sessionResponseDtoUser.js';
 export * from './sessionUrlResponseDto.js';
+export * from './setDevicePacksDto.js';
 export * from './setOwnerBoostsDto.js';
 export * from './setRolePermissionsDto.js';
 export * from './setUserRolesDto.js';

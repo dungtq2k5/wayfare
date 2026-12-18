@@ -12,6 +12,7 @@ import {
   zPlaceSyncRecord,
 } from '@wayfare/contracts';
 import type { OfflineManifest, OfflineManifestDiff } from '@wayfare/contracts';
+import { buildAnonymousContext } from '@wayfare/nest-common/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { insertArea, testPrisma, truncateAll } from '../setup/database';
 import { device, errorOf, insertLocalization, insertPlace, taxonomy } from '../setup/fixtures';
@@ -288,5 +289,55 @@ describe('the manifest diff', () => {
 
     expect((await diff(from, 0)).mapPack!.version).toBe(2);
     expect((await errorOf(diff(from + 1_000_000, 2))).code).toBe('VALIDATION_FAILED');
+  });
+});
+
+describe('AreaVersions (identity’s pack-update job)', () => {
+  const versions = async () =>
+    (await services.offline.areaVersions({}, buildAnonymousContext())).areas;
+  const stamp = (table: 'places' | 'place_localizations', placeId: string) =>
+    table === 'places'
+      ? prisma.$executeRaw`UPDATE places SET sync_version = nextval('catalog_sync_version_seq') WHERE id = ${placeId}::uuid`
+      : prisma.$executeRaw`UPDATE place_localizations SET sync_version = nextval('catalog_sync_version_seq') WHERE place_id = ${placeId}::uuid`;
+  const versionOf = async (areaId: string) =>
+    (await versions()).find((area) => area.areaId === areaId);
+
+  it('names each active area with its published pack, and its greatest Place or localization version', async () => {
+    const place = await insertPlace(prisma, { areaId: tax.area.id, categoryId: tax.any.id });
+    await insertLocalization(prisma, place.id, 'ja', place.contentHash);
+    await stamp('places', place.id);
+    const placeVersion = (await prisma.place.findUniqueOrThrow({ where: { id: place.id } }))
+      .syncVersion;
+    expect(await versionOf(tax.area.id)).toEqual({
+      areaId: tax.area.id,
+      nameVi: expect.any(String),
+      contentVersion: placeVersion.toString(),
+    });
+    await stamp('place_localizations', place.id); // a translation alone is a change
+    expect(BigInt((await versionOf(tax.area.id))!.contentVersion)).toBeGreaterThan(placeVersion);
+    await publishedPack(3);
+    expect((await versionOf(tax.area.id))!.mapPackVersion).toBe(3);
+  });
+
+  it('counts a removed or inactive Place, and nothing from another area; leaves inactive areas out', async () => {
+    const other = await insertArea(prisma);
+    const hidden = await insertArea(prisma, { isActive: false });
+    const removed = await insertPlace(prisma, {
+      areaId: tax.area.id,
+      categoryId: tax.any.id,
+      deleted: true,
+    });
+    await stamp('places', removed.id);
+    const before = (await versionOf(tax.area.id))!.contentVersion;
+    const elsewhere = await insertPlace(prisma, { areaId: other.id, categoryId: tax.any.id });
+    await stamp('places', elsewhere.id);
+    expect((await versionOf(tax.area.id))!.contentVersion).toBe(before);
+    expect(BigInt((await versionOf(other.id))!.contentVersion)).toBeGreaterThan(BigInt(before));
+    expect(await versionOf(hidden.id)).toBeUndefined();
+  });
+
+  it('is 0 for an area with no Place', async () => {
+    const empty = await insertArea(prisma);
+    expect((await versionOf(empty.id))!.contentVersion).toBe('0');
   });
 });

@@ -21,6 +21,7 @@ import type {
   ExchangeDeviceTokenDto,
   RecordLegalAcceptanceDto,
   RegisterDeviceDto,
+  SetDevicePacksDto,
   UpdateDeviceDto,
 } from './dto/device.dto';
 
@@ -60,6 +61,10 @@ export class DevicesService {
       context,
     );
     return toDeviceResponseDto(response.device);
+  }
+
+  async setPacks(context: RequestContext, body: SetDevicePacksDto): Promise<void> {
+    await this.identity.devices.call('setDevicePacks', { areaIds: body.areaIds }, context);
   }
 
   async forget(context: RequestContext): Promise<void> {

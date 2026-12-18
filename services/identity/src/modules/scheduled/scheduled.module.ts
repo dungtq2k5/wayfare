@@ -7,6 +7,8 @@ import { SessionsPruneJob } from './sessions-prune.job';
 import { AccountRecoveriesAdvanceJob } from './account-recoveries-advance.job';
 import { NotificationsPruneJob } from './notifications-prune.job';
 import { OwnerPiiRedactJob } from './owner-pii-redact.job';
+import { PackUpdatesPushJob } from './pack-updates-push.job';
+import { CatalogPortModule } from '../catalog-port/catalog-port.module';
 
 /** identity's scheduled jobs — the list health is judged against (conventions §7.3). */
 export const SCHEDULED_JOBS = [
@@ -19,10 +21,12 @@ export const SCHEDULED_JOBS = [
   'email-deliveries-prune',
   'sessions-prune',
   'outbox-prune',
+  'pack-updates-push',
 ] as const;
 
 /** The job classes; nest-common's `JobsModule` schedules and runs them. */
 @Module({
+  imports: [CatalogPortModule],
   providers: [
     NotificationsPruneJob,
     OwnerPiiRedactJob,
@@ -32,6 +36,7 @@ export const SCHEDULED_JOBS = [
     DevicesPruneJob,
     EmailDeliveriesPruneJob,
     SessionsPruneJob,
+    PackUpdatesPushJob,
   ],
   exports: [
     NotificationsPruneJob,
@@ -42,6 +47,7 @@ export const SCHEDULED_JOBS = [
     DevicesPruneJob,
     EmailDeliveriesPruneJob,
     SessionsPruneJob,
+    PackUpdatesPushJob,
   ],
 })
 export class ScheduledModule {}

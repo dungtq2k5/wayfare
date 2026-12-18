@@ -1,0 +1,8 @@
+{
+  "pack-update.title": "Offline map updated",
+  "pack-update.body": "{area} has new places or a newer map. Open Wayfare to update it.",
+  "account-security.title": "New sign-in to your account",
+  "account-security.body": "Your account was used on another device or its password changed. If it wasn't you, secure it now.",
+  "channel.pack-updates": "Offline map updates",
+  "channel.account-security": "Account security"
+}

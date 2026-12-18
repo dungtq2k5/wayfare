@@ -147,6 +147,39 @@ export class OfflineService {
     return { manifestJson: json };
   }
 
+  /**
+   * Where each active area's pack stands, for identity's `pack-updates-push` (ADR 0068): its
+   * published map pack's version, and its content version — the greatest sync version over its
+   * Places, removed and inactive ones included (a removal is a change), and their localizations in
+   * every language (rdm-spec §1.7). Internal; no caller context to check.
+   */
+  async areaVersions(
+    _request: catalogGrpc.AreaVersionsRequest,
+    _context: RequestContext,
+  ): Promise<catalogGrpc.AreaVersionsResponse> {
+    const rows = await this.prisma.$queryRaw<
+      { areaId: string; nameVi: string; mapPackVersion: number | null; contentVersion: bigint }[]
+    >`
+      SELECT a.id AS "areaId", a.name_vi AS "nameVi", mp.version AS "mapPackVersion",
+             GREATEST(
+               COALESCE((SELECT max(p.sync_version) FROM places p WHERE p.area_id = a.id), 0),
+               COALESCE((SELECT max(pl.sync_version) FROM place_localizations pl
+                         JOIN places p ON p.id = pl.place_id WHERE p.area_id = a.id), 0)
+             ) AS "contentVersion"
+      FROM areas a
+      LEFT JOIN map_packs mp ON mp.area_id = a.id AND mp.status = ${MapPackStatus.PUBLISHED}
+      WHERE a.is_active
+      ORDER BY a.sort_order, a.code`;
+    return {
+      areas: rows.map((row) => ({
+        areaId: row.areaId,
+        nameVi: row.nameVi,
+        ...(row.mapPackVersion === null ? {} : { mapPackVersion: row.mapPackVersion }),
+        contentVersion: row.contentVersion.toString(),
+      })),
+    };
+  }
+
   async getManifestDiff(
     request: catalogGrpc.GetManifestDiffRequest,
     context: RequestContext,

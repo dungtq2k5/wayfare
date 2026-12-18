@@ -15,7 +15,13 @@ import {
   zUuidV7,
 } from '@wayfare/contracts';
 import type { identityGrpc } from '@wayfare/contracts/grpc';
-import { hashToken, OutboxService, parseRpcRequest, rpcError } from '@wayfare/nest-common';
+import {
+  deviceIdOf,
+  hashToken,
+  OutboxService,
+  parseRpcRequest,
+  rpcError,
+} from '@wayfare/nest-common';
 import type { RequestContext, RequestOrigin } from '@wayfare/nest-common';
 import { z } from 'zod';
 import { Prisma } from '../../../generated/prisma/client';
@@ -28,6 +34,7 @@ import { EmailDispatcher } from '../email/email.module';
 import { EmailService } from '../email/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { SessionsService } from '../sessions/sessions.service';
 import { TokensService } from '../tokens/tokens.service';
 
@@ -49,6 +56,7 @@ export class AccountRecoveriesService {
     private readonly notifications: NotificationsService,
     private readonly email: EmailService,
     private readonly dispatcher: EmailDispatcher,
+    private readonly push: PushService,
   ) {}
 
   /**
@@ -205,10 +213,11 @@ export class AccountRecoveriesService {
           links: { action: { path: 'signIn' } },
         }),
       ];
-      return { delivered, mails };
+      return { delivered, mails, userId: link.userId };
     });
     if (outcome.delivered.inserted) await this.notifications.announce(outcome.delivered.row);
     this.dispatcher.run(outcome.mails);
+    this.push.securityNotice(outcome.userId, deviceIdOf(context));
     return {};
   }
 

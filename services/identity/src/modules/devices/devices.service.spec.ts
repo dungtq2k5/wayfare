@@ -35,6 +35,7 @@ const tokens = new TokensService(
     JWT_KEY_ID: keys.keyId,
     GRPC_URL: 'localhost:1',
     BILLING_GRPC_URL: 'localhost:2',
+    CATALOG_GRPC_URL: 'localhost:2',
     OPS_PORT: '1',
     METRICS_PORT: '2',
     EMAIL_PROVIDER: 'smtp',

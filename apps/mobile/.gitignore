@@ -43,3 +43,7 @@ yarn-error.*
 # What Gradle writes inside a local native module when the app is built (the module's source stays).
 modules/*/android/build/
 modules/*/android/.gradle/
+
+# The Firebase project's Android config (ADR 0068): the product owner's, kept out of the repo. A build reads it
+# from here or from GOOGLE_SERVICES_JSON.
+/google-services.json

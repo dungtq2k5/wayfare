@@ -44,7 +44,7 @@ import type { AccountKeys, SubscriptionFacts } from './domain/subscription-event
 import { WebhookQueue } from '../webhook-queue/webhook-queue.module';
 import type { WebhookItem } from '../webhook-queue/webhook-queue.module';
 
-/** Attempts before an event is `FAILED` (api-endpoints-plan §6.3). */
+/** Attempts before an event is `FAILED` (api-endpoints-plan §6.3); `WEBHOOK_RETRY_DELAYS_MS` sets the waits between them. */
 export const WEBHOOK_MAX_ATTEMPTS = 3;
 
 /**
@@ -59,9 +59,6 @@ export function hasFakeFailureMarker(object: unknown): boolean {
   const metadata = (object as { metadata?: unknown } | null | undefined)?.metadata;
   return typeof metadata === 'object' && metadata !== null && FAKE_FAILURE_MARKER in metadata;
 }
-
-/** The wait before attempt 2 and attempt 3. */
-export const WEBHOOK_RETRY_DELAYS_MS: readonly number[] = [10_000, 60_000];
 
 const STRIPE: { readonly type: AuditActorType.STRIPE } = { type: AuditActorType.STRIPE };
 
@@ -95,6 +92,7 @@ export class WebhooksService implements OnApplicationBootstrap {
   private readonly liveMode: boolean;
   /** Development builds honour the failing marker (`FAKE_FAILURE_MARKER`); production never. */
   private readonly fakeFailures: boolean;
+  private readonly retryDelaysMs: readonly number[];
 
   constructor(
     private readonly prisma: PrismaService,
@@ -108,6 +106,7 @@ export class WebhooksService implements OnApplicationBootstrap {
     // The mode comes from the key's side of the configuration (architecture §5).
     this.liveMode = config.get('STRIPE_MODE', { infer: true }) === 'live';
     this.fakeFailures = config.get('NODE_ENV', { infer: true }) !== 'production';
+    this.retryDelaysMs = config.get('WEBHOOK_RETRY_DELAYS_MS', { infer: true });
   }
 
   onApplicationBootstrap(): void {
@@ -426,7 +425,7 @@ export class WebhooksService implements OnApplicationBootstrap {
       });
       await this.enqueue(
         { billingEventId: event.id, attempt: item.attempt + 1 },
-        WEBHOOK_RETRY_DELAYS_MS[item.attempt - 1],
+        this.retryDelaysMs[item.attempt - 1],
       );
       return null;
     }

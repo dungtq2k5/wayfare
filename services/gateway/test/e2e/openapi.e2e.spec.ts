@@ -80,6 +80,7 @@ const DEVICE_ROUTES = new Set([
   'POST /api/v1/telemetry/activity',
   'PATCH /api/v1/devices/me',
   'DELETE /api/v1/devices/me',
+  'PUT /api/v1/devices/me/packs',
   'POST /api/v1/devices/me/legal-acceptances',
   'GET /api/v1/sync/places',
   'GET /api/v1/sync/tours',
@@ -138,7 +139,7 @@ describe('OpenAPI contract', () => {
     // staff, three for tourists, their sync — and the code resolver, and round 40's analytics:
     // the tourist's consent, events and runtime lane, the owner's three stats routes and the
     // admin's four; the dev routes stay out of the document.
-    expect(names).toHaveLength(195);
+    expect(names).toHaveLength(196);
     expect(names.some((name) => name.includes('/dev/'))).toBe(false);
     // Provider webhooks and the QR redirect are not client routes; they stay out of the document.
     expect(names.some((name) => name.includes('/webhooks/'))).toBe(false);

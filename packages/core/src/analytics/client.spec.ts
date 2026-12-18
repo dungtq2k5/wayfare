@@ -4,18 +4,26 @@ import {
   AudioTier,
   CodeTargetType,
   hasCoordinateField,
+  HOUR_MS,
 } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   AnalyticsClient,
   BACKOFF_FIRST_MS,
+  CELL_FIX_MAX_AGE_MS,
+  isoTime,
   BACKOFF_MAX_MS,
   BATCHES_PER_HOUR,
   PAGEHIDE_MAX_EVENTS,
   QUEUE_MAX_ROWS,
 } from './client';
 import type { AnalyticsDeps, QueuedEvent, SendResult } from './client';
-import { ANALYTICS_ID_MEMORY_MS, ANALYTICS_ID_ROTATION_MS, SESSION_IDLE_MS } from './state';
+import {
+  ANALYTICS_ID_MEMORY_MS,
+  ANALYTICS_ID_ROTATION_MS,
+  SESSION_IDLE_MS,
+  STORY_HEARD_MS,
+} from './state';
 import type { AnalyticsState } from './state';
 
 const BUILD_VERSION = '2026-09-01';
@@ -464,5 +472,163 @@ describe('the sender', () => {
     stop();
     await client.withdraw();
     expect(seen.at(-1)).toBe('GRANTED');
+  });
+});
+
+describe('the edges', () => {
+  it('reloads what another tab stored, and keeps its own state when nothing is stored', async () => {
+    const env = install();
+    const client = await env.open();
+    await client.reload();
+    expect(client.snapshot().choice).toBeNull();
+    const other = await env.open();
+    await other.allow();
+    await client.reload();
+    expect(client.snapshot()).toMatchObject({ choice: 'GRANTED', counting: true });
+  });
+
+  it('a second Allow keeps the id; Allow and No thanks both close the question', async () => {
+    const env = install();
+    const client = await env.open();
+    await client.makeDue();
+    await client.allow();
+    expect(client.snapshot().state).toMatchObject({ due: false, accepted: true });
+    const id = client.snapshot().state.current!.id;
+    await client.allow();
+    expect(client.snapshot().state.current!.id).toBe(id);
+    expect(client.snapshot().state.remembered).toHaveLength(1);
+    await client.makeDue();
+    await client.withdraw();
+    expect(client.snapshot().state).toMatchObject({
+      due: false,
+      accepted: false,
+      grantPending: false,
+    });
+  });
+
+  it('a story of exactly a second asks; sound sends what’s owed, silence sends nothing', async () => {
+    const env = install();
+    const client = await env.open();
+    await client.storyEnded(STORY_HEARD_MS);
+    expect(client.snapshot().question).toBe('first');
+    await client.closeQuestion();
+    await client.storyEnded(STORY_HEARD_MS); // one close left: still asks
+    expect(client.snapshot().question).toBe('first');
+
+    const sender = install();
+    const counting = await allowed(sender);
+    await counting.record(started);
+    await counting.storyEnded(0);
+    expect(sender.requests).toHaveLength(0);
+    await counting.storyEnded(1);
+    expect(sender.requests).toHaveLength(1);
+  });
+
+  it('pretends a policy change only for a grant', async () => {
+    const env = install();
+    const client = await env.open();
+    let calls = 0;
+    client.subscribe(() => (calls += 1));
+    await client.pretendPolicyChanged();
+    expect(client.snapshot().state.policyVersion).toBeNull();
+    expect(calls).toBe(0); // nothing changed: nothing saved, no one told
+  });
+
+  it('a new session at exactly 30 quiet minutes; the remembered id’s use is stamped too', async () => {
+    const env = install();
+    const client = await allowed(env);
+    await client.foreground();
+    env.clock.now += SESSION_IDLE_MS;
+    await client.foreground();
+    expect(env.bodies().filter((body) => body.type === 'APP_OPENED')).toHaveLength(2);
+    const { current, remembered } = client.snapshot().state;
+    expect(remembered.find((id) => id.id === current!.id)!.lastUsedAt).toBe(env.clock.now);
+  });
+
+  it('a fix of exactly five minutes still gives a cell', async () => {
+    const env = install();
+    const client = await allowed(env);
+    env.fix.value = { lat: 10.7605, lng: 106.7035, at: env.clock.now - CELL_FIX_MAX_AGE_MS };
+    await client.record({ type: AnalyticsEventType.PLACE_OPENED, placeId: PLACE });
+    expect(env.bodies()[0]!.cell).toEqual(expect.any(String));
+  });
+
+  it('names what it last sent, and sends the queued events themselves', async () => {
+    const env = install();
+    const client = await env.open();
+    await client.allow();
+    expect(client.snapshot().state.lastSend).toBe('grant: 204');
+    await client.record(started);
+    await client.flush();
+    expect(client.snapshot().state.lastSend).toBe('events: 202');
+    const events = env.requests.at(-1)!.body.events as Record<string, unknown>[];
+    expect(events[0]).toMatchObject({ type: 'NARRATION_STARTED', placeId: PLACE });
+    await client.withdraw();
+    expect(client.snapshot().state.lastSend).toBe('withdrawal: 204');
+  });
+
+  it('a keepalive send goes even while backing off', async () => {
+    let answer: SendResult = { status: 'failed' };
+    const env = install({ events: () => answer });
+    const client = await allowed(env);
+    await client.record(started);
+    await client.flush();
+    expect(client.snapshot().state.retryAt).not.toBeNull();
+    answer = { status: 202 };
+    await client.flush();
+    expect(env.requests).toHaveLength(1); // backing off
+    await client.flush({ keepalive: true });
+    expect(env.requests).toHaveLength(2);
+  });
+
+  it('allows 40 more batches once an hour has passed since them', async () => {
+    const env = install();
+    const client = await allowed(env);
+    for (let i = 0; i < 45 * 100; i++) await client.record(started);
+    await client.flush();
+    env.clock.now += HOUR_MS;
+    await client.flush();
+    expect(env.requests).toHaveLength(45);
+  });
+
+  it('a 400 still lets the next batch go, and needs no reporter', async () => {
+    const env = install({ events: () => ({ status: 400 }) });
+    delete (env.deps as { report?: unknown }).report;
+    const client = await allowed(env);
+    for (let i = 0; i < 150; i++) {
+      await client.record(started);
+      env.clock.now += 1;
+    }
+    await client.flush();
+    expect(env.requests).toHaveLength(2);
+    expect(env.rows()).toHaveLength(0);
+  });
+
+  it('reports a malformed batch by name', async () => {
+    const env = install({ events: () => ({ status: 400 }) });
+    const client = await allowed(env);
+    await client.record(started);
+    await client.flush();
+    expect(env.reported[0]!.message).toBe('analytics batch refused as malformed');
+  });
+
+  it('a 409 without a version stops the grant and keeps the known version, telling no one', async () => {
+    let answer: SendResult = { status: 409, currentVersion: null };
+    const env = install({ consent: () => answer });
+    delete (env.deps as { onPolicyOutdated?: unknown }).onPolicyOutdated;
+    const client = await env.open();
+    await client.allow();
+    expect(client.snapshot().state).toMatchObject({
+      grantPending: false,
+      knownPolicyVersion: BUILD_VERSION,
+    });
+    answer = { status: 204 };
+    expect(env.outdated).toEqual([]);
+  });
+
+  it('writes times as toISOString does', () => {
+    for (const at of ['2026-11-07T13:47:29.005Z', '1999-12-31T23:59:59.999Z']) {
+      expect(isoTime(Date.parse(at))).toBe(at);
+    }
   });
 });

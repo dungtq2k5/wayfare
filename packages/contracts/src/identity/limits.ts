@@ -71,6 +71,9 @@ export const MAX_EMAIL_LENGTH = 254;
 /** Upper bound of `devices.push_token` (rdm-spec I-2). */
 export const MAX_PUSH_TOKEN_LENGTH = 255;
 
+/** At most this many areas in `PUT /devices/me/packs` (rdm-spec I-16). */
+export const MAX_DEVICE_PACKS = 50;
+
 /** Upper bound of a presented refresh token — a generated one is 43 characters. */
 export const MAX_REFRESH_TOKEN_LENGTH = 256;
 

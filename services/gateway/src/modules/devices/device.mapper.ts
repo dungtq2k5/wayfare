@@ -51,7 +51,11 @@ export function toUpdateDeviceRequest(body: UpdateDeviceDto): identityGrpc.Updat
     ...(body.appVersion === undefined ? {} : { appVersion: body.appVersion }),
     ...(body.osVersion === undefined ? {} : { osVersion: body.osVersion }),
     ...(body.contentLocale === undefined ? {} : { contentLocale: body.contentLocale }),
-    ...(body.pushToken === undefined ? {} : { pushToken: body.pushToken }),
+    ...(body.uiLocale === undefined ? {} : { uiLocale: body.uiLocale }),
+    ...(body.pushToken === undefined || body.pushToken === null
+      ? {}
+      : { pushToken: body.pushToken }),
+    ...(body.pushToken === null ? { clearPushToken: true } : {}),
   };
 }
 

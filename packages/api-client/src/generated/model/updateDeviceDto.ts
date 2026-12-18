@@ -22,8 +22,9 @@ export interface UpdateDeviceDto {
      */
   contentLocale?: string;
   /**
-     * @minLength 1
-     * @maxLength 255
+     * @minLength 2
+     * @maxLength 16
      */
-  pushToken?: string;
+  uiLocale?: string;
+  pushToken?: string | null;
 }
