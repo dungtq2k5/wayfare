@@ -570,9 +570,16 @@ const PACKAGES = {
       '/packages/ui/src',
       '/apps/web/package.json',
     ],
-    skip: ['testing/**'],
-    // Measured at its first full run.
-    floor: 0,
+    skip: [
+      'testing/**',
+      // Written by scripts/build-notification-artwork.mjs: not code this repo writes.
+      '**/generated/**',
+      // Under 10 % at import level: the language picker's flows (Maestro) test the list.
+      'i18n/languages.ts',
+    ],
+    // 86.95% at its first full run, 2026-12-19 (87.19% of covered mutants), without the two files
+    // skipped since.
+    floor: 86,
   },
 };
 
