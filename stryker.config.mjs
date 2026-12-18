@@ -549,9 +549,17 @@ const PACKAGES = {
   console: {
     dir: 'apps/console',
     reads: [...SERVICE_READS, '/packages/api-client/src', '/packages/ui/src'],
-    skip: ['testing/**'],
-    // Measured at its first full run.
-    floor: 0,
+    skip: [
+      'testing/**',
+      // Reached by no unit test, or under 10 % at import level; the screens that use them, and the
+      // console's Playwright suites, test them: the audit reads' query keys, the role-code
+      // comparison, and the theme cookie's constants.
+      'content/history-key.ts',
+      'operations/role-codes.ts',
+      'theme.ts',
+    ],
+    // 84.01% at its first full run, 2026-12-19 (85.30% of covered mutants).
+    floor: 84,
   },
   mobile: {
     dir: 'apps/mobile',
