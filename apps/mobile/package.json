@@ -78,6 +78,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@babel/core": "7.29.7",
     "@babel/plugin-transform-react-jsx": "^7.29.7",
     "@types/react": "~19.2.2",
     "@wayfare/ui": "workspace:*",
