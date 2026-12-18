@@ -277,7 +277,7 @@ describe('failures', () => {
       await services.webhooks.process(queued!.item);
     }
     expect(delays[0]).toBeUndefined();
-    expect(delays.slice(1).every((delay) => (delay ?? 0) > 0)).toBe(true);
+    expect(delays.slice(1)).toEqual([10_000, 60_000]); // WEBHOOK_RETRY_DELAYS_MS's default
     const failed = await eventRow(unknown.id as string);
     expect(failed).toMatchObject({ status: BillingEventStatus.FAILED, processedAt: null });
     expect(failed.errorLog).toContain('price_unknown');

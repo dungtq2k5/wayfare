@@ -21,6 +21,13 @@ export const envSchema = z
     IDENTITY_GRPC_URL: z.string().min(1),
     // Checkout's success and cancel pages, the portal's return page.
     CONSOLE_URL: z.url().transform((value) => trimTrailingSlashes(value)),
+    // The waits before a webhook's attempts 2 and 3, in ms (api-endpoints-plan §6.3). The test
+    // stacks shorten them so a failing event ends FAILED in seconds.
+    WEBHOOK_RETRY_DELAYS_MS: z
+      .string()
+      .default('10000,60000')
+      .transform((value) => value.split(',').map((part) => Number(part.trim())))
+      .pipe(z.array(z.number().int().min(0)).length(2)),
     STRIPE_MODE: z.preprocess(
       (value) => (value === '' || value === undefined ? 'test' : value),
       z.enum(STRIPE_MODES),
