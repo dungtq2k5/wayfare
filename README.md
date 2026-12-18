@@ -107,7 +107,7 @@ Every port binds `127.0.0.1` only, so the stack runs beside other projects'.
 | :---- | :---- |
 | Know what the product is | [`docs/product-overview.md`](docs/product-overview.md) |
 | Write code in this repo | [`docs/development-conventions.md`](docs/development-conventions.md), then [`docs/architecture-and-tech-stack.md`](docs/architecture-and-tech-stack.md) |
-| Know why something is the way it is | [`docs/decisions/`](docs/decisions/): 68 ADRs, append-only |
+| Know why something is the way it is | [`docs/decisions/`](docs/decisions/): 69 ADRs, append-only |
 | Find a table, a column or an endpoint | [`docs/rdm-spec.md`](docs/rdm-spec.md), [`docs/api-endpoints-plan.md`](docs/api-endpoints-plan.md) |
 | Follow an end-to-end path | [`docs/reference/flows/`](docs/reference/flows/) |
 | Know what runs on a schedule, and what is cached | [`docs/reference/scheduling.md`](docs/reference/scheduling.md), [`docs/reference/caching.md`](docs/reference/caching.md) |

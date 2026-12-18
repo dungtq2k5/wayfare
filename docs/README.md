@@ -95,6 +95,7 @@ Every ADR carries the **cost** of its decision, not only the upside. An ADR with
 | [0066](./decisions/0066-the-voucher-chain-waits-for-a-way-to-pay-vietnamese-venues.md) | The voucher chain waits for a way to pay Vietnamese venues |
 | [0067](./decisions/0067-a-phone-may-ask-again-for-a-refresh-it-never-received.md) | A phone may ask again, once, for a refresh whose answer it never received |
 | [0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md) | Identity sends two kinds of push, straight to FCM's HTTP v1 API |
+| [0069](./decisions/0069-the-app-needs-android-8.md) | The Android app needs Android 8.0 (API 26) |
 
 ### Payments and providers
 
