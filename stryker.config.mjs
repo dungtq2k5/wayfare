@@ -522,8 +522,8 @@ const PACKAGES = {
     reads: ['/packages/contracts/src'],
     // Orval's output, generated from openapi.json: not code this repo writes.
     skip: ['generated/**'],
-    // Measured at its first full run.
-    floor: 0,
+    // 90.72% at its first full run, 2026-12-18 (every mutant covered).
+    floor: 90,
   },
   i18n: {
     reads: ['/packages/contracts/src'],
