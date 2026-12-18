@@ -31,6 +31,47 @@ const PACKAGES = {
     // 90.77% after the first triage, 2026-12-18 (84.42% at its first full run).
     floor: 90,
   },
+  contracts: {
+    reads: [],
+    skip: [
+      // ts-proto's output, generated from proto/: not code this repo writes.
+      'generated/**',
+      // Fixtures and fakes the specs import (`@wayfare/contracts/testing`), outside the coverage bar.
+      'testing/**',
+      // A data table, which fields each audit record may keep: mutating its names measures nothing;
+      // identity's audit specs guard what it allows.
+      'audit/allowlist.ts',
+      // No unit:contracts test reaches these (conventions M3); the consumers' suites test them:
+      // the gateway's e2e and nest-common's guards.
+      'access/app-version.ts',
+      // nest-common's permission guard and identity's role specs.
+      'access/permissions.ts',
+      // billing's integration and the gateway's e2e.
+      'billing/schemas.ts',
+      // catalog's integration and the gateway's e2e.
+      'catalog/place-forms.ts',
+      'catalog/submissions.ts',
+      'catalog/tours.ts',
+      // catalog's and narration's specs.
+      'common/media.ts',
+      // identity's integration and the gateway's e2e.
+      'identity/forms.ts',
+      'identity/owner-registration.ts',
+      // The gateway's e2e.
+      'identity/its-you.ts',
+      // narration's specs.
+      'limits/jobs.ts',
+      'narration/limits.ts',
+      // narration's integration and the gateway's e2e.
+      'narration/pronunciation.ts',
+      // identity's integration and the gateway's e2e.
+      'notifications/schemas.ts',
+      // nest-common's socket emitter and the gateway's socket e2e.
+      'realtime/socket-events.ts',
+    ],
+    // 67.91% at its first full run, 2026-12-18 (concurrency 2).
+    floor: 67,
+  },
 };
 
 const name = process.env.MUTATION_PACKAGE;
