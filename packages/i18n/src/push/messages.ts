@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { TOURIST_LOCALES } from '../client';
 import type { TouristLocale } from '../client';
-import { LOCALES_ROOT } from '../locales';
+import { LOCALES_ROOT, readUiBundle } from '../locales';
 
 /** The keys of `push.json`: each push kind's title and body, and the two Android channels' names. */
 export const PUSH_MESSAGE_KEYS = [
@@ -51,4 +51,28 @@ export function pushText(
 ): string {
   const message = PUSH_BUNDLES[locale][key] ?? PUSH_BUNDLES.en[key]!;
   return message.replaceAll('{area}', values.area ?? '');
+}
+
+/** The tourist app's area names (`area.<code>`), per locale, read once. */
+const AREA_NAMES: Readonly<Record<TouristLocale, Readonly<Record<string, string>>>> =
+  Object.fromEntries(
+    TOURIST_LOCALES.map((locale) => [locale, readUiBundle(locale, 'tourist')]),
+  ) as Record<TouristLocale, Record<string, string>>;
+
+/**
+ * An area's name as the tourist app shows it (`area.<code>` in `tourist.json`): in `locale`, else
+ * English, else null — the caller then names it in Vietnamese.
+ */
+export function areaName(code: string, locale: TouristLocale): string | null {
+  return areaNameIn(AREA_NAMES, code, locale);
+}
+
+/** `areaName` over given name tables: `locale`'s key, else English's, else null. */
+export function areaNameIn(
+  names: Readonly<Partial<Record<TouristLocale, Readonly<Record<string, string>>>>>,
+  code: string,
+  locale: TouristLocale,
+): string | null {
+  const key = `area.${code}`;
+  return names[locale]?.[key] ?? names.en?.[key] ?? null;
 }

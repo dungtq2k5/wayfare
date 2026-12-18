@@ -53,6 +53,8 @@ export interface AreaVersion {
    * their localizations in every language (rdm-spec §1.7); 0 for an area with none.
    */
   contentVersion: string;
+  /** What the apps' strings name it by (`area.<code>`). */
+  code: string;
 }
 
 export const WAYFARE_CATALOG_PACKAGE_NAME = "wayfare.catalog";

@@ -310,6 +310,7 @@ describe('AreaVersions (identity’s pack-update job)', () => {
       .syncVersion;
     expect(await versionOf(tax.area.id)).toEqual({
       areaId: tax.area.id,
+      code: tax.area.code,
       nameVi: expect.any(String),
       contentVersion: placeVersion.toString(),
     });

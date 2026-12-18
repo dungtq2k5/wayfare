@@ -74,6 +74,7 @@ describe('pack-updates-push', () => {
   const job = new PackUpdatesPushJob(prisma, catalog, push);
   const area = (contentVersion: string, mapPackVersion?: number): catalogGrpc.AreaVersion => ({
     areaId: AREA,
+    code: 'hcmc-d1-core',
     nameVi: 'Quận 1',
     contentVersion,
     ...(mapPackVersion === undefined ? {} : { mapPackVersion }),
@@ -117,7 +118,7 @@ describe('pack-updates-push', () => {
       tag: `pack-update:${AREA}`,
       data: { kind: 'pack-update', areaId: AREA },
     });
-    expect(sender.sent[0]!.body).toContain('Quận 1');
+    expect(sender.sent[0]!.body).toContain('Trung tâm Quận 1'); // vi's area.hcmc-d1-core
 
     sender.reset();
     await job.run(); // nothing moved since
