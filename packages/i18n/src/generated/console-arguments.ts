@@ -530,7 +530,6 @@ export interface ConsoleArguments {
   readonly "tourForm.stopCount": { "n": number };
   readonly "tourForm.liveCount": { "n": string | number };
   readonly "tourForm.along": { "distance": string | number };
-  readonly "tourForm.addPlaceholder": { "area": string | number };
   readonly "tourForm.savedBy": { "name": string | number; "when": string | number };
   readonly "tourForm.attentionCreate": { "n": number };
   readonly "tourForm.attentionSave": { "n": number };

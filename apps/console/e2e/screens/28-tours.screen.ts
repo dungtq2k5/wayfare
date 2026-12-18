@@ -218,7 +218,7 @@ test('TA3 create a tour ★', async ({ page }) => {
     );
   await page.getByRole('combobox', { name: 'Area' }).selectOption(ids.area);
   await page.getByLabel('Estimated time, in minutes').fill('120');
-  const search = page.getByRole('searchbox', { name: /^Add a Place of / });
+  const search = page.getByRole('searchbox', { name: 'Add a Place — search by name' });
   for (const code of SEED_STOPS.slice(0, 3)) {
     const { data } = await (
       await actor(PEOPLE.lan)
@@ -256,7 +256,7 @@ test('TA3b edit a live tour: its description changed, a stop not live added', as
   const description = page.getByLabel('Description, in Vietnamese');
   await description.fill(`${await description.inputValue()} Đi theo thứ tự nào cũng được.`);
   await expect(page.getByText('You changed the description')).toBeVisible();
-  const search = page.getByRole('searchbox', { name: /^Add a Place of / });
+  const search = page.getByRole('searchbox', { name: 'Add a Place — search by name' });
   await search.fill(DRAFT_PLACE.name);
   await page
     .getByRole('listitem')
