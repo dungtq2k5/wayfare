@@ -72,6 +72,87 @@ const PACKAGES = {
     // 67.91% at its first full run, 2026-12-18 (concurrency 2).
     floor: 67,
   },
+  identity: {
+    dir: 'services/identity',
+    // Its unit specs import these through the aliases to source; i18n reads its locales too.
+    reads: ['/packages/contracts/src', '/packages/nest-common/src', '/packages/i18n'],
+    skip: [
+      // The process entrypoint and its tracing: booted by the system tests and CI's images job.
+      'main.ts',
+      'instrumentation.ts',
+      // Nest wiring, no decisions.
+      '**/*.module.ts',
+      'app.module.ts',
+      // Operator scripts, run by hand (seed, bootstrap, push:test).
+      'scripts/**',
+      // Called by main.ts at boot; the system tests' first requests prove it.
+      'warm-up.ts',
+      // The client of PostgreSQL itself: every integration spec.
+      'modules/prisma/**',
+      // gRPC controllers: unpack and delegate; the integration specs below call the services
+      // under them, the gateway's e2e the wire.
+      '**/*-grpc.controller.ts',
+      // Mappers only their services' integration specs reach (admin-users, audit-logs, auth,
+      // email, users); the two with unit specs stay in.
+      'modules/admin-users/admin-user.mapper.ts',
+      'modules/audit/audit-log.mapper.ts',
+      'modules/auth/session.mapper.ts',
+      'modules/email/email-delivery.mapper.ts',
+      'modules/users/user.mapper.ts',
+      // Below, what only the integration tier reaches (conventions M3): Prisma, a transaction or
+      // the outbox. The spec named is the one that fails when the file is flipped.
+      // account-links.spec, account-flows.spec.
+      'modules/account-links/**',
+      // account-recoveries.spec.
+      'modules/account-recoveries/**',
+      'modules/scheduled/account-recoveries-advance.job.ts',
+      // account-flows.spec.
+      'modules/account-security/**',
+      'modules/password/**',
+      'modules/sessions/**',
+      // admin-users.spec.
+      'modules/admin-recoveries/**',
+      'modules/admin-users/admin-users.service.ts',
+      'modules/billing-port/**',
+      // roles.spec, admin-users.spec.
+      'modules/access/access.service.ts',
+      'modules/roles/**',
+      // auth.spec.
+      'modules/auth/auth.service.ts',
+      // email.spec, email-webhooks.spec.
+      'modules/email-change/**',
+      'modules/email-webhooks/**',
+      // google.spec.
+      'modules/google/google.service.ts',
+      'modules/google/domain/prove-its-you.ts',
+      // notifications.spec, billing-notifications.spec, submission-notifications.spec.
+      'modules/notifications/**',
+      'modules/notification-create/**',
+      'modules/boost-ended/**',
+      'modules/entitlements-changed/**',
+      'modules/payment-failed/**',
+      'modules/place-status/place-status.consumer.ts',
+      'modules/submission-reviewed/**',
+      // owner-registrations.spec, pilot-d4-owners.spec.
+      'modules/owner-registrations/owner-registrations.service.ts',
+      'modules/owner-review/**',
+      'modules/scheduled/owner-pii-redact.job.ts',
+      // pushes.spec.
+      'modules/catalog-port/**',
+      'modules/push/push.service.ts',
+      // retention.spec, notifications.spec.
+      'modules/scheduled/*-prune.job.ts',
+      // revocation.spec.
+      'modules/revocation/**',
+      // system-catalog.spec.
+      'modules/system-catalog/**',
+      // users.spec, erasure.spec.
+      'modules/users/users.service.ts',
+    ],
+    // 48.99% at its first full run, 2026-12-18 (77.23% of covered mutants: the rest is the Prisma
+    // and outbox paths of services the integration tier owns).
+    floor: 48,
+  },
 };
 
 const name = process.env.MUTATION_PACKAGE;
