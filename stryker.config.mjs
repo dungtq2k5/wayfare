@@ -294,9 +294,31 @@ const PACKAGES = {
   billing: {
     dir: 'services/billing',
     reads: SERVICE_READS,
-    skip: [...SERVICE_SKIP],
-    // Measured at its first full run.
-    floor: 0,
+    skip: [
+      ...SERVICE_SKIP,
+      // Reached by no unit test, or under 10 % at import level; the integration spec named tests it.
+      // accounts.spec, erasure.spec: accounts, the peers' clients and the events they answer.
+      'modules/accounts/account.mapper.ts',
+      'modules/accounts/accounts.service.ts',
+      'modules/catalog/**',
+      'modules/identity/**',
+      'modules/owner-verified/**',
+      'modules/user-erased/**',
+      // webhooks.spec: receiving, verifying and replaying Stripe's events.
+      'modules/billing-events/billing-event.mapper.ts',
+      'modules/billing-events/billing-events.service.ts',
+      'modules/webhooks/webhooks.service.ts',
+      'providers/payments/stripe-webhook.verifier.ts',
+      // boosts.spec.
+      'modules/boosts/boosts.service.ts',
+      'modules/boosts-ledger/boosts-ledger.service.ts',
+      // plans.spec.
+      'modules/entitlements/domain/would-unpublish.ts',
+      'modules/plans/plans.service.ts',
+      'modules/system-plans/**',
+    ],
+    // 55.90% at its first full run, 2026-12-18 (71.36% of covered mutants).
+    floor: 55,
   },
   analytics: {
     dir: 'services/analytics',
