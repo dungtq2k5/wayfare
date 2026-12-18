@@ -31,6 +31,7 @@ The decision behind the mechanism is [ADR 0019](../decisions/0019-bullmq-for-in-
 | `audit-prune` | 24 h | Deletes audit records older than 730 days, 1,000 at a time |
 | `email-deliveries-prune` | 24 h | Deletes records of emails sent more than 400 days ago, 1,000 at a time |
 | `outbox-prune` | 24 h | Deletes outbox rows published more than 7 days ago, 1,000 at a time. An unpublished row is never deleted |
+| `pack-updates-push` | cron 09:00 | Asks catalog for each active area's published map pack version and content dataset version, and pushes `pack-update` to the Android devices holding a changed area (I-16) with a token, then records where the area stands (I-17). An area seen for the first time is only recorded ([ADR 0068](../decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)) |
 
 ### catalog
 
