@@ -317,7 +317,7 @@ export default function SettingsScreen() {
 
   const build = Application.nativeBuildVersion;
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={{ paddingBottom: LIST_END_PADDING }}>
         <TabHeader title={t('nav.settings')} />
         <View className="gap-6 px-4">
