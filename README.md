@@ -238,6 +238,8 @@ They run on their own stack (`infra/docker/compose.screens.yaml`), with a pinned
 
 **CI** runs everything else on every pull request (`.github/workflows/pr.yml` and `e2e.yml`, described in [architecture §13](docs/architecture-and-tech-stack.md)). Its `sonar` job sends one coverage report, merged from the unit and integration tiers, to SonarCloud and waits for the quality gate. The coverage bar is 90 % of the logic: the UI is proved by the screens suites and the flows instead.
 
+**Mutation testing**, `pnpm mutation:<package>`, runs StrykerJS against one package's unit tests and fails under that package's floor in `stryker.config.mjs`. The report goes to `reports/mutation/<package>/`. It's heavy, so run one package at a time, alone. It isn't part of `pnpm test` or the pull request checks. `packages/core` is the first package, at a floor of 90 %.
+
 **The guard specs** in `packages/config/guards/` check the code against the documents. They cover the env schemas against architecture §14, the ADRs' structure, the ERD against the rdm-spec, and the API client against the OpenAPI document.
 
 ## Docker images
