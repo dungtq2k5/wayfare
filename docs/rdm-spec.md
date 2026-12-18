@@ -681,7 +681,7 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | :---- | :---- | :---- | :---- |
 | **area_id** | UUID | PK | Catalog's area (C-3). |
 | **map_pack_version** | INT | Nullable | The published map pack's version (C-14 `version`) at the last push; NULL when the area had none. |
-| **dataset_version** | BIGINT | NOT NULL | The area's content dataset version, as `GET /areas` reports it, at the last push. Across languages: a change in one language pushes every holder of the area, a known over-notice at pilot scale. |
+| **content_version** | BIGINT | NOT NULL | The area's content version at the last push: the greatest version, over every language, of the area's Places and the content rows their content chain reads (§1.7), from catalog's internal `AreaVersions` RPC. Not `GET /areas`' `datasetVersion`, which is one sync cap every area shares. A change in one language pushes every holder of the area, a known over-notice at pilot scale. |
 | **pushed_at** | TIMESTAMPTZ(3) | NOT NULL, now() | When the job last recorded or pushed this area. |
 
 - **The first sight of an area records it and sends nothing**, so deploying the job doesn't push every pack at once.
