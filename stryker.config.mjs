@@ -323,9 +323,21 @@ const PACKAGES = {
   analytics: {
     dir: 'services/analytics',
     reads: SERVICE_READS,
-    skip: [...SERVICE_SKIP],
-    // Measured at its first full run.
-    floor: 0,
+    skip: [
+      ...SERVICE_SKIP,
+      // Reached by no unit test, or under 10 % at import level; the integration spec named tests it.
+      // The env schema: every integration spec's config parses it, and the services boot with it.
+      'config/**',
+      // events.spec.
+      'modules/events/events.service.ts',
+      // jobs.spec: the rollup, the flushes and the prune.
+      'modules/scheduled/daily-rollup.job.ts',
+      'modules/scheduled/heatmap-flush.job.ts',
+      'modules/scheduled/raw-prune.job.ts',
+      'modules/scheduled/runtime-flush.job.ts',
+    ],
+    // 55.92% at its first full run, 2026-12-18 (63.43% of covered mutants).
+    floor: 55,
   },
   gateway: {
     dir: 'services/gateway',
