@@ -1,3 +1,4 @@
+import { MIN_ANDROID } from '@wayfare/contracts';
 import { PLAY_STORE_URL } from '../env';
 
 /**
@@ -11,6 +12,24 @@ export function appIntent(code: string, host = 'wayfare.app'): string {
 
 /** Whether a user agent is Android's (the app bar and WO1 are Android's only). */
 export const isAndroid = (userAgent: string | null): boolean => /Android/i.test(userAgent ?? '');
+
+/**
+ * The Android version a user agent states, as `[major, minor]`: `Android 6.0.1` is `[6, 0]`, and a
+ * reduced one (`Android 10; K`) is `[10, 0]`. Chrome stopped installing below 7.0 before it reduced
+ * its user agent, so an older phone's states its true version. Null when there's no version.
+ */
+export function androidVersionOf(userAgent: string | null): readonly [number, number] | null {
+  const match = /Android (\d+)(?:\.(\d+))?/i.exec(userAgent ?? '');
+  return match === null ? null : [Number(match[1]), Number(match[2] ?? 0)];
+}
+
+/** Whether an Android phone is older than the app installs on; a user agent with no version isn't. */
+export function belowAndroidFloor(userAgent: string | null): boolean {
+  const version = androidVersionOf(userAgent);
+  if (version === null) return false;
+  const [major, minor] = MIN_ANDROID.version;
+  return version[0] < major || (version[0] === major && version[1] < minor);
+}
 
 /** Whether a user agent is an iPhone's or iPad's Safari (WO1b's Home Screen steps). */
 export const isIosSafari = (userAgent: string | null): boolean =>

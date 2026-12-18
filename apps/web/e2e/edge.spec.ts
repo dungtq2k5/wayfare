@@ -243,6 +243,29 @@ test.describe('on Android', () => {
   });
 });
 
+test.describe('on an Android older than the app installs on (7.0)', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 6.0.1; SM-G920F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/106.0.0.0 Mobile Safari/537.36',
+    viewport: { width: 360, height: 800 },
+  });
+
+  test('8c the bar says the app needs Android 7, offers nothing to open, and no app sheet follows', async ({
+    page,
+  }) => {
+    const { church } = state();
+    await page.goto(`/p/${church.code}`);
+    await expect(
+      page.getByText('The app needs Android 7 or newer. Everything works here in your browser.'),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open in the app' })).toHaveCount(0);
+    // The second page view, where a supported phone gets the app sheet (8a).
+    await page.goto('/map');
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /Wayfare for Android/ })).toHaveCount(0);
+  });
+});
+
 test.describe('on an iPhone', () => {
   test.use({ userAgent: devices['iPhone 14'].userAgent, viewport: { width: 390, height: 844 } });
 

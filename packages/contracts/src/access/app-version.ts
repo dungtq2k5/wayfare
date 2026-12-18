@@ -9,3 +9,9 @@ export const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:[-+][0-9A-Za-
 
 /** A release version, as an operator sets a floor: `MAJOR.MINOR.PATCH` and nothing after. */
 export const SEMVER_RELEASE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+/**
+ * The oldest Android the app installs on: 7.0, API level 24, React Native's and Expo's `minSdk`.
+ * Play won't offer the app below it, so the web doesn't either.
+ */
+export const MIN_ANDROID = { version: [7, 0], apiLevel: 24 } as const;

@@ -121,6 +121,7 @@
   "place.breadcrumb": "위치",
   "app.bar": "걸으면서 이야기를 듣는 앱",
   "app.open": "앱에서 열기",
+  "app.tooOld": "앱은 Android 7 이상에서 작동합니다. 이 브라우저에서 모든 기능을 쓸 수 있습니다.",
   "gone.title": "더 이상 Wayfare에 없는 장소예요",
   "gone.body": "이 장소의 이야기는 더 이상 재생할 수 없어요 — 장소가 문을 닫았거나 Wayfare를 떠났어요. 스티커 주변 장소를 소개해 드릴게요.",
   "gone.near": "주변 장소",
