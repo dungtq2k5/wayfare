@@ -35,11 +35,25 @@ erDiagram
     String app_version
     String os_version "❓"
     String content_locale
+    String ui_locale "❓"
     String push_token "❓"
     DateTime last_seen_at
     DateTime revoked_at "❓"
     DateTime created_at
     DateTime updated_at
+  }
+
+  "device_packs" {
+    String device_id "🗝️"
+    String area_id "🗝️"
+    DateTime created_at
+  }
+
+  "area_pack_pushes" {
+    String area_id "🗝️"
+    Int map_pack_version "❓"
+    BigInt content_version
+    DateTime pushed_at
   }
 
   "sessions" {
@@ -229,6 +243,7 @@ erDiagram
 
   "users" }o--|o "users" : "deletedBy"
   "devices" }o--|o "users" : "user"
+  "device_packs" }o--|| "devices" : "device"
   "sessions" }o--|| "users" : "user"
   "sessions" }o--|o "devices" : "device"
   "user_roles" }o--|| "users" : "user"

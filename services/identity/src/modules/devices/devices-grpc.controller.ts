@@ -38,4 +38,11 @@ export class DevicesGrpcController implements identityGrpc.DeviceServiceControll
   ): Promise<identityGrpc.ForgetDeviceResponse> {
     return this.devices.forgetDevice(unpackCallerContext(metadata));
   }
+
+  setDevicePacks(
+    request: identityGrpc.SetDevicePacksRequest,
+    metadata?: Metadata,
+  ): Promise<identityGrpc.SetDevicePacksResponse> {
+    return this.devices.setDevicePacks(request, unpackCallerContext(metadata));
+  }
 }

@@ -46,6 +46,7 @@ const google = new GoogleService(
   redis,
   fakeGoogleKeys(config.get('GOOGLE_FAKE_SIGNING_KEY', { infer: true })),
   config,
+  services.push,
 );
 const anonymous = buildAnonymousContext();
 
@@ -632,6 +633,7 @@ describe('the fake issuer', () => {
         get: (key: string) =>
           key === 'GOOGLE_ISSUER' ? 'google' : key === 'GOOGLE_SERVER_CLIENT_ID' ? 'id' : undefined,
       } as never,
+      services.push,
     );
     expect(() =>
       real.mintFake({ email: 'a@gmail.com', emailVerified: true, nonce: 'n' }),

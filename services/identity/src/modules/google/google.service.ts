@@ -58,6 +58,7 @@ import { EmailDispatcher } from '../email/email.module';
 import { EmailService } from '../email/email.service';
 import { LegalService } from '../legal/legal.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { SESSION_ACCOUNT_SELECT, SessionsService } from '../sessions/sessions.service';
 import type { OpenedSession } from '../sessions/sessions.service';
 import { TokensService } from '../tokens/tokens.service';
@@ -144,6 +145,7 @@ export class GoogleService {
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(GOOGLE_KEYS) private readonly keys: GoogleKeys,
     config: ConfigService<Env, true>,
+    private readonly push: PushService,
   ) {
     const fake = config.get('GOOGLE_ISSUER', { infer: true }) === 'fake';
     this.fake = fake ? (config.get('GOOGLE_FAKE_SIGNING_KEY', { infer: true }) ?? null) : null;
@@ -193,6 +195,7 @@ export class GoogleService {
         });
         return opened.session;
       });
+      this.push.securityNotice(user.id, deviceIdOf(context));
       return this.answer(session, GoogleOutcome.SIGNED_IN);
     }
 
@@ -292,6 +295,7 @@ export class GoogleService {
       return { session: opened.session, notice: removed };
     });
     this.dispatcher.run([notice]);
+    this.push.securityNotice(existing.id, deviceIdOf(context));
     return this.answer(
       session,
       passwordRemoved ? GoogleOutcome.LINKED_PASSWORD_REMOVED : GoogleOutcome.LINKED,

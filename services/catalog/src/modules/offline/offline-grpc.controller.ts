@@ -23,4 +23,11 @@ export class OfflineGrpcController implements catalogGrpc.OfflineServiceControll
   ): Promise<catalogGrpc.GetManifestDiffResponse> {
     return this.offline.getManifestDiff(request, unpackCallerContext(metadata));
   }
+
+  areaVersions(
+    request: catalogGrpc.AreaVersionsRequest,
+    metadata?: Metadata,
+  ): Promise<catalogGrpc.AreaVersionsResponse> {
+    return this.offline.areaVersions(request, unpackCallerContext(metadata));
+  }
 }

@@ -7,6 +7,8 @@ package wayfare.catalog;
 service OfflineService {
   rpc GetManifest(GetManifestRequest) returns (GetManifestResponse);
   rpc GetManifestDiff(GetManifestDiffRequest) returns (GetManifestDiffResponse);
+  // Internal, for identity's `pack-updates-push` (ADR 0068): where each active area's pack stands.
+  rpc AreaVersions(AreaVersionsRequest) returns (AreaVersionsResponse);
 }
 
 message GetManifestRequest {
@@ -29,4 +31,21 @@ message GetManifestDiffRequest {
 
 message GetManifestDiffResponse {
   string diff_json = 1;
+}
+
+message AreaVersionsRequest {}
+
+message AreaVersionsResponse {
+  repeated AreaVersion areas = 1;
+}
+
+// An active area's published map pack and content, as a holder of its pack would see them change.
+message AreaVersion {
+  string area_id = 1;
+  string name_vi = 2;
+  // Absent without a published pack.
+  optional int32 map_pack_version = 3;
+  // The greatest sync version over the area's Places, removed and inactive ones included, and
+  // their localizations in every language (rdm-spec §1.7); 0 for an area with none.
+  int64 content_version = 4;
 }
