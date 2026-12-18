@@ -28,8 +28,8 @@ const PACKAGES = {
       // core's build; the specs that use it are its check.
       'geofence/trace-generator.ts',
     ],
-    // 84.42% at its first full run, 2026-12-18 (concurrency 2).
-    floor: 84,
+    // 90.77% after the first triage, 2026-12-18 (84.42% at its first full run).
+    floor: 90,
   },
 };
 
