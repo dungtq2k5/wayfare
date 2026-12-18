@@ -755,6 +755,7 @@ Every Nest service loads these through `@nestjs/config` and validates them with 
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | billing | the separate Connect endpoint |
 | `STRIPE_VOUCHER_PMC_ID` | billing | payment method configuration allowing instant methods only, for voucher checkout |
 | `VOUCHER_CODE_HASH_KEY` | billing | HMAC key for voucher short codes |
+| `WEBHOOK_RETRY_DELAYS_MS` | billing | The waits before a Stripe event's attempts 2 and 3, in ms, as a comma list of two (api-endpoints-plan §6.3); `10000,60000` by default, `1000,1000` in the screens stack, so a failing event ends `FAILED` in seconds. The attempt count stays 3 |
 | `RESEND_API_KEY` | identity | transactional email — a **sending-only** key; **unset locally**, where Nodemailer → Mailpit is used |
 | `FCM_PROJECT_ID` | identity | The Firebase project the pushes go through ([ADR 0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)). Set together with `FCM_SERVICE_ACCOUNT_JSON`; with both **unset**, a fake sender records pushes instead of sending them. Required in production |
 | `FCM_SERVICE_ACCOUNT_JSON` | identity | **Secret.** The path to the service account's JSON key (role *Firebase Cloud Messaging API Admin*), kept outside the repo. Set together with `FCM_PROJECT_ID`. Required in production |
