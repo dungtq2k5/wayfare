@@ -536,9 +536,15 @@ const PACKAGES = {
     dir: 'apps/web',
     reads: [...SERVICE_READS, '/packages/api-client/src', '/packages/ui/src'],
     // `.tsx` is never mutated (the screens suites and the flows prove the UI).
-    skip: ['testing/**'],
-    // Measured at its first full run.
-    floor: 0,
+    skip: [
+      'testing/**',
+      // Reached by no unit test, or under 10 % at import level: Next.js loads it at boot (the
+      // screens stack); the theme's values only the screens suite draws.
+      'instrumentation.ts',
+      'theme.ts',
+    ],
+    // 79.14% at its first full run, 2026-12-19 (80.60% of covered mutants).
+    floor: 79,
   },
   console: {
     dir: 'apps/console',
