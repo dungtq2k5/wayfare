@@ -756,6 +756,8 @@ Every Nest service loads these through `@nestjs/config` and validates them with 
 | `STRIPE_VOUCHER_PMC_ID` | billing | payment method configuration allowing instant methods only, for voucher checkout |
 | `VOUCHER_CODE_HASH_KEY` | billing | HMAC key for voucher short codes |
 | `RESEND_API_KEY` | identity | transactional email — a **sending-only** key; **unset locally**, where Nodemailer → Mailpit is used |
+| `FCM_PROJECT_ID` | identity | The Firebase project the pushes go through ([ADR 0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)). Set together with `FCM_SERVICE_ACCOUNT_JSON`; with both **unset**, a fake sender records pushes instead of sending them. Required in production |
+| `FCM_SERVICE_ACCOUNT_JSON` | identity | **Secret.** The path to the service account's JSON key (role *Firebase Cloud Messaging API Admin*), kept outside the repo. Set together with `FCM_PROJECT_ID`. Required in production |
 | `MEDIA_ORIGINS` | console, web | **server-only**, read by the proxy per request: the origins the browser may load media from and send uploads to — the media bucket's public origin (photos, audio, map packs; the same host as `GCS_PUBLIC_BASE_URL`) and, for the console, the signed-upload origin. `http://localhost:4443` locally (the storage emulator), `http://localhost:24443` on the screens stack |
 | `NEXT_PUBLIC_API_ORIGIN` | console, web | the gateway's origin for the browser — **empty when deployed** (same origin, the edge routes `/api` and `/ws`); `http://localhost:13000` locally. The api-client's `baseUrl` is it plus `/api/v1` |
 | `NEXT_PUBLIC_LEGAL_BASE_URL` | console | where the terms and the owner agreement are read (`/terms`, `/owner-agreement` under it); `https://wayfare.app` by default — pages of the tourist web app, as the privacy policy is |
@@ -793,6 +795,7 @@ Every Nest service loads these through `@nestjs/config` and validates them with 
 | `OTEL_TRACES_SAMPLER` | all services | `parentbased_always_on` locally and in staging. Set in the environment, never in code, so switching to a ratio later needs no deploy |
 | `MIN_SUPPORTED_APP_VERSION` | gateway | Semver; a mobile build below it gets `426 APP_VERSION_UNSUPPORTED`. `0.0.0` by default. Configuration, not a constant, so a floor moves without a client release |
 | `CATALOG_GRPC_URL` | gateway | catalog's gRPC address |
+| `CATALOG_GRPC_URL` | identity | catalog's gRPC address, for `AreaVersions` (the daily pack-update push) |
 | `NARRATION_GRPC_URL` | gateway | narration's gRPC address |
 | `IDENTITY_GRPC_URL` | billing | identity's gRPC address, for the verified-owner reconcile |
 | `BILLING_GRPC_URL` | gateway, catalog, identity, narration | billing's gRPC address — entitlements, obligations, the owner summary |
