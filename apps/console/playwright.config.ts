@@ -31,6 +31,8 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/screens/__screenshots__/{arg}{ext}',
   // On CI a JSON report too: a test that passed only on its retry is read from it (e2e.yml), so a
   // flaky run keeps its evidence instead of passing in silence.
+  // A passing run prints only the reporter's lines: no advice about slow files.
+  reportSlowTests: null,
   reporter:
     process.env.CI === undefined
       ? 'list'
