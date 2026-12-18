@@ -182,7 +182,6 @@ export class NarrationService {
     };
   }
 
-  /** A Place a tourist may ask about: `ACTIVE` and not deleted. */
   /**
    * A Venue's languages are its owner's plan's (api-endpoints-plan §12.2): outside the scope is
    * `LANGUAGE_NOT_ENTITLED`, and so is an owner with no billing account; a billing that cannot
@@ -194,6 +193,7 @@ export class NarrationService {
     if (answer === 'NOT_ENTITLED') throw rpcError('LANGUAGE_NOT_ENTITLED');
   }
 
+  /** A Place a tourist may ask about: `ACTIVE` and not deleted. */
   private async activePlace(placeId: string): Promise<catalogGrpc.LocalizationSourcePlace> {
     const source = await this.catalog.localizationSource(LocalizationTargetType.PLACE, placeId);
     const place = source.place ?? null;
