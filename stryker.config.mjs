@@ -9,6 +9,11 @@
  * Syncthing never sees the copies. Reports, and the incremental file, go to
  * `reports/mutation/<package>/`.
  *
+ * What is mutated (conventions M3): the code a unit test can reach. A file is skipped when no
+ * unit test reaches it, or reaches it only at import level, under 10 % of its mutants covered: its
+ * score would only measure the skip list. Each skip names the suite that does test it, mostly an
+ * integration spec. A file a unit test reaches further stays in, its uncovered paths included.
+ *
  * @example MUTATION_PACKAGE=core pnpm exec stryker run
  */
 import { homedir } from 'node:os';
@@ -20,6 +25,29 @@ import { join } from 'node:path';
  * which a run fails (`thresholds.break`). A floor sits just under the last measured score and only
  * goes up.
  */
+/** What every service's unit specs read outside the service, through the aliases to source. */
+const SERVICE_READS = [
+  '/packages/contracts/src',
+  '/packages/nest-common/src',
+  '/packages/core/src',
+  '/packages/i18n',
+];
+
+/**
+ * What every service skips: no decision of its own, or proved by another tier. The process
+ * entrypoint and its tracing (the system tests and CI's images job boot them), the warm-up main.ts
+ * calls at boot, Nest wiring, operator scripts, and the Prisma client (every integration spec).
+ */
+const SERVICE_SKIP = [
+  'main.ts',
+  'instrumentation.ts',
+  'warm-up.ts',
+  'app.module.ts',
+  '**/*.module.ts',
+  'scripts/**',
+  'modules/prisma/**',
+];
+
 const PACKAGES = {
   core: {
     reads: ['/packages/contracts/src'],
@@ -75,7 +103,7 @@ const PACKAGES = {
   identity: {
     dir: 'services/identity',
     // Its unit specs import these through the aliases to source; i18n reads its locales too.
-    reads: ['/packages/contracts/src', '/packages/nest-common/src', '/packages/i18n'],
+    reads: SERVICE_READS,
     skip: [
       // The process entrypoint and its tracing: booted by the system tests and CI's images job.
       'main.ts',
@@ -152,6 +180,104 @@ const PACKAGES = {
     // 48.99% at its first full run, 2026-12-18 (77.23% of covered mutants: the rest is the Prisma
     // and outbox paths of services the integration tier owns).
     floor: 48,
+  },
+  catalog: {
+    dir: 'services/catalog',
+    reads: [
+      ...SERVICE_READS,
+      // The pilot corpus spec checks its owners and plans against identity's and billing's seeds.
+      '/services/identity/prisma/seed/pilot-d4/owners.json',
+      '/services/billing/prisma/seed/pilot-d4/plans.json',
+    ],
+    skip: [
+      ...SERVICE_SKIP,
+      // Reached by no unit test, or under 10 % at import level; the integration spec named tests it.
+      // place-queries.spec, taxonomy-admin.spec.
+      'modules/areas/areas.service.ts',
+      'modules/place-queries/**',
+      'modules/taxonomy-admin/**',
+      // entitlements.spec, owner-erased.spec: the peers' clients and the events they answer.
+      'modules/billing-port/billing-service-grpc.client.ts',
+      'modules/identity-port/identity-service-grpc.client.ts',
+      'modules/entitlements-changed/**',
+      'modules/owner-entitlements/**',
+      // boosts.spec.
+      'modules/boosts-changed/**',
+      // system-categories.spec.
+      'modules/categories/**',
+      'modules/system-catalog/**',
+      // favorites.spec, owner-erased.spec.
+      'modules/favorites/**',
+      'modules/device-claimed/**',
+      'modules/device-forgotten/**',
+      'modules/user-erased/**',
+      // insights.spec.
+      'modules/insights/**',
+      // jobs.spec, offline-retention.spec, uploads.spec.
+      'modules/jobs/**',
+      // localizations.spec, language-sync.spec, localization-sources.spec.
+      'modules/localizations/**',
+      'modules/localization-failed/**',
+      'modules/localization-ready/**',
+      'modules/localization-sources/**',
+      // map-packs.spec.
+      'modules/map-packs/**',
+      // offline.spec.
+      'modules/offline/domain/manifest.ts',
+      'modules/offline/offline-grpc.controller.ts',
+      'modules/offline/offline.service.ts',
+      // places-admin.spec, submissions.spec.
+      'modules/owner-places/**',
+      'modules/places/domain/place-audit.ts',
+      'modules/places/place.mapper.ts',
+      'modules/places/places-grpc.controller.ts',
+      'modules/places/places.service.ts',
+      'modules/submission-review/**',
+      'modules/submissions/submission.mapper.ts',
+      'modules/submissions/submissions-grpc.controller.ts',
+      'modules/submissions/submissions.service.ts',
+      // tours.spec.
+      'modules/tour-queries/**',
+      'modules/tours/domain/tour-stops.ts',
+      'modules/tours/tour.mapper.ts',
+      'modules/tours/tours-grpc.controller.ts',
+      'modules/tours/tours.service.ts',
+      // uploads.spec.
+      'modules/uploads/upload.mapper.ts',
+      'modules/uploads/uploads-grpc.controller.ts',
+      'modules/uploads/uploads.service.ts',
+      'providers/image/**',
+    ],
+    // 60.00% at its first full run, 2026-12-18 (80.53% of covered mutants).
+    floor: 59,
+  },
+  narration: {
+    dir: 'services/narration',
+    reads: SERVICE_READS,
+    skip: [...SERVICE_SKIP],
+    // Measured at its first full run.
+    floor: 0,
+  },
+  billing: {
+    dir: 'services/billing',
+    reads: SERVICE_READS,
+    skip: [...SERVICE_SKIP],
+    // Measured at its first full run.
+    floor: 0,
+  },
+  analytics: {
+    dir: 'services/analytics',
+    reads: SERVICE_READS,
+    skip: [...SERVICE_SKIP],
+    // Measured at its first full run.
+    floor: 0,
+  },
+  gateway: {
+    dir: 'services/gateway',
+    reads: SERVICE_READS,
+    skip: [...SERVICE_SKIP],
+    // Measured at its first full run.
+    floor: 0,
   },
 };
 
