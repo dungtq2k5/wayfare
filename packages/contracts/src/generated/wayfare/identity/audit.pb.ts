@@ -14,6 +14,14 @@ import { AccountKind } from "./admin_user.pb";
 
 export const protobufPackage = "wayfare.identity";
 
+export interface RecordJobRunRequestedRequest {
+  service: string;
+  name: string;
+}
+
+export interface RecordJobRunRequestedResponse {
+}
+
 export interface ListAuditLogsRequest {
   page: PageRequest | undefined;
   from: Timestamp | undefined;
@@ -85,6 +93,16 @@ export interface AuditServiceClient {
   listAuditLogs(request: ListAuditLogsRequest, metadata?: Metadata): Observable<ListAuditLogsResponse>;
 
   listAuditActions(request: ListAuditActionsRequest, metadata?: Metadata): Observable<ListAuditActionsResponse>;
+
+  /**
+   * Internal: the gateway records an operator's run of another service's scheduled job, once that
+   * service accepted it (api-endpoints-plan §13). identity checks `job.manage` again.
+   */
+
+  recordJobRunRequested(
+    request: RecordJobRunRequestedRequest,
+    metadata?: Metadata,
+  ): Observable<RecordJobRunRequestedResponse>;
 }
 
 /**
@@ -104,11 +122,21 @@ export interface AuditServiceController {
     request: ListAuditActionsRequest,
     metadata?: Metadata,
   ): Promise<ListAuditActionsResponse> | Observable<ListAuditActionsResponse> | ListAuditActionsResponse;
+
+  /**
+   * Internal: the gateway records an operator's run of another service's scheduled job, once that
+   * service accepted it (api-endpoints-plan §13). identity checks `job.manage` again.
+   */
+
+  recordJobRunRequested(
+    request: RecordJobRunRequestedRequest,
+    metadata?: Metadata,
+  ): Promise<RecordJobRunRequestedResponse> | Observable<RecordJobRunRequestedResponse> | RecordJobRunRequestedResponse;
 }
 
 export function AuditServiceControllerMethods() {
   return function (constructor: Function) {
-    const grpcMethods: string[] = ["listAuditLogs", "listAuditActions"];
+    const grpcMethods: string[] = ["listAuditLogs", "listAuditActions", "recordJobRunRequested"];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
       GrpcMethod("AuditService", method)(constructor.prototype[method], method, descriptor);

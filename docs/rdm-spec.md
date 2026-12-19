@@ -559,7 +559,7 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | **actor_user_id** | UUID | Nullable, FK ➔ users.id, SET NULL, Indexed | — |
 | **actor_device_id** | UUID | Nullable | Not a foreign key: devices are pruned, audit rows are not. |
 | **action** | VARCHAR(64) | NOT NULL, Indexed | `SCREAMING_SNAKE` past tense, from `AUDIT_ACTIONS`. |
-| **resource_type** | VARCHAR(32) | NOT NULL | `USER \| DEVICE \| ROLE \| OWNER_REGISTRATION \| PLACE \| SUBMISSION \| TOUR \| CATEGORY \| AREA \| PRONUNCIATION \| SYNTHESIS_JOB \| PLAN \| BILLING_ACCOUNT \| BILLING_EVENT \| VOUCHER_OFFER \| ORDER \| VOUCHER \| MAP_PACK \| LOCALIZATION \| STAFF_MEMBERSHIP \| ACCOUNT_RECOVERY`. Each action has exactly one resource type, fixed in code (`AUDIT_ACTION_RESOURCE`). |
+| **resource_type** | VARCHAR(32) | NOT NULL | `USER \| DEVICE \| ROLE \| OWNER_REGISTRATION \| PLACE \| SUBMISSION \| TOUR \| CATEGORY \| AREA \| PRONUNCIATION \| SYNTHESIS_JOB \| PLAN \| BILLING_ACCOUNT \| BILLING_EVENT \| VOUCHER_OFFER \| ORDER \| VOUCHER \| MAP_PACK \| LOCALIZATION \| STAFF_MEMBERSHIP \| ACCOUNT_RECOVERY \| JOB`. Each action has exactly one resource type, fixed in code (`AUDIT_ACTION_RESOURCE`). |
 | **resource_id** | UUID | Nullable | — |
 | **metadata** | JSONB | NOT NULL, `'{}'` | `{ before?, after?, reason? }`, built from a **per-action allowlist** of fields. Never a whole row: an allowlist cannot accidentally copy `password_hash` or a ciphertext into a table every admin can read. **No allowlist ever includes an email address, name or phone number**, which is why erasure needs no audit rewrite. |
 | **ip** | VARCHAR(45) | Nullable | — |

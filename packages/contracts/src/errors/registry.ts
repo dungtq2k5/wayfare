@@ -157,6 +157,8 @@ export const ERRORS = {
   UPLOAD_NOT_READY: conflict,
   // Another confirm of the same upload is making its variants; retry after a short wait.
   UPLOAD_IN_PROGRESS: conflict,
+  // A run of that scheduled job is active or already queued.
+  JOB_ALREADY_RUNNING: conflict,
   SYNTHESIS_JOB_NOT_ACTIVE: conflict,
   DIFF_UNAVAILABLE: conflict,
   LANGUAGE_NOT_ENTITLED: conflict,

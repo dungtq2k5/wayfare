@@ -6,6 +6,7 @@ export * as narrationGrpc from './narration';
 export * as billingGrpc from './billing';
 export * as analyticsGrpc from './analytics';
 export * as healthGrpc from '../generated/grpc/health/v1/health.pb';
+export * as jobsGrpc from '../generated/wayfare/jobs/jobs.pb';
 export * as commonGrpc from '../generated/wayfare/common/page.pb';
 export * as geoGrpc from '../generated/wayfare/common/geo.pb';
 export * as localizationGrpc from '../generated/wayfare/common/localization.pb';

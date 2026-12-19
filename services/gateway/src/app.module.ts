@@ -39,6 +39,7 @@ import { OwnerStatsModule } from './modules/owner-stats/owner-stats.module';
 import { AccountRecoveriesModule } from './modules/account-recoveries/account-recoveries.module';
 import { AdminRecoveriesModule } from './modules/admin-recoveries/admin-recoveries.module';
 import { I18nModule } from './modules/i18n/i18n.module';
+import { AdminJobsModule } from './modules/admin-jobs/admin-jobs.module';
 import { AdminMapPacksModule } from './modules/admin-map-packs/admin-map-packs.module';
 import { AdminPronunciationsModule } from './modules/admin-pronunciations/admin-pronunciations.module';
 import { FavoritesModule } from './modules/favorites/favorites.module';
@@ -137,6 +138,7 @@ export class AppModule {
         AccountRecoveriesModule,
         I18nModule,
         AdminMapPacksModule,
+        AdminJobsModule,
         AdminPronunciationsModule,
         AdminLocalizationsModule,
         AdminCorrectionsModule,

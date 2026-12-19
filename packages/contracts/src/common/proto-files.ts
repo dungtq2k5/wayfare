@@ -52,6 +52,7 @@ export const PROTO_FILES = {
   ],
   analytics: ['wayfare/analytics/analytics.proto'],
   health: ['grpc/health/v1/health.proto'],
+  jobs: ['wayfare/jobs/jobs.proto'],
 } as const;
 
 /** The gRPC package names the services serve. */
@@ -62,4 +63,5 @@ export const GRPC_PACKAGES = {
   billing: 'wayfare.billing',
   analytics: 'wayfare.analytics',
   health: 'grpc.health.v1',
+  jobs: 'wayfare.jobs',
 } as const;

@@ -186,4 +186,5 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<AuditAction, AuditMetadat
   [AuditAction.DISPUTE_OPENED]: {},
   [AuditAction.BILLING_EVENT_REPLAYED]: { after: ['eventType'] },
   [AuditAction.BILLING_WEBHOOK_FAILED]: { after: ['eventType'] },
+  [AuditAction.JOB_RUN_REQUESTED]: { after: ['service', 'name'] },
 };

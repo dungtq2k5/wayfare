@@ -822,7 +822,7 @@ owner.access
 user.read                  user.create                user.update
 user.delete                user.lock                  user.role.assign
 role.read                  role.create                role.update                role.delete
-audit.read
+audit.read                 job.read                   job.manage
 
 owner_registration.read    owner_registration.review  owner_registration.pii.read
 user.email.recover.open    user.email.recover.approve
@@ -927,8 +927,8 @@ Rules for every row: a **2 s deadline** unless stated — **the gateway's calls 
 | GET | `/version` | `{ service, version, gitSha, builtAt }`. | PUBLIC |
 | GET | `/metrics` | Prometheus scrape, on a **separate internal port** — unreachable from the internet as a property of the process, not of a proxy config. | INTERNAL |
 | GET | `/docs` · `/docs-json` | Swagger UI and the OpenAPI document that Orval consumes. Disabled in production by validated configuration. | PUBLIC (non-prod) |
-| GET | `/admin/jobs` | Every scheduled job this build **expects**, joined to `job_runs`: `healthy \| stale \| failing \| never-ran`. Fans out to each service. | perm:`analytics.read` |
-| POST | `/admin/jobs/:service/:name/run` ✎ | Run a scheduled job now. `POST` because it does work. | perm:`narration.job.manage` |
+| GET | `/admin/jobs` | Every scheduled job this build **expects**, joined to `job_runs`. Fans out to each service's internal `ListJobs` with a short deadline. Answers `{ jobs: [{ service, name, everyMs, cron?, health, lastStartedAt, lastSucceededAt, lastFailedAt, consecutiveFailures, lastDurationMs, lastError, running }], unreachable: string[] }`, sorted by service then name. A service that doesn't answer is listed in `unreachable` and the rest still answer `200`. **Health, in this order:** `never-ran` (no row, or neither a success nor a failure); `failing` (`consecutive_failures ≥ 1`); `stale` (`now − last_succeeded_at > 2 × everyMs`, exactly 2× still healthy; a cron job's cadence is its declared `everyMs`); `healthy` otherwise. | perm:`job.read` |
+| POST | `/admin/jobs/:service/:name/run` ✎ | Run a scheduled job now: the owning service's internal `RunJob` enqueues a one-off run on its own queue, serialized with the scheduled runs and recorded in `job_runs` like them. `202 { accepted: true }`. `409 JOB_ALREADY_RUNNING` when a run of that job is active or queued; `404 RESOURCE_NOT_FOUND { resource: 'JOB' }` for an unknown service or name. Audit `JOB_RUN_REQUESTED` (resource `JOB`, no `resource_id`, `{ service, name }` in metadata), written by **identity** through its internal `RecordJobRunRequested` once the owning service has accepted the run: a run request is an operator's action on the platform, not a change to that service's data, and analytics has no outbox. | perm:`job.manage` |
 
 ---
 

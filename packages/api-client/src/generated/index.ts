@@ -6,6 +6,7 @@ export * from './admin-areas/admin-areas';
 export * from './admin-audit-logs/admin-audit-logs';
 export * from './admin-billing/admin-billing';
 export * from './admin-categories/admin-categories';
+export * from './admin-jobs/admin-jobs';
 export * from './admin-localizations/admin-localizations';
 export * from './admin-map-packs/admin-map-packs';
 export * from './admin-narration/admin-narration';

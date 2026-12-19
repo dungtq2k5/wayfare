@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+// Every service's scheduled jobs — api-endpoints-plan §13, rdm-spec §2.12. Served by each service
+// beside grpc.health.v1; the gateway fans out to all of them for `GET /admin/jobs`.
+package wayfare.jobs;
+
+import "google/protobuf/timestamp.proto";
+
+// The gateway checks `job.read` and `job.manage`; the caller travels as metadata.
+service JobsService {
+  // The service's SCHEDULED_JOBS, each joined to its job_runs row. The gateway works out health.
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  // Enqueues one run on the service's own queue: FAILED_PRECONDITION (JOB_ALREADY_RUNNING) when a
+  // run of it is active or queued, NOT_FOUND (RESOURCE_NOT_FOUND, resource JOB) for an unknown name.
+  rpc RunJob(RunJobRequest) returns (RunJobResponse);
+}
+
+message ListJobsRequest {}
+
+// One expected job. The `last_*` fields are absent while it has no job_runs row.
+message ScheduledJobState {
+  string name = 1;
+  // The cadence health is judged against; a cron job's too.
+  int64 every_ms = 2;
+  // In the business time zone; absent for an interval job.
+  optional string cron = 3;
+  google.protobuf.Timestamp last_started_at = 4;
+  google.protobuf.Timestamp last_succeeded_at = 5;
+  google.protobuf.Timestamp last_failed_at = 6;
+  int32 consecutive_failures = 7;
+  optional int32 last_duration_ms = 8;
+  optional string last_error = 9;
+  // A run of it is active or queued now.
+  bool running = 10;
+  // Whether it has a job_runs row at all.
+  bool has_run_row = 11;
+}
+
+message ListJobsResponse {
+  repeated ScheduledJobState jobs = 1;
+}
+
+message RunJobRequest {
+  string name = 1;
+}
+
+message RunJobResponse {}

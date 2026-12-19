@@ -1,7 +1,13 @@
 import { headers } from '@nats-io/transport-node';
 import { AUDIT_RECORD, dlqSubject, newId } from '@wayfare/contracts';
 import { identityGrpc } from '@wayfare/contracts/grpc';
-import { ConsumerRunner, ensureStreams, NatsClient, OutboxRelay } from '@wayfare/nest-common';
+import {
+  ConsumerRunner,
+  ensureStreams,
+  NatsClient,
+  OutboxRelay,
+  OutboxService,
+} from '@wayfare/nest-common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuditConsumer } from '../../src/modules/audit/audit.consumer';
 import { AuditService } from '../../src/modules/audit/audit.service';
@@ -21,7 +27,7 @@ const prisma = testPrisma();
 const config = testConfig();
 let nats: NatsClient;
 let runner: ConsumerRunner;
-const consumer = new TestAuditConsumer(new AuditService(prisma));
+const consumer = new TestAuditConsumer(new AuditService(prisma, new OutboxService()));
 const { devices } = identityServices(prisma);
 const deadLetters = dlqSubject(consumer.service, consumer.durable);
 

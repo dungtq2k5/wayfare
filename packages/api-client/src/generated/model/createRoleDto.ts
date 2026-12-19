@@ -14,7 +14,7 @@ export interface CreateRoleDto {
   /** @maxLength 255 */
   description?: string;
   /**
-     * @maxItems 40
+     * @maxItems 42
      * @items.pattern ^[a-z_]+(\.[a-z_]+)+$
      */
   permissionCodes: string[];
