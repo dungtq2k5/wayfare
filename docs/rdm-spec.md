@@ -949,6 +949,7 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | **max_bytes** | INT | NOT NULL | `MAX_UPLOAD_BYTES` (5 MB), baked into the signed URL's conditions. |
 | **expires_at** | TIMESTAMPTZ(3) | NOT NULL | Signed URL lifetime, 15 min. |
 | **confirmed_at** | TIMESTAMPTZ(3) | Nullable | Set when the confirm route has verified the object exists, **sniffed its magic bytes**, refused an image over `MAX_UPLOAD_PIXELS`, generated the WebP variants, and **deleted the original** — which still carries the phone's EXIF, GPS included. Only the variants (`photos/…`) are ever public; `uploads/…` is never served. |
+| **confirm_claimed_at** | TIMESTAMPTZ(3) | Nullable | Set by the confirm that is making the variants, in one conditional `UPDATE` (`confirmed_at` NULL and no claim younger than `UPLOAD_CONFIRM_CLAIM_MS`, 2 min), so a second confirm answers `409 UPLOAD_IN_PROGRESS` instead of doing the work twice. A claim older than 2 min is stale and may be taken again; a confirm that fails clears its own. |
 | **sniffed_content_type** | VARCHAR(64) | Nullable | What the bytes actually are. A mismatch with the declared type rejects the upload. |
 | **bytes** | INT | Nullable | — |
 | **sha256** | CHAR(64) | Nullable | — |

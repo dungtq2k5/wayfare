@@ -31,6 +31,7 @@ import type { ImageProcessor, ProcessedImage } from '../../providers/image/image
 import { STORAGE_PROVIDER } from '@wayfare/nest-common/storage';
 import type { StorageProvider } from '@wayfare/nest-common/storage';
 import { PrismaService } from '../prisma/prisma.service';
+import type { PendingUpload } from '../../../generated/prisma/client';
 import type { CatalogTx } from '../sync/sync.service';
 import { sniffImage } from './domain/sniff-image';
 import { CONFIRMED_UPLOAD_SELECT, toConfirmUploadResponse } from './upload.mapper';
@@ -45,6 +46,12 @@ export const VARIANT_CACHE_CONTROL = IMMUTABLE_CACHE_CONTROL;
 export const originalPath = (uploadId: string) => `uploads/${uploadId}/original`;
 
 /** Where a confirmed upload's variants live — immutable, content-bound paths. */
+/**
+ * How long a confirm's claim on its upload holds: past it, the confirm is taken for dead and a
+ * retry may claim the upload again. Well over the gateway's 20 s confirm deadline.
+ */
+export const UPLOAD_CONFIRM_CLAIM_MS = 2 * 60_000;
+
 export const variantPath = (uploadId: string, variant: string) =>
   `photos/${uploadId}/${variant}.webp`;
 
@@ -203,6 +210,41 @@ export class UploadsService {
     }
     if (upload.expiresAt.getTime() <= Date.now()) throw rpcError('UPLOAD_NOT_READY');
 
+    // Claimed before the variants are made, in one statement: a second confirm finds the claim
+    // and answers UPLOAD_IN_PROGRESS, or the confirmed upload once the first has finished.
+    const now = new Date();
+    const claimed = await this.prisma.pendingUpload.updateMany({
+      where: {
+        id: upload.id,
+        confirmedAt: null,
+        OR: [
+          { confirmClaimedAt: null },
+          { confirmClaimedAt: { lt: new Date(now.getTime() - UPLOAD_CONFIRM_CLAIM_MS) } },
+        ],
+      },
+      data: { confirmClaimedAt: now },
+    });
+    if (claimed.count === 0) {
+      const current = await this.prisma.pendingUpload.findUniqueOrThrow({
+        where: { id: upload.id },
+      });
+      if (current.confirmedAt !== null) return toConfirmUploadResponse(current, this.mediaBase);
+      throw rpcError('UPLOAD_IN_PROGRESS');
+    }
+    try {
+      return await this.confirmClaimed(upload);
+    } catch (error) {
+      // Released, so a retry runs at once rather than waiting out the claim.
+      await this.prisma.pendingUpload.updateMany({
+        where: { id: upload.id, confirmedAt: null, confirmClaimedAt: now },
+        data: { confirmClaimedAt: null },
+      });
+      throw error;
+    }
+  }
+
+  /** The variants and the confirmed row, for an upload this confirm has claimed. */
+  private async confirmClaimed(upload: PendingUpload): Promise<catalogGrpc.ConfirmUploadResponse> {
     const stored = await this.storage.stat(upload.objectPath);
     if (stored === null) throw rpcError('UPLOAD_NOT_READY');
     // The emulator does not enforce the signed range; this check is the guard there.

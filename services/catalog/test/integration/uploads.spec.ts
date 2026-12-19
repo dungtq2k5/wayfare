@@ -1,7 +1,7 @@
 import { MAX_UPLOAD_BYTES, newId } from '@wayfare/contracts';
 import { catalogGrpc } from '@wayfare/contracts/grpc';
 import sharp from 'sharp';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testPrisma, truncateAll } from '../setup/database';
 import { errorOf, staff } from '../setup/fixtures';
 import { hugeCanvasPng, oversized, phoneJpeg, smallPng, smallWebp } from '../setup/images';
@@ -196,5 +196,57 @@ describe('ConfirmUpload', () => {
       ids.map((uploadId) => uploads.confirmUpload({ uploadId }, actor)),
     );
     expect(results.map((result) => result.uploadId)).toEqual(ids);
+  });
+});
+
+describe('a confirm retried while the first is still running', () => {
+  /** How many variant files were written for an upload. */
+  const variantWrites = (spy: { mock: { calls: unknown[][] } }, uploadId: string) =>
+    spy.mock.calls.filter(([path]) => String(path).startsWith(`photos/${uploadId}/`)).length;
+
+  it('makes the variants once: the second confirm answers 409 UPLOAD_IN_PROGRESS', async () => {
+    const actor = staff();
+    const uploadId = await upload(actor, 'image/jpeg', await phoneJpeg());
+    const writes = vi.spyOn(storage, 'upload');
+    const [first, second] = await Promise.allSettled([
+      uploads.confirmUpload({ uploadId }, actor),
+      uploads.confirmUpload({ uploadId }, actor),
+    ]);
+    const settled = [first, second];
+    expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const refused = settled.find((result) => result.status === 'rejected');
+    expect(await errorOf(Promise.reject(refused?.reason as Error))).toMatchObject({
+      code: 'UPLOAD_IN_PROGRESS',
+    });
+    expect(variantWrites(writes, uploadId)).toBe(3);
+    writes.mockRestore();
+
+    // Once confirmed, a retry answers the confirmed upload, as before.
+    expect((await uploads.confirmUpload({ uploadId }, actor)).uploadId).toBe(uploadId);
+  });
+
+  it('takes over a claim older than the variant step’s deadline, and refuses a fresh one', async () => {
+    const actor = staff();
+    const uploadId = await upload(actor, 'image/png', await smallPng());
+    const claim = (msAgo: number) =>
+      prisma.pendingUpload.update({
+        where: { id: uploadId },
+        data: { confirmClaimedAt: new Date(Date.now() - msAgo) },
+      });
+    await claim(1_000);
+    expect((await errorOf(uploads.confirmUpload({ uploadId }, actor))).code).toBe(
+      'UPLOAD_IN_PROGRESS',
+    );
+    await claim(3 * 60_000);
+    expect((await uploads.confirmUpload({ uploadId }, actor)).uploadId).toBe(uploadId);
+  });
+
+  it('releases its claim when it fails, so a retry runs at once', async () => {
+    const actor = staff();
+    const uploadId = await upload(actor, 'image/png', await smallPng());
+    const writes = vi.spyOn(storage, 'upload').mockRejectedValueOnce(new Error('storage down'));
+    await expect(uploads.confirmUpload({ uploadId }, actor)).rejects.toThrow('storage down');
+    writes.mockRestore();
+    expect((await uploads.confirmUpload({ uploadId }, actor)).uploadId).toBe(uploadId);
   });
 });
