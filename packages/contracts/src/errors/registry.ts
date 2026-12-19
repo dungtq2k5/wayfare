@@ -48,7 +48,7 @@ export type GrpcStatusName =
 
 /** Every HTTP status an error code may answer (api-endpoints-plan §0.4). */
 export const ERROR_HTTP_STATUSES = [
-  400, 401, 403, 404, 409, 410, 422, 426, 429, 500, 502, 503, 504,
+  400, 401, 403, 404, 409, 410, 413, 422, 426, 429, 500, 502, 503, 504,
 ] as const;
 
 /** An HTTP status an error code may answer. */
@@ -89,6 +89,8 @@ export const ERRORS = {
   MALFORMED_REQUEST: badRequest,
   CLIENT_HEADER_REQUIRED: badRequest,
   IDEMPOTENCY_KEY_REQUIRED: badRequest,
+  // A body over the gateway's parser limit: refused before any route reads it.
+  PAYLOAD_TOO_LARGE: { http: 413, grpc: 'INVALID_ARGUMENT' },
   // `USER` comes only from sign-up, `VENUE_OWNER` only from an owner review.
   NOT_A_STAFF_ROLE: { ...badRequest, details: notAStaffRoleDetails },
 

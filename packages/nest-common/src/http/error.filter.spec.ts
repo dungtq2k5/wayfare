@@ -4,6 +4,7 @@ import {
   NotFoundException,
   PayloadTooLargeException,
   ServiceUnavailableException,
+  UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import type { ArgumentsHost } from '@nestjs/common';
 import { ZodValidationException } from 'nestjs-zod';
@@ -151,7 +152,20 @@ describe('ErrorFilter mapping', () => {
 
   it('maps a framework 5xx to INTERNAL, logged, and any other framework 4xx to MALFORMED_REQUEST', () => {
     expect(resolveHttpError(new ServiceUnavailableException('pool')).code).toBe('INTERNAL');
-    expect(run(new PayloadTooLargeException()).body?.error.code).toBe('MALFORMED_REQUEST');
+    expect(run(new UnsupportedMediaTypeException()).body?.error.code).toBe('MALFORMED_REQUEST');
+  });
+
+  it('maps an oversized body to 413 PAYLOAD_TOO_LARGE, from body-parser or Nest', () => {
+    // body-parser rejects with an http-errors error, not an HttpException.
+    const parser = Object.assign(new Error('request entity too large'), {
+      type: 'entity.too.large',
+      status: 413,
+      expose: true,
+    });
+    const res = run(parser);
+    expect(res.statusCode).toBe(413);
+    expect(res.body?.error.code).toBe('PAYLOAD_TOO_LARGE');
+    expect(run(new PayloadTooLargeException()).body?.error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 
   it('replays a stored refusal as it was answered, with or without details', () => {
