@@ -35,14 +35,21 @@ export async function ensureChannels(language: string | null): Promise<void> {
   });
 }
 
+/** How long a sync waits for FCM's token before sending the rest; the token listener sends it later. */
+const TOKEN_WAIT_MS = 10_000;
+
 const warn = (what: string) => (error: unknown) => console.warn(`Pushes: ${what} failed`, error);
 
 const sync = () =>
   syncDevice({
     allowed: async () => (await Notifications.getPermissionsAsync()).granted,
+    // FCM's first registration can take minutes: the language goes on without waiting for it.
     token: async () => {
-      const token = await Notifications.getDevicePushTokenAsync().catch(() => null);
-      return typeof token?.data === 'string' ? token.data : null;
+      const token = await Promise.race([
+        Notifications.getDevicePushTokenAsync().catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), TOKEN_WAIT_MS)),
+      ]);
+      return typeof token?.data === 'string' ? token.data : undefined;
     },
     uiLocale: () => useAppStore.getState().language ?? 'en',
     accepted: () => usePushStore.getState().accepted,

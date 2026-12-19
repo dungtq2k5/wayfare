@@ -59,10 +59,15 @@ describe('syncDevice (B4)', () => {
     expect(token).not.toHaveBeenCalled();
   });
 
-  it('with no Firebase file (no token), sends the language and no token', async () => {
-    const { d, sent } = deps({ token: () => Promise.resolve(null) });
+  it('without a token now (no Firebase file, or FCM too slow), sends the language and keeps the token', async () => {
+    const { d, sent, saved } = deps({
+      last: { token: 'tok-1', uiLocale: 'en' },
+      uiLocale: () => 'vi',
+      token: () => Promise.resolve(undefined),
+    });
     await syncDevice(d);
-    expect(sent).toEqual([{ uiLocale: 'en' }]);
+    expect(sent).toEqual([{ uiLocale: 'vi' }]);
+    expect(saved).toEqual([{ token: 'tok-1', uiLocale: 'vi' }]);
   });
 
   it('remembers nothing when the server refused it, so the next start sends again', async () => {

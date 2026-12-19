@@ -4,8 +4,11 @@ import type { Accepted } from './push-store';
 export interface DeviceSyncDeps {
   /** Whether notifications are allowed now (Android 13+ asks; older ones can turn them off). */
   allowed(): Promise<boolean>;
-  /** This install's FCM token, or null when there is none (a build without Firebase's file). */
-  token(): Promise<string | null>;
+  /**
+   * This install's FCM token; undefined when it can't be had now (no Firebase file, no Play
+   * services, or FCM slower than the limit), which leaves the server's token as it is.
+   */
+  token(): Promise<string | undefined>;
   uiLocale(): string;
   accepted(): Accepted;
   send(update: UpdateDeviceDto): Promise<void>;
@@ -22,11 +25,11 @@ export async function syncDevice(deps: DeviceSyncDeps): Promise<void> {
   const token = (await deps.allowed()) ? await deps.token() : null;
   const uiLocale = deps.uiLocale();
   const update: UpdateDeviceDto = {};
-  if (token !== last.token) update.pushToken = token;
+  if (token !== undefined && token !== last.token) update.pushToken = token;
   if (uiLocale !== last.uiLocale) update.uiLocale = uiLocale;
   if (Object.keys(update).length === 0) return;
   await deps.send(update);
-  deps.save({ token, uiLocale });
+  deps.save({ token: token === undefined ? last.token : token, uiLocale });
 }
 
 /** B5: the areas whose packs are on the phone, each once, in a stable order. */
