@@ -48,4 +48,6 @@ message AreaVersion {
   // The greatest sync version over the area's Places, removed and inactive ones included, and
   // their localizations in every language (rdm-spec §1.7); 0 for an area with none.
   int64 content_version = 4;
+  // What the apps' strings name it by (`area.<code>`).
+  string code = 5;
 }

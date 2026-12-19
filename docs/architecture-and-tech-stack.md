@@ -378,6 +378,7 @@ It also holds identity's **revocation state** — each user's token cutoff and t
 | Secret storage | httpOnly cookie | **`expo-secure-store`** (Android Keystore) |
 
 - **Framework:** **Expo SDK 54+** with **expo-router** (file-based routing, typed routes). 📌 [ADR 0059](./decisions/0059-the-native-app-is-android-only.md) — **Android only**; an iPhone user's Wayfare is the web PWA.
+- **The oldest Android is 8.0 (API 26)** 📌 [ADR 0069](./decisions/0069-the-app-needs-android-8.md), above React Native's default because Android 7's compositor leaves the map's stale transparent region over the next screen. `MIN_ANDROID` in `packages/contracts` names it once; `app.config.ts` sets `minSdkVersion` from it through `expo-build-properties`, and `apps/mobile/src/android-floor.spec.ts` fails if the two differ. Below it, the web's *Open in the app* bar says the app needs Android 8 and the browser does everything (WQ1b), and the app sheet (WO1) doesn't open.
 - 📌 **[ADR 0025](./decisions/0025-expo-development-builds-not-expo-go.md) — Expo *development builds*, not Expo Go.** Background location, background audio, MapLibre Native and the Stripe SDK all require custom native code that Expo Go cannot load. Set up `eas build --profile development` immediately; discovering this later costs a sprint.
 - **Location:** **`expo-location`** + **`expo-task-manager`**
   - `watchPositionAsync` for foreground; `startLocationUpdatesAsync` with a registered TaskManager task for background.

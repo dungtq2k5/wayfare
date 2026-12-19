@@ -1,0 +1,68 @@
+name: mutation
+
+# Mutation testing (stryker.config.mjs): each package's unit tier, every `pnpm mutation:<package>`
+# in turn, each failing under its floor. Weekly and by hand, never on a pull request: a full run of
+# every package takes about two hours. Stryker is incremental, and its incremental files are this
+# workflow's cache, so a later run re-tests only what changed since.
+# Every action from outside the repository is pinned to its release's full commit, the version
+# in a comment beside it (SonarCloud's githubactions:S7637); Dependabot's updates move both.
+on:
+  workflow_dispatch:
+  # Sunday 03:00 in Vietnam, clear of the e2e workflow's Monday order check.
+  schedule:
+    - cron: '0 20 * * 6'
+
+concurrency:
+  group: mutation
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    # The packages' first full runs took about 117 minutes together at concurrency 2 (mobile 37,
+    # nest-common 21, web 13); the margin covers a slower runner and a cold cache.
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup
+
+      # The latest run's incremental files: saved under this commit, restored from the newest.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/mutation/*/incremental.json
+          key: mutation-${{ github.sha }}
+          restore-keys: mutation-
+
+      # Every package runs, so one under its floor doesn't hide another; the job fails at the end,
+      # naming each package that fell short.
+      - name: Every package, in order
+        run: |
+          failed=()
+          for package in core contracts identity catalog narration billing analytics gateway \
+            nest-common api-client i18n web console mobile; do
+            echo "::group::mutation:$package"
+            pnpm "mutation:$package" || failed+=("$package")
+            echo "::endgroup::"
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::Under the floor, or failed to run: ${failed[*]}"
+            exit 1
+          fi
+
+      - if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/mutation/*/incremental.json
+          key: mutation-${{ github.sha }}
+
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-reports
+          path: |
+            reports/mutation/*/index.html
+            reports/mutation/*/mutation.json
+          retention-days: 30

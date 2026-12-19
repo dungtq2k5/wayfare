@@ -459,6 +459,8 @@ model MapPack {
   pmtilesObjectPath   String    @map("pmtiles_object_path") @db.VarChar(512)
   pmtilesSha256       String    @map("pmtiles_sha256") @db.Char(64)
   pmtilesBytes        BigInt    @map("pmtiles_bytes")
+  /// The whole pack's hash (rdm-spec C-14): its build id's source and the duplicate check.
+  packSha256          String    @map("pack_sha256") @db.Char(64)
   styleObjectPath     String    @map("style_object_path") @db.VarChar(512)
   /// The dark flavour's style (also in `assets.styleDark`); null for a pack built before there was one.
   darkStyleObjectPath String?   @map("dark_style_object_path") @db.VarChar(512)

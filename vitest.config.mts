@@ -212,7 +212,15 @@ export default defineConfig({
       unit('narration', './services/narration', ['src/**/*.spec.ts']),
       unit('billing', './services/billing', ['src/**/*.spec.ts']),
       unit('analytics', './services/analytics', ['src/**/*.spec.ts']),
-      unit('gateway', './services/gateway', ['src/**/*.spec.ts', 'test/e2e/**/*.spec.ts']),
+      // Its e2e specs boot the whole app, so under Stryker each mutant would rerun them all: mutation
+      // measures the unit tier, as for every service, and the e2e proves the rest.
+      unit(
+        'gateway',
+        './services/gateway',
+        mutationProject === 'gateway'
+          ? ['src/**/*.spec.ts']
+          : ['src/**/*.spec.ts', 'test/e2e/**/*.spec.ts'],
+      ),
       unit('config', './packages/config', ['markdownlint/**/*.spec.ts']),
       // Repo-wide rules as tests (conventions §17.4); also a named step in pr.yml.
       unit('guards', './packages/config', ['guards/**/*.spec.ts']),

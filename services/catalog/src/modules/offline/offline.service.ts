@@ -158,9 +158,15 @@ export class OfflineService {
     _context: RequestContext,
   ): Promise<catalogGrpc.AreaVersionsResponse> {
     const rows = await this.prisma.$queryRaw<
-      { areaId: string; nameVi: string; mapPackVersion: number | null; contentVersion: bigint }[]
+      {
+        areaId: string;
+        code: string;
+        nameVi: string;
+        mapPackVersion: number | null;
+        contentVersion: bigint;
+      }[]
     >`
-      SELECT a.id AS "areaId", a.name_vi AS "nameVi", mp.version AS "mapPackVersion",
+      SELECT a.id AS "areaId", a.code, a.name_vi AS "nameVi", mp.version AS "mapPackVersion",
              GREATEST(
                COALESCE((SELECT max(p.sync_version) FROM places p WHERE p.area_id = a.id), 0),
                COALESCE((SELECT max(pl.sync_version) FROM place_localizations pl
@@ -173,6 +179,7 @@ export class OfflineService {
     return {
       areas: rows.map((row) => ({
         areaId: row.areaId,
+        code: row.code,
         nameVi: row.nameVi,
         ...(row.mapPackVersion === null ? {} : { mapPackVersion: row.mapPackVersion }),
         contentVersion: row.contentVersion.toString(),

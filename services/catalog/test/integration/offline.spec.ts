@@ -104,6 +104,7 @@ async function publishedPack(
       pmtilesObjectPath: pmtiles.path,
       pmtilesSha256: pmtiles.sha256,
       pmtilesBytes: BigInt(pmtiles.bytes),
+      packSha256: 'c'.repeat(64),
       styleObjectPath: object('style.json', 0).path,
       darkStyleObjectPath: withDark ? object('style-dark.json', 0).path : null,
       assets: {
@@ -310,6 +311,7 @@ describe('AreaVersions (identity’s pack-update job)', () => {
       .syncVersion;
     expect(await versionOf(tax.area.id)).toEqual({
       areaId: tax.area.id,
+      code: tax.area.code,
       nameVi: expect.any(String),
       contentVersion: placeVersion.toString(),
     });

@@ -1,5 +1,5 @@
 // pnpm --filter @wayfare/identity push:test -- --device <id> --kind pack-update|account-security
-// [--area <id>] [--area-name <name>] — sends one real push to one device through FCM (ADR 0068), for the manual
+// [--area <id>] [--area-code <code>] [--area-name <name>] — sends one real push to one device through FCM (ADR 0068), for the manual
 // check on an emulator or a phone. Refused in production and without FCM configured. Runs from the
 // build output, so the package script builds first.
 import 'dotenv/config';
@@ -21,13 +21,14 @@ async function main(): Promise<void> {
       device: { type: 'string' },
       kind: { type: 'string' },
       area: { type: 'string' },
+      'area-code': { type: 'string', default: 'hcmc-d1-core' },
       'area-name': { type: 'string', default: 'Quận 1' },
     },
   });
   const kind = values.kind as PushKind;
   if (values.device === undefined || !PUSH_KINDS.includes(kind)) {
     throw new Error(
-      `Usage: --device <id> --kind ${PUSH_KINDS.join('|')} [--area <id>] [--area-name <name>]`,
+      `Usage: --device <id> --kind ${PUSH_KINDS.join('|')} [--area <id>] [--area-code <code>] [--area-name <name>]`,
     );
   }
   const prisma = new PrismaClient({
@@ -42,7 +43,13 @@ async function main(): Promise<void> {
     const message = buildPushMessage(
       kind,
       { token: device.pushToken, uiLocale: device.uiLocale },
-      kind === 'pack-update' ? { id: values.area ?? newId(), nameVi: values['area-name'] } : null,
+      kind === 'pack-update'
+        ? {
+            id: values.area ?? newId(),
+            code: values['area-code'],
+            nameVi: values['area-name'],
+          }
+        : null,
     );
     const outcome = await new FcmPushSender(projectId, keyFile).send(message);
     console.log(`${kind} (${device.uiLocale ?? 'en'}):`, outcome);

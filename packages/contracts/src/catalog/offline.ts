@@ -26,8 +26,29 @@ export const MAP_PACK_GLYPH_RANGES = [
 /** Where a pack's objects live in the media bucket (rdm-spec C-14): `maps/<areaCode>/<buildId>/`. */
 export const mapPackPrefix = (areaCode: string, buildId: string) => `maps/${areaCode}/${buildId}/`;
 
-/** A build's id: the first 16 hex characters of its archive's SHA-256 (rdm-spec C-14). */
-export const mapPackBuildId = (pmtilesSha256: string) => pmtilesSha256.slice(0, 16);
+/** A build's id: the first 16 hex characters of its `pack_sha256` (rdm-spec C-14). */
+export const mapPackBuildId = (packSha256: string) => packSha256.slice(0, 16);
+
+/** What a style's `pack_sha256` line hashes in place of its build's own prefix (rdm-spec C-14). */
+export const MAP_PACK_PREFIX_TOKEN = '{prefix}';
+
+/**
+ * A pack's `pack_sha256` (rdm-spec C-14): `sha256` over one line per object, `<path under the
+ * prefix> <sha256>\n`, sorted by path (code units), the archive, the styles and every asset. A
+ * style's sha256 is its text's with the prefix written as `MAP_PACK_PREFIX_TOKEN`; the caller
+ * passes that one. The hash function is the caller's, so contracts imports no crypto.
+ */
+export function mapPackSha256(
+  prefix: string,
+  objects: readonly { path: string; sha256: string }[],
+  sha256: (text: string) => string,
+): string {
+  const lines = objects.map((object) => {
+    if (!object.path.startsWith(prefix)) throw new Error(`${object.path} is outside ${prefix}`);
+    return `${object.path.slice(prefix.length)} ${object.sha256}\n`;
+  });
+  return sha256(lines.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(''));
+}
 
 /**
  * An object path in the media bucket: relative, with no empty, `.` or `..` segment. A space and

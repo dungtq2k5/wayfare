@@ -26,6 +26,7 @@ const FORBIDDEN: number = HttpStatus.FORBIDDEN;
 const NOT_FOUND: number = HttpStatus.NOT_FOUND;
 const TOO_MANY_REQUESTS: number = HttpStatus.TOO_MANY_REQUESTS;
 const SERVICE_UNAVAILABLE: number = HttpStatus.SERVICE_UNAVAILABLE;
+const PAYLOAD_TOO_LARGE: number = HttpStatus.PAYLOAD_TOO_LARGE;
 
 export interface Resolved {
   status: number;
@@ -145,8 +146,17 @@ export function resolveHttpError(exception: unknown): Resolved {
       log: exception,
     };
   }
+  // body-parser's own errors are http-errors, not HttpExceptions: an oversized body is the
+  // client's, never a 500.
+  if (isTooLargeBody(exception)) {
+    return {
+      status: PAYLOAD_TOO_LARGE,
+      code: 'PAYLOAD_TOO_LARGE',
+      message: 'The request body is too large',
+    };
+  }
   if (exception instanceof HttpException) {
-    // Framework-raised errors: an unmatched route, a malformed JSON body, an oversized payload.
+    // Framework-raised errors: an unmatched route, a malformed JSON body.
     const status = exception.getStatus();
     if (status === NOT_FOUND) {
       return { status, code: 'ROUTE_NOT_FOUND', message: 'No such route' };
@@ -162,6 +172,16 @@ export function resolveHttpError(exception: unknown): Resolved {
     message: 'Internal error',
     log: exception,
   };
+}
+
+/** A body over the parser's limit: body-parser's `entity.too.large`, or Nest's own 413. */
+function isTooLargeBody(exception: unknown): boolean {
+  if (exception instanceof HttpException) return exception.getStatus() === PAYLOAD_TOO_LARGE;
+  return (
+    typeof exception === 'object' &&
+    exception !== null &&
+    (exception as { type?: unknown }).type === 'entity.too.large'
+  );
 }
 
 /** RFC 6901 JSON pointer for a zod issue path. */

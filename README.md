@@ -107,7 +107,7 @@ Every port binds `127.0.0.1` only, so the stack runs beside other projects'.
 | :---- | :---- |
 | Know what the product is | [`docs/product-overview.md`](docs/product-overview.md) |
 | Write code in this repo | [`docs/development-conventions.md`](docs/development-conventions.md), then [`docs/architecture-and-tech-stack.md`](docs/architecture-and-tech-stack.md) |
-| Know why something is the way it is | [`docs/decisions/`](docs/decisions/): 68 ADRs, append-only |
+| Know why something is the way it is | [`docs/decisions/`](docs/decisions/): 69 ADRs, append-only |
 | Find a table, a column or an endpoint | [`docs/rdm-spec.md`](docs/rdm-spec.md), [`docs/api-endpoints-plan.md`](docs/api-endpoints-plan.md) |
 | Follow an end-to-end path | [`docs/reference/flows/`](docs/reference/flows/) |
 | Know what runs on a schedule, and what is cached | [`docs/reference/scheduling.md`](docs/reference/scheduling.md), [`docs/reference/caching.md`](docs/reference/caching.md) |
@@ -238,7 +238,9 @@ They run on their own stack (`infra/docker/compose.screens.yaml`), with a pinned
 
 **CI** runs everything else on every pull request (`.github/workflows/pr.yml` and `e2e.yml`, described in [architecture §13](docs/architecture-and-tech-stack.md)). Its `sonar` job sends one coverage report, merged from the unit and integration tiers, to SonarCloud and waits for the quality gate. The coverage bar is 90 % of the logic: the UI is proved by the screens suites and the flows instead.
 
-**Mutation testing**, `pnpm mutation:<package>`, runs StrykerJS against one package's unit tests and fails under that package's floor in `stryker.config.mjs`. The report goes to `reports/mutation/<package>/`. It's heavy, so run one package at a time, alone. It isn't part of `pnpm test` or the pull request checks. `packages/core` is the first package, at a floor of 90 %.
+**Mutation testing**, `pnpm mutation:<package>`, runs StrykerJS against one package's unit tests and fails when the score falls under that package's floor in `stryker.config.mjs`. Every package with logic has a target: `core`, `contracts`, the five services, `gateway`, `nest-common`, `api-client`, `i18n`, `web`, `console` and `mobile`. The report goes to `reports/mutation/<package>/index.html`.
+
+It isn't part of `pnpm test` or the pull request checks, and it's heavy (the web's run peaks near 5 GB), so run one package at a time, alone. The `mutation` workflow (`.github/workflows/mutation.yml`) runs every package weekly, on Sunday at 03:00 Vietnam time, or by hand, and fails naming each package under its floor.
 
 **The guard specs** in `packages/config/guards/` check the code against the documents. They cover the env schemas against architecture §14, the ADRs' structure, the ERD against the rdm-spec, and the API client against the OpenAPI document.
 

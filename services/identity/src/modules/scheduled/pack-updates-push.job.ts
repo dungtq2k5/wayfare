@@ -69,7 +69,7 @@ export class PackUpdatesPushJob implements ScheduledJob {
         const report = await this.push.send(
           'pack-update',
           holders.map((device) => ({ ...device, pushToken: device.pushToken! })),
-          { id: area.areaId, nameVi: area.nameVi },
+          { id: area.areaId, code: area.code, nameVi: area.nameVi },
         );
         pushed += 1;
         sent += report.sent;

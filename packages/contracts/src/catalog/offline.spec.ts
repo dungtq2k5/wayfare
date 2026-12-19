@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAP_PACK_GLYPH_RANGES,
+  MAP_PACK_PREFIX_TOKEN,
+  mapPackSha256,
   mapPackBuildId,
   mapPackPrefix,
   zMapPackObject,
@@ -23,7 +25,23 @@ describe('map pack contracts (rdm-spec C-14)', () => {
     }
   });
 
-  it('names a build by its archive and keeps every object under its prefix', () => {
+  it('hashes one line per object under the prefix, sorted by path, with the caller’s hash', () => {
+    const prefix = 'maps/a/0123456789abcdef/';
+    const objects = [
+      { path: `${prefix}style.json`, sha256: 's'.repeat(64) },
+      { path: `${prefix}fonts/Noto Sans Regular/0-255.pbf`, sha256: 'f'.repeat(64) },
+      { path: `${prefix}map.pmtiles`, sha256: 'm'.repeat(64) },
+    ];
+    expect(mapPackSha256(prefix, objects, (text) => text)).toBe(
+      `fonts/Noto Sans Regular/0-255.pbf ${'f'.repeat(64)}\n` +
+        `map.pmtiles ${'m'.repeat(64)}\n` +
+        `style.json ${'s'.repeat(64)}\n`,
+    );
+    expect(() => mapPackSha256(prefix, [{ path: 'maps/b/x', sha256: 'a' }], String)).toThrow();
+    expect(MAP_PACK_PREFIX_TOKEN).toBe('{prefix}');
+  });
+
+  it('names a build by its pack hash and keeps every object under its prefix', () => {
     const sha = '256e223c878772919da65a8e5c470123233dbc20352419902a0188318ef4f879';
     expect(mapPackPrefix('hcmc-d1-core', mapPackBuildId(sha))).toBe(
       'maps/hcmc-d1-core/256e223c87877291/',
