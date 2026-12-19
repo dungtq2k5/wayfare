@@ -205,7 +205,7 @@ export class JobScheduler implements OnApplicationBootstrap, OnApplicationShutdo
     await this.queue.add(
       name,
       {},
-      { jobId: `run-now:${name}`, removeOnComplete: true, removeOnFail: true },
+      { jobId: `run-now-${name}`, removeOnComplete: true, removeOnFail: true },
     );
     return 'accepted';
   }

@@ -92,7 +92,7 @@ describe('JobScheduler.runNow', () => {
     expect(queue.added).toEqual([
       {
         name: 'uploads-reap',
-        opts: { jobId: 'run-now:uploads-reap', removeOnComplete: true, removeOnFail: true },
+        opts: { jobId: 'run-now-uploads-reap', removeOnComplete: true, removeOnFail: true },
       },
     ]);
     queue.busy = [{ name: 'uploads-reap' }];
