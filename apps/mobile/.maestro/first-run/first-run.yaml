@@ -21,11 +21,11 @@ appId: app.wayfare
 - tapOn: 'Explore'
 - assertVisible: 'Explore'
 - extendedWaitUntil:
-    visible: '.*Bưu điện.*'
+    visible: '.*(Bưu điện|Post Office).*'
     timeout: 60000
-- tapOn: '.*Bưu điện.*'
+- tapOn: '.*(Bưu điện|Post Office).*'
 - assertVisible: 'Play narration.*'
 - tapOn: 'Save to favourites'
 - tapOn: 'Back'
 - tapOn: 'Favourites'
-- assertVisible: '.*Bưu điện.*'
+- assertVisible: '.*(Bưu điện|Post Office).*'
