@@ -1,16 +1,9 @@
-# Stops the walk. The status card grows when *Finding your position…* comes in, which can move Stop
-# from under a tap aimed a moment before: tapped again while the walk is still on.
+# Stops the walk: Stop stays on the card's bottom row whatever note comes in, so one tap.
 appId: app.wayfare
 ---
-- repeat:
-    while:
-      visible: 'Stop the walk'
-    times: 3
-    commands:
-      - tapOn:
-          text: 'Stop the walk'
-          retryTapIfNoChange: false
-      - waitForAnimationToEnd
+- tapOn:
+    text: 'Stop the walk'
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: 'Start walk'
     timeout: 40000

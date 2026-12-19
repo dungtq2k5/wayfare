@@ -22,6 +22,7 @@ import { actionAccepted } from '../ui/toast-grace';
 import { stopWalk, undoStop } from './controller';
 import { walkPillLift } from './toast-lift';
 import { minutesOn } from './machine';
+import { CARD_DIRECTION, cardRows } from './card-rows';
 import { allowBackground, startWalk } from './start';
 import { problemOf, useWalkStore } from './store';
 
@@ -138,11 +139,8 @@ export function WalkControl() {
       <Text className="text-label text-foreground">{t('walk.stop')}</Text>
     </Pressable>
   );
-  return (
-    <View
-      accessibilityLiveRegion="polite"
-      className="gap-2 self-stretch rounded-xl bg-card p-3 elevation-2"
-    >
+  const main = (
+    <View key="main" className="gap-2">
       <View className="flex-row items-center gap-3">
         <View className="h-10 w-10 items-center justify-center rounded-full bg-primary">
           <Icon icon={Footprints} size="md" color="primary-foreground" />
@@ -160,6 +158,10 @@ export function WalkControl() {
       </View>
       {/* At large text, Stop takes its own row rather than squeezing the title. */}
       {stacked && <View className="items-start">{stop}</View>}
+    </View>
+  );
+  const notes = (
+    <View key="notes" className="gap-2">
       {note !== null && (
         <View className="flex-row items-center gap-2">
           <Icon
@@ -187,6 +189,15 @@ export function WalkControl() {
           <Text className="flex-1 text-label text-muted-foreground">{t('walk.offline')}</Text>
         </View>
       )}
+    </View>
+  );
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{ flexDirection: CARD_DIRECTION }}
+      className="gap-2 self-stretch rounded-xl bg-card p-3 elevation-2"
+    >
+      {cardRows(note !== null || offline).map((row) => (row === 'main' ? main : notes))}
     </View>
   );
 }
