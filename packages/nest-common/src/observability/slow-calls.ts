@@ -225,7 +225,8 @@ export class TimedPool extends pg.Pool {
 
 /**
  * Runs `fn` as if serving a gRPC call: its transactions get the request lock bound and its time is
- * counted, as under `SlowCallInterceptor`. For specs that call a service directly.
+ * counted, as under `SlowCallInterceptor`. For specs that call a service directly. A Prisma query
+ * runs only once awaited: await it inside `fn`, as a handler does, or it runs outside the call.
  */
 export function inGrpcCall<T>(fn: () => T): T {
   return calls.run(newTimes(), fn);
@@ -327,6 +328,17 @@ function startSampling(): Sampling {
   }, 1_000).unref();
   sampler = { stalls, currentLoopMs };
   return sampler;
+}
+
+/** Starts the process's stall sampler, if it isn't yet: a caller's line then reads `loopMaxSince`. */
+export function sampleStalls(): void {
+  startSampling();
+}
+
+/** The event loop's worst delay from `from` (`performance.now()`) until now, from the one sampler. */
+export function loopMaxSince(from: number): number {
+  const sampling = startSampling();
+  return sampling.stalls.over(from, performance.now(), sampling.currentLoopMs()).loopMaxMs ?? 0;
 }
 
 type Outcome = 'answered' | 'failed' | 'cancelled';

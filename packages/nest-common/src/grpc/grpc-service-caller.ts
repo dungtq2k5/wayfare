@@ -1,10 +1,13 @@
 import { connectivityState, status } from '@grpc/grpc-js';
 import type { CallOptions, Metadata } from '@grpc/grpc-js';
+import { Logger } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
+import { trace } from '@opentelemetry/api';
 import { firstValueFrom } from 'rxjs';
 import type { Observable } from 'rxjs';
 import type { RequestContext } from '../context/request-context';
 import { isGrpcServiceError } from '../errors/grpc-service-error';
+import { loopMaxSince, sampleStalls, SLOW_CALL_MS } from '../observability/slow-calls';
 import { packCallerContext } from './caller-context';
 
 /** Default deadline for a service call (conventions §6.2). Override per call; never remove. */
@@ -59,6 +62,7 @@ interface ChannelOwner {
  * a slow peer that did answer the connection keeps its 504.
  */
 export class GrpcServiceCaller<Service extends object> {
+  private readonly logger = new Logger('SlowCall');
   private service: Service | undefined;
 
   constructor(
@@ -70,6 +74,7 @@ export class GrpcServiceCaller<Service extends object> {
   init(): void {
     this.service = this.grpc.getService<Service>(this.serviceName);
     this.keepConnected();
+    sampleStalls();
   }
 
   /**
@@ -118,11 +123,21 @@ export class GrpcServiceCaller<Service extends object> {
       callOptions: CallOptions,
     ) => Observable<ResponseOf<Service[Name]>>;
     const deadline = Date.now() + (options.deadlineMs ?? DEFAULT_GRPC_DEADLINE_MS);
+    const started = performance.now();
+    const state = this.channelState();
     try {
-      return await firstValueFrom(
+      const answer = await firstValueFrom(
         method.call(service, request, packCallerContext(context), { deadline }),
       );
+      this.reportSlow(String(name), state, started, 'answered');
+      return answer;
     } catch (error) {
+      this.reportSlow(
+        String(name),
+        state,
+        started,
+        isGrpcServiceError(error) ? status[error.code] : 'failed',
+      );
       if (
         isGrpcServiceError(error) &&
         error.code === status.DEADLINE_EXCEEDED &&
@@ -135,6 +150,34 @@ export class GrpcServiceCaller<Service extends object> {
       }
       throw error;
     }
+  }
+
+  /**
+   * The caller's side of a slow call (`SlowCallInterceptor` logs the callee's): a call over
+   * `SLOW_CALL_MS`, or one its deadline ended, logs its method, trace, how it ended, the channel's
+   * state when it started (`CONNECTING`: the time went to reaching the peer), and the caller's own
+   * event loop's worst delay meanwhile (a blocked loop reads the answer late). A deadline with no
+   * slow-call line from the callee then says which side the time went to.
+   */
+  private reportSlow(
+    method: string,
+    state: ChannelState | null,
+    started: number,
+    outcome: string,
+  ): void {
+    const totalMs = performance.now() - started;
+    if (totalMs < SLOW_CALL_MS && outcome !== 'DEADLINE_EXCEEDED') return;
+    this.logger.warn(
+      {
+        method: `${this.serviceName}.${method}`,
+        traceId: trace.getActiveSpan()?.spanContext().traceId ?? null,
+        outcome,
+        state: state === null ? null : connectivityState[state],
+        totalMs: Math.round(totalMs),
+        loopMaxMs: loopMaxSince(started),
+      },
+      `slow outbound call: ${this.serviceName}.${method} ${outcome} after ${Math.round(totalMs)} ms`,
+    );
   }
 
   private channelState(): ChannelState | null {
