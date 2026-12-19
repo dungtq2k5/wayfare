@@ -1,4 +1,4 @@
-import { Inject, Injectable, StreamableFile } from '@nestjs/common';
+import { Inject, Injectable, Logger, StreamableFile } from '@nestjs/common';
 import { STREAM_TICKET_TTL_MS, TTS_STREAM_TIMEOUT_MS } from '@wayfare/contracts';
 import type {
   HotsetResponse,
@@ -6,7 +6,13 @@ import type {
   RequestedLanguage,
   StreamTicketResponse,
 } from '@wayfare/contracts';
-import { AppHttpException, deviceIdOf, generateToken, REDIS } from '@wayfare/nest-common';
+import {
+  AppHttpException,
+  deviceIdOf,
+  generateToken,
+  RateLimiter,
+  REDIS,
+} from '@wayfare/nest-common';
 import type { RequestContext, RequestOrigin } from '@wayfare/nest-common';
 import { Redis } from 'ioredis';
 import { NarrationServiceGrpcClient } from '../narration-client/narration-service-grpc.client';
@@ -34,10 +40,15 @@ interface StreamTicket {
 /** `/narration/*` for tourist devices, backed by `narration.NarrationService`. */
 @Injectable()
 export class NarrationService {
+  private readonly logger = new Logger(NarrationService.name);
+  private readonly limiter: RateLimiter;
+
   constructor(
     private readonly narration: NarrationServiceGrpcClient,
     @Inject(REDIS) private readonly redis: Redis,
-  ) {}
+  ) {
+    this.limiter = new RateLimiter(redis);
+  }
 
   async onDemand(context: RequestContext, body: OnDemandDto): Promise<OnDemandAnswer> {
     const response = await this.narration.narration.call(
@@ -116,11 +127,33 @@ export class NarrationService {
     const stored = await this.redis.getdel(ticketKey(ticket));
     const value = stored === null ? null : (JSON.parse(stored) as StreamTicket);
     if (value === null || value.expiresAt <= now) throw new AppHttpException('UNAUTHENTICATED');
+    await this.chargeDevice(value.deviceId);
     return this.streamAudio(
       { kind: 'device', deviceId: value.deviceId, origin },
       value.placeId,
       value.lang,
     );
+  }
+
+  /**
+   * The ticket's device pays for the stream, as the app's header route does (api-endpoints-plan
+   * §0.9), so devices behind one network don't share a budget. A store failure fails open, as the
+   * guard does.
+   */
+  private async chargeDevice(deviceId: string): Promise<void> {
+    let verdict;
+    try {
+      verdict = await this.limiter.hit('NARRATION_ON_DEMAND', { deviceId });
+    } catch (error) {
+      this.logger.error(
+        { alert: true, err: error instanceof Error ? error.message : String(error) },
+        'rate limit store unavailable — failing open',
+      );
+      return;
+    }
+    if (!verdict.allowed) {
+      throw new AppHttpException('RATE_LIMITED', { retryAfterSeconds: verdict.retryAfterSeconds });
+    }
   }
 
   private async streamAudio(

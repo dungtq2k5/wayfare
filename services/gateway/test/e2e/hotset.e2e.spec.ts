@@ -171,15 +171,36 @@ describe('a stream ticket, for a browser', () => {
     expect((await play('not-a-ticket')).status).toBe(400);
   });
 
-  it('needs a device to issue one, and counts against its narration budget', async () => {
+  it('needs a device to issue one', async () => {
     const anonymous = await request(server())
       .post('/api/v1/narration/tts/stream-ticket')
       .set('X-Wayfare-Client', 'web')
       .send({ placeId, lang: 'ja' });
     expect(anonymous.status).toBe(401);
-    const deviceId = newId();
-    for (let i = 0; i < 30; i++) expect((await ticketFor(deviceId)).status).toBe(201);
-    expect((await ticketFor(deviceId)).status).toBe(429);
+  });
+
+  it('charges each stream to the ticket’s device, so two devices behind one IP each get 30', async () => {
+    const stream = async (deviceId: string) => {
+      const { ticket } = (await ticketFor(deviceId)).body.data as { ticket: string };
+      return play(ticket);
+    };
+    const first = newId();
+    const second = newId();
+    for (let i = 0; i < 30; i++) {
+      expect((await stream(first)).status).toBe(200);
+      expect((await stream(second)).status).toBe(200);
+    }
+    const over = await stream(first);
+    expect(over.status).toBe(429);
+    expect(JSON.parse(String(over.body)).error.code).toBe('RATE_LIMITED');
+  });
+
+  it('caps a network’s redemptions before reading a ticket', async () => {
+    // The fake store keeps no windows: the file's earlier redemptions are cleared first.
+    for (const key of [...gateway.redis.values.keys()])
+      if (key.startsWith('rl:STREAM_TICKET:')) gateway.redis.values.delete(key);
+    for (let i = 0; i < 600; i++) expect((await play('A'.repeat(43))).status).toBe(401);
+    expect((await play('A'.repeat(43))).status).toBe(429);
   });
 });
 

@@ -136,12 +136,13 @@ Enforced by the gateway's `RateLimitGuard` with an atomic Redis counter script, 
 | :---- | :---- | :---- |
 | Public reads | IP | 120 / min |
 | Device reads | deviceId | 300 / min |
-| Device writes (`DEVICE_WRITE`: `PATCH` and `DELETE /devices/me`, `PUT /devices/me/packs`, `POST /devices/me/legal-acceptances`, `PUT` and `DELETE /me/favorites/:placeId`) | deviceId | 60 / min |
+| Device writes (`DEVICE_WRITE`: `PATCH` and `DELETE /devices/me`, `PUT /devices/me/packs`, `POST /devices/me/legal-acceptances`, `POST /narration/tts/stream-ticket` (a ticket buys nothing by itself; its stream is charged when redeemed), `PUT` and `DELETE /me/favorites/:placeId`) | deviceId | 60 / min |
 | Device registration | IP | 60 / hour — a busy hotel's installs on one Wi-Fi |
 | Sign-in (`AUTH_LOGIN`: `POST /auth/login`, `POST /auth/google`) — **failed attempts only**: `401 INVALID_CREDENTIALS` on login, `401 INVALID_GOOGLE_TOKEN` on Google (whose body has no email, so its email bucket does not apply) | normalized email · deviceId (with a verified device token) · IP | email 10 · device 10 · IP 10 without a device token (the console, scripts), 30 with one — per 15 min |
 | Google nonces (`AUTH_NONCE`: `POST /auth/google/nonce`) | deviceId (with a device token) · IP (without one, the console) | 30 / 15 min each |
 | Auth (`AUTH`: register, forgot password, account recovery's cancel and complete) — every call | normalized email · deviceId (with a verified device token) · IP | as `AUTH_LOGIN`'s buckets |
-| On-demand narration, hotset, TTS stream | deviceId | 30 / 10 min |
+| On-demand narration, hotset, TTS stream (a ticket's `GET /narration/tts/stream/:ticket` included, keyed on the ticket's device, so a stream costs one unit on either client) | deviceId | 30 / 10 min |
+| Stream-ticket redemptions (`STREAM_TICKET`: `GET /narration/tts/stream/:ticket`), checked before the ticket is read: the outer cap against ticket guessing | IP | 600 / min |
 | Analytics ingest | analyticsDeviceId | 60 batches / hour |
 | Analytics consent (`ANALYTICS_CONSENT`) | analyticsDeviceId | 10 / hour — a withdrawal deletes rows |
 | Runtime telemetry (`TELEMETRY`) | deviceId | 1 / 15 min |
