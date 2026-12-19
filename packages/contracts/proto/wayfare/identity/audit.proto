@@ -14,7 +14,17 @@ import "wayfare/identity/admin_user.proto";
 service AuditService {
   rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse);
   rpc ListAuditActions(ListAuditActionsRequest) returns (ListAuditActionsResponse);
+  // Internal: the gateway records an operator's run of another service's scheduled job, once that
+  // service accepted it (api-endpoints-plan §13). identity checks `job.manage` again.
+  rpc RecordJobRunRequested(RecordJobRunRequestedRequest) returns (RecordJobRunRequestedResponse);
 }
+
+message RecordJobRunRequestedRequest {
+  string service = 1;
+  string name = 2;
+}
+
+message RecordJobRunRequestedResponse {}
 
 message ListAuditLogsRequest {
   wayfare.common.PageRequest page = 1;

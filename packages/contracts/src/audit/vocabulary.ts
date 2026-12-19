@@ -143,6 +143,7 @@ export enum AuditAction {
   DISPUTE_OPENED = 'DISPUTE_OPENED',
   BILLING_EVENT_REPLAYED = 'BILLING_EVENT_REPLAYED',
   BILLING_WEBHOOK_FAILED = 'BILLING_WEBHOOK_FAILED',
+  JOB_RUN_REQUESTED = 'JOB_RUN_REQUESTED',
 }
 
 /** Every `AuditAction` value. */
@@ -171,6 +172,8 @@ export enum AuditResourceType {
   LOCALIZATION = 'LOCALIZATION',
   STAFF_MEMBERSHIP = 'STAFF_MEMBERSHIP',
   ACCOUNT_RECOVERY = 'ACCOUNT_RECOVERY',
+  // A scheduled job: named by `{ service, name }` in metadata, never by a resource id.
+  JOB = 'JOB',
 }
 
 /** Every `AuditResourceType` value. */
@@ -312,6 +315,7 @@ export const AUDIT_ACTION_RESOURCE: Readonly<Record<AuditAction, AuditResourceTy
   [AuditAction.DISPUTE_OPENED]: AuditResourceType.ORDER,
   [AuditAction.BILLING_EVENT_REPLAYED]: AuditResourceType.BILLING_EVENT,
   [AuditAction.BILLING_WEBHOOK_FAILED]: AuditResourceType.BILLING_EVENT,
+  [AuditAction.JOB_RUN_REQUESTED]: AuditResourceType.JOB,
 };
 
 /** Actions the logger also raises as alerts (api-endpoints-plan §1.2). */

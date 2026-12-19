@@ -68,7 +68,7 @@ describe('startService', () => {
       'useLogger',
       'enableShutdownHooks',
       'useGlobalInterceptors',
-      'connectMicroservice wayfare.catalog,grpc.health.v1 {"inheritAppConfig":true}',
+      'connectMicroservice wayfare.catalog,grpc.health.v1,wayfare.jobs {"inheritAppConfig":true}',
       'spine.ensureStreams',
       'shutdown.add', // tracing, first, so it runs last
       'metrics 9464',

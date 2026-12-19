@@ -51,8 +51,9 @@ export async function startService(
     {
       transport: Transport.GRPC,
       options: {
-        package: [GRPC_PACKAGES[service.name], GRPC_PACKAGES.health],
-        protoPath: protoPaths(service.name, 'health'),
+        // Its own package, the health check, and its scheduled jobs (api-endpoints-plan §13).
+        package: [GRPC_PACKAGES[service.name], GRPC_PACKAGES.health, GRPC_PACKAGES.jobs],
+        protoPath: protoPaths(service.name, 'health', 'jobs'),
         url: grpcUrl,
         loader: GRPC_LOADER_OPTIONS,
       },

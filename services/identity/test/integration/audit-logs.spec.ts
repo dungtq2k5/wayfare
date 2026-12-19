@@ -1,14 +1,23 @@
-import { AccountKind, AUDIT_ACTIONS, compareStrings, newId, SystemRole } from '@wayfare/contracts';
+import {
+  AccountKind,
+  AUDIT_ACTIONS,
+  AUDIT_RECORD,
+  compareStrings,
+  newId,
+  SystemRole,
+} from '@wayfare/contracts';
+import type { PermissionCode } from '@wayfare/contracts';
 import { accountKindProto } from '@wayfare/contracts/grpc';
 import type { identityGrpc } from '@wayfare/contracts/grpc';
-import { toProtoTimestamp } from '@wayfare/nest-common';
+import { OutboxService, toProtoTimestamp } from '@wayfare/nest-common';
+import { buildAccountContext } from '@wayfare/nest-common/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuditService } from '../../src/modules/audit/audit.service';
 import { testPrisma, truncateAll } from '../setup/database';
 import { errorOf, staffAccount } from '../setup/fixtures';
 
 const prisma = testPrisma();
-const audit = new AuditService(prisma);
+const audit = new AuditService(prisma, new OutboxService());
 
 beforeEach(() => truncateAll(prisma));
 afterAll(() => prisma.$disconnect());
@@ -171,5 +180,39 @@ describe('ListAuditActions', () => {
     const { context } = await staffAccount(prisma, [SystemRole.SUPER_ADMIN]);
     const { actions } = audit.listAuditActions(context);
     expect(actions).toEqual([...AUDIT_ACTIONS].toSorted(compareStrings));
+  });
+});
+
+describe('RecordJobRunRequested', () => {
+  const operator = (permissions: PermissionCode[]) => buildAccountContext({ permissions });
+
+  it('records an accepted run of any service’s job, for a holder of job.manage', async () => {
+    const context = operator(['job.manage']);
+    await audit.recordJobRunRequested({ service: 'analytics', name: 'rollups-daily' }, context);
+    const [row] = await prisma.outboxEvent.findMany({ where: { subject: AUDIT_RECORD.subject } });
+    expect(row?.payload).toMatchObject({
+      service: 'identity',
+      action: 'JOB_RUN_REQUESTED',
+      actor: { type: 'USER', userId: context.userId },
+      resource: { type: 'JOB' },
+      metadata: { after: { service: 'analytics', name: 'rollups-daily' } },
+    });
+    expect((row?.payload as { resource: object }).resource).not.toHaveProperty('id');
+  });
+
+  it('refuses a caller without job.manage, and a service or name that is not one', async () => {
+    expect(
+      await errorOf(
+        audit.recordJobRunRequested({ service: 'catalog', name: 'x' }, operator(['job.read'])),
+      ),
+    ).toEqual({ code: 'PERMISSION_DENIED', details: { required: ['job.manage'] } });
+    for (const request of [
+      { service: 'gateway', name: 'x' },
+      { service: 'catalog', name: 'Not A Job' },
+    ])
+      expect(
+        (await errorOf(audit.recordJobRunRequested(request, operator(['job.manage'])))).code,
+      ).toBe('VALIDATION_FAILED');
+    expect(await prisma.outboxEvent.count()).toBe(0);
   });
 });

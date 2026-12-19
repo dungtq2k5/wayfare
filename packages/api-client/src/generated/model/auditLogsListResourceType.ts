@@ -30,4 +30,5 @@ export const AuditLogsListResourceType = {
   LOCALIZATION: 'LOCALIZATION',
   STAFF_MEMBERSHIP: 'STAFF_MEMBERSHIP',
   ACCOUNT_RECOVERY: 'ACCOUNT_RECOVERY',
+  JOB: 'JOB',
 } as const;

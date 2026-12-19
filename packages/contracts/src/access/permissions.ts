@@ -44,6 +44,8 @@ export const PERMISSIONS = {
   'role.update': { group: 'ROLES', description: 'Edit roles and their permissions.' },
   'role.delete': { group: 'ROLES', description: 'Delete roles.' },
   'audit.read': { group: 'AUDIT', description: 'Read the audit log.' },
+  'job.read': { group: 'AUDIT', description: "View every scheduled job's health." },
+  'job.manage': { group: 'AUDIT', description: 'Run a scheduled job now.' },
 
   'owner_registration.read': {
     group: 'OWNER_REGISTRATIONS',
