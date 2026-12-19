@@ -67,6 +67,14 @@ export class FcmPushSender extends PushSender {
     this.url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`;
   }
 
+  /**
+   * Mints the first access token: google-auth-library loads and reads its key on the first call,
+   * synchronous work that held the event loop for most of a second cold.
+   */
+  override async warm(): Promise<void> {
+    if ((await this.auth.getAccessToken()) == null) throw new Error('no access token');
+  }
+
   // ponytail: one request per token, a few at a time; a large audience wants topics or batching.
   async send(message: PushMessage): Promise<PushOutcome> {
     try {

@@ -3,7 +3,7 @@
 import { compareStrings, newId } from '@wayfare/contracts';
 import { buildAccountContext } from '@wayfare/nest-common/testing';
 import type { catalogGrpc } from '@wayfare/contracts/grpc';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogServiceGrpcClient } from '../../src/modules/catalog-port/catalog-service-grpc.client';
 import { PackUpdatesPushJob } from '../../src/modules/scheduled/pack-updates-push.job';
 import { UNREGISTERED_TOKEN_PREFIX } from '../../src/providers/push/fake.push-sender';
@@ -160,6 +160,21 @@ describe('account-security', () => {
     await signInOn(email, second);
     expect(sender.sent.map((message) => message.token)).toEqual(['tok-first']);
     expect(sender.sent[0]).toMatchObject({ kind: 'account-security', priority: 'HIGH' });
+  });
+
+  it('starts a notice only after the sign-in has answered', async () => {
+    const { email } = await registerAccount(services);
+    const phone = await withToken('tok-phone');
+    await signInOn(email, phone);
+    const tablet = await withToken('tok-tablet');
+    // Nothing of the notice may run inside the call: under load its first send's work would hold
+    // the answer past the gateway's deadline (ADR 0068).
+    const queried = vi.spyOn(prisma.device, 'findMany');
+    await auth.login({ email, password: PASSWORD, client: CLIENT.mobile }, tablet.context);
+    expect(queried).not.toHaveBeenCalled();
+    await push.idle();
+    expect(queried).toHaveBeenCalledTimes(1);
+    queried.mockRestore();
   });
 
   it('tells every other device of a password change, after it committed', async () => {

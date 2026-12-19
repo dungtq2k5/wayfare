@@ -136,12 +136,13 @@ Enforced by the gateway's `RateLimitGuard` with an atomic Redis counter script, 
 | :---- | :---- | :---- |
 | Public reads | IP | 120 / min |
 | Device reads | deviceId | 300 / min |
-| Device writes (`DEVICE_WRITE`: `PATCH` and `DELETE /devices/me`, `PUT /devices/me/packs`, `POST /devices/me/legal-acceptances`, `PUT` and `DELETE /me/favorites/:placeId`) | deviceId | 60 / min |
+| Device writes (`DEVICE_WRITE`: `PATCH` and `DELETE /devices/me`, `PUT /devices/me/packs`, `POST /devices/me/legal-acceptances`, `POST /narration/tts/stream-ticket` (a ticket buys nothing by itself; its stream is charged when redeemed), `PUT` and `DELETE /me/favorites/:placeId`) | deviceId | 60 / min |
 | Device registration | IP | 60 / hour — a busy hotel's installs on one Wi-Fi |
 | Sign-in (`AUTH_LOGIN`: `POST /auth/login`, `POST /auth/google`) — **failed attempts only**: `401 INVALID_CREDENTIALS` on login, `401 INVALID_GOOGLE_TOKEN` on Google (whose body has no email, so its email bucket does not apply) | normalized email · deviceId (with a verified device token) · IP | email 10 · device 10 · IP 10 without a device token (the console, scripts), 30 with one — per 15 min |
 | Google nonces (`AUTH_NONCE`: `POST /auth/google/nonce`) | deviceId (with a device token) · IP (without one, the console) | 30 / 15 min each |
 | Auth (`AUTH`: register, forgot password, account recovery's cancel and complete) — every call | normalized email · deviceId (with a verified device token) · IP | as `AUTH_LOGIN`'s buckets |
-| On-demand narration, hotset, TTS stream | deviceId | 30 / 10 min |
+| On-demand narration, hotset, TTS stream (a ticket's `GET /narration/tts/stream/:ticket` included, keyed on the ticket's device, so a stream costs one unit on either client) | deviceId | 30 / 10 min |
+| Stream-ticket redemptions (`STREAM_TICKET`: `GET /narration/tts/stream/:ticket`), checked before the ticket is read: the outer cap against ticket guessing | IP | 600 / min |
 | Analytics ingest | analyticsDeviceId | 60 batches / hour |
 | Analytics consent (`ANALYTICS_CONSENT`) | analyticsDeviceId | 10 / hour — a withdrawal deletes rows |
 | Runtime telemetry (`TELEMETRY`) | deviceId | 1 / 15 min |
@@ -390,7 +391,7 @@ A job moves `ON_HOLD` → `LINK_SENT` when `hold_until` passes — minting the c
 | Method | Path | Description | Auth |
 | :---- | :---- | :---- | :---- |
 | POST | `/uploads` | `{ purpose, contentType, bytes }` → `{ uploadId, uploadUrl, expiresAt, requiredHeaders }`. A V4 signed `PUT` URL bound to the exact content type and a `x-goog-content-length-range` of `0..MAX_UPLOAD_BYTES`. The object name is generated server-side. `contentType` is one of `image/jpeg`, `image/png`, `image/webp` — a HEIC is refused (the console says how to export a JPEG; an iPhone's own picker already sends JPEG to a web page); `422 UPLOAD_TOO_LARGE` over the limit. | OWNER / OWNER, or perm:`place.create` / perm:`place.update` |
-| POST | `/uploads/:uploadId/confirm` | Verify the object exists, **sniff the magic bytes**, reject a mismatch with the declared type, refuse an image over `MAX_UPLOAD_PIXELS` (`422 UPLOAD_TOO_LARGE`), generate WebP variants with `sharp`, delete the original, strip EXIF (a phone photo's GPS tag is the owner's home address as often as the shop's). Returns `{ uploadId, variants }` for the editor preview. `422 UPLOAD_TYPE_MISMATCH` when the bytes are not the declared type (the object is deleted); `409 UPLOAD_NOT_READY` when the object is missing, the upload expired, or it belongs to someone else. Idempotent once confirmed. An upload is usable only by its uploader, once. | OWNER / OWNER, or perm:`place.create` / perm:`place.update` |
+| POST | `/uploads/:uploadId/confirm` | Verify the object exists, **sniff the magic bytes**, reject a mismatch with the declared type, refuse an image over `MAX_UPLOAD_PIXELS` (`422 UPLOAD_TOO_LARGE`), generate WebP variants with `sharp`, delete the original, strip EXIF (a phone photo's GPS tag is the owner's home address as often as the shop's). Returns `{ uploadId, variants }` for the editor preview. `422 UPLOAD_TYPE_MISMATCH` when the bytes are not the declared type (the object is deleted); `409 UPLOAD_NOT_READY` when the object is missing, the upload expired, or it belongs to someone else; `409 UPLOAD_IN_PROGRESS` when another confirm of this upload is making its variants: retry after a short wait (a claim older than 2 min is taken over). Idempotent once confirmed. An upload is usable only by its uploader, once. | OWNER / OWNER, or perm:`place.create` / perm:`place.update` |
 
 Owners upload for their submissions through the same routes; an upload is consumed only when a submission is approved (or an admin edit uses it), never at submission, so a rejected or superseded submission leaves it for the reaper. An upload a `PENDING` submission names is never reaped, and its approval consumes it whatever its age.
 

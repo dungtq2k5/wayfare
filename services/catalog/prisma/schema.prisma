@@ -328,6 +328,8 @@ model PendingUpload {
   maxBytes            Int       @map("max_bytes")
   expiresAt           DateTime  @map("expires_at") @db.Timestamptz(3)
   confirmedAt         DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  /// Set by the confirm that is making the variants; one older than UPLOAD_CONFIRM_CLAIM_MS is stale.
+  confirmClaimedAt    DateTime? @map("confirm_claimed_at") @db.Timestamptz(3)
   sniffedContentType  String?   @map("sniffed_content_type") @db.VarChar(64)
   bytes               Int?
   sha256              String?   @db.Char(64)

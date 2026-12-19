@@ -32,4 +32,12 @@ export type PushOutcome = 'sent' | 'unregistered' | { readonly failed: string };
 export abstract class PushSender {
   /** Sends once; never throws. */
   abstract send(message: PushMessage): Promise<PushOutcome>;
+
+  /**
+   * Done once at boot, so a first send does no setup of its own on a request's heels. Nothing by
+   * default; a sender with work to do throws when it fails.
+   */
+  warm(): Promise<void> {
+    return Promise.resolve();
+  }
 }

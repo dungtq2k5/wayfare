@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  daysBefore,
   LocalizationTargetType,
   MAX_LANGUAGE_CODE_LENGTH,
   NARRATION_LOCALIZATION_READY,
@@ -217,8 +218,17 @@ export class TtsStreamService {
     }
   }
 
-  /** The bytes themselves, read back from the object the pipeline would have served. */
+  /**
+   * The bytes themselves, read back from the object the pipeline would have served. Serving them
+   * is a use, as a synthesis is: `last_referenced_at` moves so `audio-assets-gc` keeps the file,
+   * at most once a day (one conditional UPDATE), as `devices.last_seen_at` does.
+   */
   private async answer(audio: FoundAudio): Promise<narrationGrpc.GetStreamAudioResponse> {
+    const now = new Date();
+    await this.prisma.audioAsset.updateMany({
+      where: { id: audio.assetId, lastReferencedAt: { lt: daysBefore(now, 1) } },
+      data: { lastReferencedAt: now },
+    });
     const bytes = await this.storage.download(audio.objectPath);
     return { audio: bytes, contentType: AUDIO_CONTENT_TYPE };
   }

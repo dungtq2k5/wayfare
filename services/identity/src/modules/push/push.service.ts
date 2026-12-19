@@ -86,20 +86,23 @@ export class PushService implements OnApplicationShutdown {
   /**
    * `account-security` to the account's unrevoked Android devices with a token, except the one that
    * caused it (ADR 0068). Call it after the transaction committed; it returns at once and never
-   * throws.
+   * throws. Its work starts on the next turn of the event loop, once the caller has answered: a
+   * first send's own work (the sender's first token) must never hold the request.
    */
   securityNotice(userId: string, exceptDeviceId: string | null): void {
-    const notice: Promise<unknown> = this.prisma.device
-      .findMany({
-        where: {
-          userId,
-          platform: Platform.ANDROID,
-          revokedAt: null,
-          pushToken: { not: null },
-          ...(exceptDeviceId === null ? {} : { id: { not: exceptDeviceId } }),
-        },
-        select: { id: true, pushToken: true, uiLocale: true },
-      })
+    const notice: Promise<unknown> = new Promise<void>((resolve) => setImmediate(resolve))
+      .then(() =>
+        this.prisma.device.findMany({
+          where: {
+            userId,
+            platform: Platform.ANDROID,
+            revokedAt: null,
+            pushToken: { not: null },
+            ...(exceptDeviceId === null ? {} : { id: { not: exceptDeviceId } }),
+          },
+          select: { id: true, pushToken: true, uiLocale: true },
+        }),
+      )
       .then((devices) =>
         this.send(
           'account-security',

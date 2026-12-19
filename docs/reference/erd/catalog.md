@@ -192,6 +192,7 @@ erDiagram
     Int max_bytes
     DateTime expires_at
     DateTime confirmed_at "❓"
+    DateTime confirm_claimed_at "❓"
     String sniffed_content_type "❓"
     Int bytes "❓"
     String sha256 "❓"

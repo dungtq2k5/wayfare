@@ -11,16 +11,24 @@ import { zInstant } from '../common/time';
 export const MAX_MAP_PACK_BYTES = 60_000_000;
 
 /**
- * The glyph files a map pack carries per font stack (architecture §6): Latin, Latin Extended A
- * and B, Latin Extended Additional — without U+1E00–1EFF Vietnamese names lose letters — and
- * general punctuation. Each file holds 256 code points.
+ * The glyph files a map pack carries with real glyphs, per font stack (architecture §6): the
+ * scripts a name in Vietnam plausibly carries. Latin, Latin Extended A and B, Greek and Coptic,
+ * Cyrillic and its supplement, Latin Extended Additional (without U+1E00–1EFF Vietnamese names lose
+ * letters), Greek Extended and general punctuation. Each file holds 256 code points. Another
+ * script's range is left out: the map logs a missing file for it, harmless, and the pack stays
+ * small (every range would be 768 files a pack, most of them empty).
  */
 export const MAP_PACK_GLYPH_RANGES = [
   '0-255',
   '256-511',
   '512-767',
+  '768-1023',
+  '1024-1279',
+  '1280-1535',
   '7680-7935',
+  '7936-8191',
   '8192-8447',
+  '8448-8703',
 ] as const;
 
 /** Where a pack's objects live in the media bucket (rdm-spec C-14): `maps/<areaCode>/<buildId>/`. */

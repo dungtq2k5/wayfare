@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { GoogleAuth } from 'google-auth-library';
+import { describe, expect, it, vi } from 'vitest';
 import { FakePushSender, UNREGISTERED_TOKEN_PREFIX } from './fake.push-sender';
-import { fcmBody, outcomeOf } from './fcm.push-sender';
+import { fcmBody, FcmPushSender, outcomeOf } from './fcm.push-sender';
 import type { PushMessage } from './push-sender';
 
 const message: PushMessage = {
@@ -80,5 +81,19 @@ describe('FakePushSender', () => {
     expect(fake.to('tok')).toEqual([message]);
     fake.reset();
     expect(fake.sent).toEqual([]);
+  });
+});
+
+describe('warming a sender at boot', () => {
+  it('mints FCM’s first token, and fails when there is none; the fake has nothing to do', async () => {
+    const mint = vi.spyOn(GoogleAuth.prototype, 'getAccessToken');
+    const sender = new FcmPushSender('wayfare-test', '/nonexistent/key.json');
+    mint.mockResolvedValueOnce('token');
+    await sender.warm();
+    expect(mint).toHaveBeenCalledTimes(1);
+    mint.mockResolvedValueOnce(null);
+    await expect(sender.warm()).rejects.toThrow('no access token');
+    mint.mockRestore();
+    await expect(new FakePushSender().warm()).resolves.toBeUndefined();
   });
 });

@@ -155,6 +155,8 @@ export const ERRORS = {
   PLACE_HAS_LIVE_VOUCHERS: conflict,
   PLACE_IN_ACTIVE_TOUR: conflict,
   UPLOAD_NOT_READY: conflict,
+  // Another confirm of the same upload is making its variants; retry after a short wait.
+  UPLOAD_IN_PROGRESS: conflict,
   SYNTHESIS_JOB_NOT_ACTIVE: conflict,
   DIFF_UNAVAILABLE: conflict,
   LANGUAGE_NOT_ENTITLED: conflict,
