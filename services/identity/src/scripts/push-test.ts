@@ -1,7 +1,8 @@
-// pnpm --filter @wayfare/identity push:test -- --device <id> --kind pack-update|account-security
-// [--area <id>] [--area-code <code>] [--area-name <name>] — sends one real push to one device through FCM (ADR 0068), for the manual
-// check on an emulator or a phone. Refused in production and without FCM configured. Runs from the
-// build output, so the package script builds first.
+// pnpm --filter @wayfare/identity push:test --device <id> --kind pack-update|account-security
+// [--area <id>] [--area-code <code>] [--area-name <name>] — sends one real push to one device through
+// FCM (ADR 0068), for the manual check on an emulator or a phone. No `--` before the flags: pnpm
+// would pass it on, and parseArgs refuses it. Refused in production and without FCM configured.
+// Runs from the build output, so the package script builds first.
 import 'dotenv/config';
 import { parseArgs } from 'node:util';
 import { PrismaPg } from '@prisma/adapter-pg';
