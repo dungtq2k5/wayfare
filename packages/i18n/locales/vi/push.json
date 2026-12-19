@@ -1,8 +1,8 @@
 {
-  "pack-update.title": "Bản đồ ngoại tuyến đã cập nhật",
-  "pack-update.body": "{area} có địa điểm mới hoặc bản đồ mới hơn. Mở Wayfare để cập nhật.",
-  "account-security.title": "Có lượt đăng nhập mới vào tài khoản",
-  "account-security.body": "Tài khoản của bạn vừa được dùng trên thiết bị khác hoặc đã đổi mật khẩu. Nếu không phải bạn, hãy bảo vệ tài khoản ngay.",
-  "channel.pack-updates": "Cập nhật bản đồ ngoại tuyến",
+  "pack-update.title": "Có cập nhật cho {area}",
+  "pack-update.body": "Một số địa điểm trong bản tải ngoại tuyến đã thay đổi. Chạm để cập nhật.",
+  "account-security.title": "Kiểm tra tài khoản Wayfare của bạn",
+  "account-security.body": "Vừa có lượt đăng nhập mới hoặc mật khẩu đã đổi. Nếu không phải bạn, hãy mở Wayfare để bảo vệ tài khoản.",
+  "channel.pack-updates": "Cập nhật bản tải ngoại tuyến",
   "channel.account-security": "Bảo mật tài khoản"
 }

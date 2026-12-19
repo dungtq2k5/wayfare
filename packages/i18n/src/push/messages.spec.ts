@@ -2,16 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { areaName, areaNameIn, PUSH_BUNDLES, PUSH_MESSAGE_KEYS, pushText } from './messages';
 
 describe('push strings', () => {
-  it('has every key in English and Vietnamese', () => {
-    for (const key of PUSH_MESSAGE_KEYS) {
-      expect(PUSH_BUNDLES.en[key], key).toBeTruthy();
-      expect(PUSH_BUNDLES.vi[key], key).toBeTruthy();
-    }
+  it('has every key in every launch language', () => {
+    for (const [locale, bundle] of Object.entries(PUSH_BUNDLES))
+      for (const key of PUSH_MESSAGE_KEYS) expect(bundle[key], `${locale} ${key}`).toBeTruthy();
   });
 
   it('fills {area} literally, and falls back to English per key', () => {
-    expect(pushText('pack-update.body', 'en', { area: 'Quận 1' })).toContain('Quận 1');
-    expect(pushText('pack-update.title', 'ko')).toBe(PUSH_BUNDLES.en['pack-update.title']);
+    expect(pushText('pack-update.title', 'en', { area: 'Quận 1' })).toBe('Updates for Quận 1');
+    const ko = PUSH_BUNDLES.ko as Record<string, string>;
+    const saved = ko['pack-update.body'];
+    delete ko['pack-update.body'];
+    try {
+      expect(pushText('pack-update.body', 'ko')).toBe(PUSH_BUNDLES.en['pack-update.body']);
+    } finally {
+      Object.assign(ko, { 'pack-update.body': saved });
+    }
   });
 
   it('names an area from the tourist strings, falling back to English, then to none', () => {

@@ -1,0 +1,8 @@
+{
+  "pack-update.title": "{area} の更新があります",
+  "pack-update.body": "オフライン用ダウンロードの場所が変わりました。タップして更新してください。",
+  "account-security.title": "Wayfare アカウントを確認してください",
+  "account-security.body": "新しいログインがあったか、パスワードが変更されました。心当たりがない場合は、Wayfare を開いてアカウントを保護してください。",
+  "channel.pack-updates": "オフライン用ダウンロードの更新",
+  "channel.account-security": "アカウントのセキュリティ"
+}

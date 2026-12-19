@@ -1,0 +1,8 @@
+{
+  "pack-update.title": "{area} 有更新",
+  "pack-update.body": "你的离线下载中有地点发生了变化。点按即可更新。",
+  "account-security.title": "请检查你的 Wayfare 账号",
+  "account-security.body": "有人登录了你的账号，或密码已更改。如果不是你本人，请打开 Wayfare 保护你的账号。",
+  "channel.pack-updates": "离线下载更新",
+  "channel.account-security": "账号安全"
+}
