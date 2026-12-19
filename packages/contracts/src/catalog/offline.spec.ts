@@ -48,9 +48,12 @@ describe('map pack contracts (rdm-spec C-14)', () => {
     );
   });
 
-  it('carries the glyph ranges Vietnamese needs, U+1E00–1EFF included', () => {
-    expect(MAP_PACK_GLYPH_RANGES).toContain('7680-7935');
-    expect(MAP_PACK_GLYPH_RANGES).toHaveLength(5);
+  it('carries real glyphs for Latin, Greek, Cyrillic, Vietnamese and punctuation', () => {
+    expect(MAP_PACK_GLYPH_RANGES).toContain('7680-7935'); // U+1E00–1EFF, Vietnamese
+    expect(MAP_PACK_GLYPH_RANGES).toEqual(
+      expect.arrayContaining(['768-1023', '1024-1279', '1280-1535']),
+    );
+    expect(MAP_PACK_GLYPH_RANGES).toHaveLength(10);
   });
 
   it('refuses a zoom range that runs backwards', () => {
