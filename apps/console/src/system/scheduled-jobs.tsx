@@ -31,6 +31,7 @@ import { useCan } from '../shell/can';
 import {
   cadence,
   daysSince,
+  startedWhen,
   duration,
   grouped,
   HEALTH_FILTER,
@@ -90,8 +91,8 @@ export function ScheduledJobs() {
   const columns = [
     { key: 'job', label: t('sched.col.job'), className: '' },
     { key: 'health', label: t('sched.col.health'), className: 'w-[124px] xl:w-[150px]' },
-    { key: 'success', label: t('sched.col.lastSuccess'), className: 'w-[116px] xl:w-[150px]' },
-    { key: 'run', label: t('sched.col.lastRun'), className: 'w-[136px] xl:w-[190px]' },
+    { key: 'success', label: t('sched.col.lastSuccess'), className: 'w-[140px] xl:w-[150px]' },
+    { key: 'run', label: t('sched.col.lastRun'), className: 'w-[150px] xl:w-[190px]' },
     ...(manage
       ? [{ key: 'action', label: t('sched.runNow'), className: 'w-[124px] xl:w-[128px]' }]
       : []),
@@ -266,6 +267,7 @@ export function ScheduledJobs() {
           service: asking === null ? '' : SERVICE_NAMES[asking.service],
         })}
         confirm={t('sched.runNow')}
+        confirmIcon={<Play aria-hidden />}
         busy={busy ? t('sched.runNow') : undefined}
         labels={{ cancel: t('action.cancel'), close: t('action.close') }}
         onConfirm={() => {
@@ -312,7 +314,7 @@ function JobRow({
           ) : null}
         </td>
         <td className={cell}>
-          <div className="text-foreground">
+          <div className="whitespace-nowrap text-foreground">
             {job.lastSucceededAt === null
               ? t('sched.never')
               : when(job.lastSucceededAt, now, translator)}
@@ -351,7 +353,12 @@ function JobRow({
           <td colSpan={span} className="px-4 pb-3">
             {open ? (
               <div id={region} className="flex flex-col gap-2 rounded-md bg-muted p-3 text-sm">
-                <div className="text-xs text-muted-foreground">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <CircleAlert aria-hidden className="size-4 shrink-0 text-destructive" />
+                  <span className="text-sm font-medium text-foreground">
+                    {t('sched.lastErrorTitle')}
+                  </span>
+                  <span aria-hidden>·</span>
                   {t('sched.errorHead', {
                     when:
                       job.lastFailedAt === null
@@ -380,8 +387,9 @@ function JobRow({
                     {copied ? t('action.copied') : t('action.copy')}
                   </Button>
                   <Button
-                    variant="ghost"
+                    variant="link"
                     size="sm"
+                    className="ml-auto h-auto p-0"
                     aria-expanded
                     aria-controls={region}
                     onClick={() => setOpen(false)}
@@ -429,7 +437,7 @@ function LastRun({ job, now }: { job: JobState; now: Date }) {
         <JobStatusBadge tone="running">{tDynamic('jobStatus.RUNNING')}</JobStatusBadge>
         {job.lastStartedAt === null ? null : (
           <div className="mt-1 text-xs text-muted-foreground">
-            {t('sched.started', { time: when(job.lastStartedAt, now, translator) })}
+            {t('sched.started', { time: startedWhen(job.lastStartedAt, now, translator) })}
           </div>
         )}
       </>
@@ -442,7 +450,9 @@ function LastRun({ job, now }: { job: JobState; now: Date }) {
   const took = job.lastDurationMs === null ? null : duration(job.lastDurationMs, locale);
   return (
     <>
-      <div className="text-foreground">{when(job.lastStartedAt, now, translator)}</div>
+      <div className="whitespace-nowrap text-foreground">
+        {when(job.lastStartedAt, now, translator)}
+      </div>
       {took === null ? null : (
         <div className={`text-xs ${failed ? 'text-destructive' : 'text-muted-foreground'}`}>
           {failed

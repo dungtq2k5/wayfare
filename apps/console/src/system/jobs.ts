@@ -70,14 +70,18 @@ function businessDay(at: Date): number {
 }
 
 /** "Today 14:05", "Yesterday 03:00", "16 Dec, 03:12", in the business time zone (handoff §2). */
-export function when(iso: string, now: Date, { t, locale }: Translator): string {
-  const at = new Date(iso);
-  const time = new Intl.DateTimeFormat(intlLocale(locale), {
+function clock(at: Date, locale: Translator['locale']): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone: BUSINESS_TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
   }).format(at);
+}
+
+export function when(iso: string, now: Date, { t, locale }: Translator): string {
+  const at = new Date(iso);
+  const time = clock(at, locale);
   const days = businessDay(now) - businessDay(at);
   if (days === 0) return t('sched.today', { time });
   if (days === 1) return t('sched.yesterday', { time });
@@ -87,6 +91,14 @@ export function when(iso: string, now: Date, { t, locale }: Translator): string 
     month: 'short',
   }).format(at);
   return t('sched.dated', { date, time });
+}
+
+/** "Started {time}" under _Running_: the bare time today, else as `when` gives it. */
+export function startedWhen(iso: string, now: Date, translator: Translator): string {
+  const at = new Date(iso);
+  return businessDay(now) === businessDay(at)
+    ? clock(at, translator.locale)
+    : when(iso, now, translator);
 }
 
 /** Whole days since a success, when it is over a day ago: the line under *Last success*. */

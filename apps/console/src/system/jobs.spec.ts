@@ -3,6 +3,7 @@ import type { JobState, JobsList } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from '../i18n/messages';
 import {
+  startedWhen,
   cadence,
   daysSince,
   duration,
@@ -88,6 +89,11 @@ describe('a time, in the business time zone (handoff §2)', () => {
     expect(when('2026-12-17T20:00:00Z', NOW, en)).toBe('Yesterday 03:00');
     expect(when('2026-12-15T20:12:00Z', NOW, en)).toBe('16 Dec, 03:12');
     expect(when('2026-12-17T20:00:00Z', NOW, vi)).toBe('Hôm qua 03:00');
+  });
+
+  it('says only the time a run started today, and the date for an earlier day', () => {
+    expect(startedWhen('2026-12-19T07:05:00Z', NOW, en)).toBe('14:05');
+    expect(startedWhen('2026-12-15T20:12:00Z', NOW, en)).toBe('16 Dec, 03:12');
   });
 
   it('counts whole days since a success, only past one', () => {

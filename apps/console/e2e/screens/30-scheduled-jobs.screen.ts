@@ -267,7 +267,7 @@ test('J7 a long last error, shown in full', async ({ page }) => {
   const less = page.getByRole('button', { name: 'Show less' });
   await expect(less).toHaveAttribute('aria-expanded', 'true');
   await expect(
-    page.getByText('Last error · Today 03:00 · failed after 30 s · 3 failures in a row'),
+    page.getByText('Today 03:00 · failed after 30 s · 3 failures in a row'),
   ).toBeVisible();
   await look(page, 'j7-long-error', { extra: ['1024'] });
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
