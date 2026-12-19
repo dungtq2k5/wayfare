@@ -20,6 +20,7 @@ import { resetWalk } from '../walk/controller';
 import { dropWalkPlaces } from '../walk/geofence-places';
 import { accountSession } from '../session';
 import { resetAccountState } from '../session/account-store';
+import { resetPushState } from '../push/push-store';
 
 /**
  * What *Forget this install* clears beyond the session: the account's session and what the phone
@@ -36,6 +37,7 @@ export async function forgetLocalData(): Promise<void> {
   ]).catch(() => undefined);
   await accountSession.end();
   resetAccountState();
+  resetPushState();
   await resetWalk();
   clearHeard();
   resetWalkFlags();

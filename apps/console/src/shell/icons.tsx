@@ -14,6 +14,7 @@ import {
   Speech,
   Store,
   Tags,
+  Timer,
   UserCheck,
   Users,
   Wallet,
@@ -43,4 +44,5 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   package: Package,
   webhook: Webhook,
   'chart-column': ChartColumn,
+  timer: Timer,
 };

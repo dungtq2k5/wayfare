@@ -9,3 +9,10 @@ export const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:[-+][0-9A-Za-
 
 /** A release version, as an operator sets a floor: `MAJOR.MINOR.PATCH` and nothing after. */
 export const SEMVER_RELEASE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+/**
+ * The oldest Android the app installs on: 8.0, API level 26, above React Native's `minSdk` (24):
+ * on 7.x a hidden map's SurfaceView leaves the window undrawn under it. app.config sets it.
+ * Play won't offer the app below it, so the web doesn't either.
+ */
+export const MIN_ANDROID = { version: [8, 0], apiLevel: 26 } as const;

@@ -101,6 +101,32 @@ export function JobStatusBadge({ tone, children }: { tone: JobTone; children: Re
   );
 }
 
+/** A scheduled job's health (`JOB_HEALTHS`), in the job status badge's shape and tones. */
+export type JobHealthTone = 'healthy' | 'stale' | 'failing' | 'never-ran';
+
+export const JOB_HEALTH_TONES: Record<JobHealthTone, { className: string; icon: ReactNode }> = {
+  healthy: JOB_TONES.done,
+  stale: { className: JOB_TONES.partial.className, icon: <Clock aria-hidden /> },
+  failing: JOB_TONES.failed,
+  'never-ran': { className: 'bg-muted text-muted-foreground', icon: <CircleDashed aria-hidden /> },
+};
+
+/** *Job health badge* (round 41): the label always; the colour and icon only reinforce it. */
+export function JobHealthBadge({
+  health,
+  children,
+}: {
+  health: JobHealthTone;
+  children: ReactNode;
+}) {
+  return (
+    <span data-health={health} className={cn(chip, JOB_HEALTH_TONES[health].className)}>
+      {JOB_HEALTH_TONES[health].icon}
+      {children}
+    </span>
+  );
+}
+
 /** *Progress (web)*: the count is the information, the bar decoration. */
 export function Progress({ value, max, label }: { value: number; max: number; label: string }) {
   const share = max === 0 ? 0 : Math.min(100, Math.round((value / max) * 100));

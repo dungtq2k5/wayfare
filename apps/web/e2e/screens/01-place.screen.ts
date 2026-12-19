@@ -1,4 +1,4 @@
-// A Place from a code (round 37's WQ1–WQ4, WQ6) and languages (WL1–WL2b).
+// A Place from a code (round 37's WQ1–WQ4, WQ6, and WQ1b's phone too old for the app) and languages (WL1–WL2b).
 import { expect, test } from '../support/test';
 import { admin } from '../support/places';
 import { resetRateLimits } from '../support/stack';
@@ -14,6 +14,19 @@ test('WQ1 the Place’s page', async ({ page }) => {
   await look(page, 'wq1-place', { extra: ['720', '1440'] });
   await from(page);
   await tabsThrough(page, [/^Save to favourites$/, /^Play the story/]);
+});
+
+test.describe('on an Android older than the app installs on (8.0)', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 7.1.2; SM-G920F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/106.0.0.0 Mobile Safari/537.36',
+  });
+  test('WQ1b the app needs Android 8', async ({ page }) => {
+    await page.goto(`/p/${state().church.code}`);
+    await expect(page.getByText(/^The app needs Android 8 or newer\./)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open in the app' })).toHaveCount(0);
+    await look(page, 'wq1b-android-too-old');
+  });
 });
 
 test('WQ2 playing', async ({ page }) => {

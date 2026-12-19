@@ -74,6 +74,7 @@ test('the shell, desktop (C6)', async ({ page }) => {
     /^Audit log$/,
     /^Billing accounts$/,
     /^Stripe events$/,
+    /^Scheduled jobs$/,
     /^Notifications/,
     /^Account menu/,
   ]);

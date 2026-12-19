@@ -785,5 +785,13 @@
   "settings.diagnostics.analyticsDue": "Make the question due",
   "settings.diagnostics.analyticsPolicy": "Pretend the policy changed",
   "story.notice.voice": "Read by a computer voice.",
-  "story.notice.translated": "Read by a computer voice from an automatic translation."
+  "story.notice.translated": "Read by a computer voice from an automatic translation.",
+  "push.ask.pack.title": "Hear when {area} changes?",
+  "push.ask.pack.body": "Wayfare tells you when places in your download change, so the stories you carry stay current. Nothing else.",
+  "push.ask.account.title": "Know when your account is used somewhere new?",
+  "push.ask.account.body": "Wayfare tells you when someone signs in to your account or its password changes. Nothing else.",
+  "push.ask.allow": "Allow notifications",
+  "push.ask.notNow": "Not now",
+  "settings.diagnostics.fakePushSecurity": "Post a fake security notice",
+  "settings.diagnostics.fakePushPack": "Post a fake download update"
 }

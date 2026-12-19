@@ -785,5 +785,13 @@
   "settings.diagnostics.analyticsDue": "질문 표시 시점 앞당기기",
   "settings.diagnostics.analyticsPolicy": "정책 변경 시뮬레이션",
   "story.notice.voice": "합성 음성으로 읽어 드려요.",
-  "story.notice.translated": "자동 번역된 내용을 합성 음성으로 읽어 드려요."
+  "story.notice.translated": "자동 번역된 내용을 합성 음성으로 읽어 드려요.",
+  "push.ask.pack.title": "{area}이(가) 바뀌면 알려 드릴까요?",
+  "push.ask.pack.body": "다운로드한 장소가 바뀌면 Wayfare가 알려 드려, 가지고 다니는 이야기를 늘 최신으로 유지합니다. 그 밖의 알림은 보내지 않습니다.",
+  "push.ask.account.title": "계정이 새로운 곳에서 사용되면 알려 드릴까요?",
+  "push.ask.account.body": "누군가 계정에 로그인하거나 비밀번호가 바뀌면 Wayfare가 알려 드립니다. 그 밖의 알림은 보내지 않습니다.",
+  "push.ask.allow": "알림 허용",
+  "push.ask.notNow": "나중에",
+  "settings.diagnostics.fakePushSecurity": "테스트용 보안 알림 보내기",
+  "settings.diagnostics.fakePushPack": "테스트용 다운로드 업데이트 알림 보내기"
 }

@@ -785,5 +785,13 @@
   "settings.diagnostics.analyticsDue": "確認を表示対象にする",
   "settings.diagnostics.analyticsPolicy": "ポリシー変更をシミュレート",
   "story.notice.voice": "合成音声で読み上げています。",
-  "story.notice.translated": "自動翻訳を合成音声で読み上げています。"
+  "story.notice.translated": "自動翻訳を合成音声で読み上げています。",
+  "push.ask.pack.title": "{area} が変わったら知らせますか？",
+  "push.ask.pack.body": "ダウンロードした場所が変わったときに Wayfare がお知らせします。持ち歩くストーリーをいつも最新に。それ以外の通知はしません。",
+  "push.ask.account.title": "アカウントが新しい場所で使われたら知らせますか？",
+  "push.ask.account.body": "アカウントにログインがあったときやパスワードが変更されたときに Wayfare がお知らせします。それ以外の通知はしません。",
+  "push.ask.allow": "通知を許可",
+  "push.ask.notNow": "後で",
+  "settings.diagnostics.fakePushSecurity": "テスト用のセキュリティ通知を送る",
+  "settings.diagnostics.fakePushPack": "テスト用のダウンロード更新通知を送る"
 }

@@ -9,9 +9,9 @@ appId: app.wayfare
     timeout: 30000
 - tapOn: 'Explore'
 - scrollUntilVisible:
-    element: '.*Bưu điện.*'
+    element: '.*(Bưu điện|Post Office).*'
     timeout: 60000
-- tapOn: '.*Bưu điện.*'
+- tapOn: '.*(Bưu điện|Post Office).*'
 - tapOn: 'Play narration.*'
 - extendedWaitUntil:
     visible: 'Pause'

@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Compass, Heart, Map as MapIcon, Settings } from 'lucide-react-native';
 import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ColorValue } from 'react-native';
 import { size as tokenSize, space } from '@wayfare/design-tokens/tokens';
 import { MINI_PLAYER_BAND, TAB_BAR_HEIGHT, TAB_BAR_ITEM_HEIGHT } from '../../src/ui/layout';
@@ -15,6 +16,9 @@ import { useTheme } from '../../src/theme/appearance';
 export default function TabsLayout() {
   const { t } = useTourist();
   const lift = useMiniLift();
+  // Edge to edge, the system's navigation bar draws over the app: the tab bar takes its height
+  // too (48 dp with 3-button navigation), or the bar covers the tabs and takes their taps.
+  const bottomInset = useSafeAreaInsets().bottom;
   const { colors } = useTheme();
   const label =
     (text: string) =>
@@ -48,9 +52,9 @@ export default function TabsLayout() {
           tabBarStyle: {
             backgroundColor: colors.card,
             borderTopColor: colors.border,
-            height: TAB_BAR_HEIGHT,
+            height: TAB_BAR_HEIGHT + bottomInset,
             paddingTop: space[2],
-            paddingBottom: space[2],
+            paddingBottom: space[2] + bottomInset,
           },
           tabBarItemStyle: { height: TAB_BAR_ITEM_HEIGHT },
         }}
@@ -92,7 +96,7 @@ export default function TabsLayout() {
       <View
         pointerEvents="box-none"
         className="absolute inset-x-0"
-        style={{ bottom: TAB_BAR_HEIGHT + lift, height: MINI_PLAYER_BAND }}
+        style={{ bottom: TAB_BAR_HEIGHT + bottomInset + lift, height: MINI_PLAYER_BAND }}
       >
         <MiniPlayer />
       </View>

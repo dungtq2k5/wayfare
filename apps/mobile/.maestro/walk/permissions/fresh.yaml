@@ -1,0 +1,19 @@
+# A fresh install with every permission refused: Maestro's launchApp otherwise grants them all, and
+# the start flow's screens (W2–W5b) never show. Launched once; nothing after it relaunches.
+appId: app.wayfare
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- assertVisible: 'Choose your language'
+- tapOn: 'Continue in English'
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: 'Scan a code'
+    timeout: 30000
+- runFlow: ../../common/no-analytics-question.yaml
+- tapOn: 'Map'
+- tapOn:
+    text: 'Start walk'
+    retryTapIfNoChange: false

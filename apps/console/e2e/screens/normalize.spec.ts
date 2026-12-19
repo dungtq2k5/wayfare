@@ -1,5 +1,6 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { normalizeText } from './normalize';
+import { keepNormalized, normalizeText, RULES, stopNormalizing } from './normalize';
 
 describe('what varies, normalised', () => {
   it("fixes Stripe's moments, with their seconds, and a September date", () => {
@@ -102,5 +103,19 @@ describe('what varies, normalised', () => {
     ]) {
       expect(normalizeText(fixed)).toBe(fixed);
     }
+  });
+});
+
+describe('a fixed part of the page', () => {
+  it('is left as drawn: its spec fixed the clock and the data', () => {
+    document.body.innerHTML =
+      '<p>Yesterday 03:00</p><div data-fixed-text><p>Yesterday 03:00</p><span>Every day at 03:00</span></div>';
+    keepNormalized(RULES);
+    stopNormalizing();
+    expect([...document.querySelectorAll('p, span')].map((node) => node.textContent)).toEqual([
+      '3 days ago 03:00',
+      'Yesterday 03:00',
+      'Every day at 03:00',
+    ]);
   });
 });
