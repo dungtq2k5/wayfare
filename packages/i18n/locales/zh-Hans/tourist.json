@@ -785,5 +785,13 @@
   "settings.diagnostics.analyticsDue": "让询问立即到期",
   "settings.diagnostics.analyticsPolicy": "假装政策已更改",
   "story.notice.voice": "由合成语音朗读。",
-  "story.notice.translated": "由合成语音朗读，文本为自动翻译。"
+  "story.notice.translated": "由合成语音朗读，文本为自动翻译。",
+  "push.ask.pack.title": "{area} 有变化时通知你？",
+  "push.ask.pack.body": "你下载的地点有变化时，Wayfare 会通知你，让你随身带着的故事保持最新。不会发送其他内容。",
+  "push.ask.account.title": "账号在新的地方被使用时通知你？",
+  "push.ask.account.body": "有人登录你的账号或密码被更改时，Wayfare 会通知你。不会发送其他内容。",
+  "push.ask.allow": "允许通知",
+  "push.ask.notNow": "以后再说",
+  "settings.diagnostics.fakePushSecurity": "发送测试用的安全通知",
+  "settings.diagnostics.fakePushPack": "发送测试用的下载更新通知"
 }

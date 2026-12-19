@@ -8,6 +8,7 @@ import { databaseReady } from '../../src/data/boot';
 import { LANGUAGE_NAMES, languageName } from '../../src/i18n/languages';
 import { useTourist } from '../../src/i18n/use-tourist';
 import { areaName } from '../../src/packs/area-name';
+import { NotificationAskCard } from '../../src/push/ask-card';
 import {
   allowMobileData,
   applyUpdate,
@@ -159,6 +160,9 @@ export default function PackScreen() {
             <PackStateLine pack={pack} progress={progress} />
             <Text className="text-label text-muted-foreground">{meta}</Text>
           </View>
+
+          {/* N2: once a download is done, the pack asks whether to hear when the area changes. */}
+          {pack.state === 'ready' && <NotificationAskCard which="pack" area={area} />}
 
           {!used && (
             <ProgressCard

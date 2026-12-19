@@ -188,4 +188,5 @@ export interface TouristArguments {
   readonly "consent.changed.leadPlain": { "date": string | number };
   readonly "settings.diagnostics.analytics": { "state": string | number; "version": string | number; "known": string | number; "asked": string | number };
   readonly "settings.diagnostics.analyticsId": { "id": string | number; "age": string | number; "queue": string | number; "last": string | number };
+  readonly "push.ask.pack.title": { "area": string | number };
 }

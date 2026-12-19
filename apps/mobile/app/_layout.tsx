@@ -19,6 +19,7 @@ import { useDataBoot } from '../src/shell/use-data-boot';
 import { DownloadSheetHost } from '../src/packs/download-sheet';
 import { FakeGooglePickerHost } from '../src/account/fake-google-picker';
 import { usePackBoot } from '../src/packs/use-pack-boot';
+import { usePushBoot } from '../src/push/use-push-boot';
 import { useAccountBoot } from '../src/account/use-account-boot';
 import { useLanguageSwitch } from '../src/language/switch-deps';
 import { applyAppearance, useTheme } from '../src/theme/appearance';
@@ -72,6 +73,7 @@ export default function RootLayout() {
   // Sync needs a device token, so it waits for registration.
   useDataBoot(checked && onboarded && !blocked);
   usePackBoot(checked && onboarded && !blocked);
+  usePushBoot(checked && onboarded && !blocked);
   useAccountBoot(checked && onboarded && !blocked);
   // Analytics and the runtime lane call device routes: they wait for registration too.
   useEffect(() => {

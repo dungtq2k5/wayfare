@@ -42,6 +42,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { resendVerification, signOut } from '../../src/account/actions';
 import { useAnalytics } from '../../src/analytics/use-analytics';
 import { AccountEntry, AccountNotice } from '../../src/account/components';
+import { NotificationAskCard } from '../../src/push/ask-card';
 import { addPassword } from '../../src/account/google-components';
 import { countdown, retryAfterSeconds } from '../../src/account/form-errors';
 import { forgetLocalData } from '../../src/shell/forget';
@@ -332,6 +333,8 @@ export default function SettingsScreen() {
               onOpen={() => router.push('/account')}
             />
             <AccountNotices />
+            {/* S4: after a sign-in, under any account notice. */}
+            <NotificationAskCard which="account" />
           </View>
 
           <Group title={t('settings.preferences')}>
