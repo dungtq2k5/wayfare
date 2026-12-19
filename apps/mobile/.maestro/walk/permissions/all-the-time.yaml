@@ -1,0 +1,33 @@
+# W2–W4 accepted: location while the app is open, the explainer, Android's settings step with
+# *Allow all the time*, back, then notifications allowed. The walk comes on with its toast.
+#   maestro test apps/mobile/.maestro/walk/permissions/all-the-time.yaml
+appId: app.wayfare
+---
+- runFlow: fresh.yaml
+- tapOn:
+    id: 'com.android.permissioncontroller:id/permission_allow_foreground_only_button'
+- extendedWaitUntil:
+    visible: 'Hear stories as you walk'
+    timeout: 10000
+- tapOn: 'Continue'
+- assertVisible: "One more step, in Android's settings"
+- tapOn: 'Open settings'
+# Android's own location page for the app.
+- extendedWaitUntil:
+    visible:
+      id: 'com.android.permissioncontroller:id/allow_always_radio_button'
+    timeout: 10000
+- tapOn:
+    id: 'com.android.permissioncontroller:id/allow_always_radio_button'
+- back
+- extendedWaitUntil:
+    visible: 'See your walk at a glance'
+    timeout: 10000
+- tapOn: 'Continue'
+- tapOn:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
+- extendedWaitUntil:
+    visible: 'Your walk is on. You can put your phone away.'
+    timeout: 20000
+- assertVisible: 'Walking · 0 min'
+- runFlow: stop.yaml

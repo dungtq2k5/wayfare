@@ -1,0 +1,34 @@
+# W2 refused: location while the app is open, the background explainer answered *Only while the app
+# is open*, notifications *Not now*. The walk runs foreground-only, and a second Start asks nothing.
+#   maestro test apps/mobile/.maestro/walk/permissions/only-open.yaml
+appId: app.wayfare
+---
+- runFlow: fresh.yaml
+- tapOn:
+    id: 'com.android.permissioncontroller:id/permission_allow_foreground_only_button'
+- extendedWaitUntil:
+    visible: 'Hear stories as you walk'
+    timeout: 10000
+- tapOn: 'Only while the app is open'
+- assertNotVisible: "One more step, in Android's settings"
+# Notifications are asked only on Android 13 and later: the emulator is 16.
+- extendedWaitUntil:
+    visible: 'See your walk at a glance'
+    timeout: 10000
+- tapOn: 'Not now'
+- assertNotVisible:
+    id: 'com.android.permissioncontroller:id/permission_allow_button'
+- extendedWaitUntil:
+    visible: 'Walking · 0 min'
+    timeout: 20000
+- runFlow: stop.yaml
+# Each explainer once per install: the second walk starts with no screen.
+- tapOn:
+    text: 'Start walk'
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'Walking · 0 min'
+    timeout: 20000
+- assertNotVisible: 'Hear stories as you walk'
+- assertNotVisible: 'See your walk at a glance'
+- runFlow: stop.yaml
