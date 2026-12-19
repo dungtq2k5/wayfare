@@ -26,6 +26,7 @@ import {
   startSimulation,
 } from '../../src/walk/simulation';
 import { useWalkStore } from '../../src/walk/store';
+import { postFakePush } from '../../src/push/fake';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -196,6 +197,18 @@ export default function DiagnosticsScreen() {
             })}
             variant="secondary"
             onPress={() => useWalkStore.setState({ stationaryMode: !stationaryMode })}
+          />
+          <Button
+            testID="diagnostics-fake-push-security"
+            label={t('settings.diagnostics.fakePushSecurity')}
+            variant="secondary"
+            onPress={() => void postFakePush('account-security')}
+          />
+          <Button
+            testID="diagnostics-fake-push-pack"
+            label={t('settings.diagnostics.fakePushPack')}
+            variant="secondary"
+            onPress={() => void postFakePush('pack-update')}
           />
           <Button
             testID="diagnostics-fake-google"

@@ -1,0 +1,48 @@
+# A tapped push lands where it should (B7, B9): Diagnostics posts a local notification shaped like
+# identity's — its text, channel and data — and the flow taps it in the shade. The real FCM check
+# is the emulator run with Firebase's file (doc C), not this.
+appId: app.wayfare
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Explore|Settings|Favourites|(\[.*\] )?Back'
+    timeout: 30000
+- runFlow: ../common/tabs.yaml
+- tapOn: 'Settings'
+- runFlow: ../common/diagnostics.yaml
+
+# A security notice, signed out: the account's sign-in.
+- scrollUntilVisible:
+    element:
+      id: 'diagnostics-fake-push-security'
+- tapOn:
+    id: 'diagnostics-fake-push-security'
+- runFlow:
+    when:
+      visible: 'Allow'
+    commands:
+      - tapOn: 'Allow'
+- swipe:
+    start: '50%, 1%'
+    end: '50%, 75%'
+- tapOn: 'Check your Wayfare account'
+- extendedWaitUntil:
+    visible: 'Sign in'
+    timeout: 15000
+- back
+
+# A download update, from Diagnostics again (sign-in was opened over it): that area's pack, or the
+# downloads list when it isn't held.
+- scrollUntilVisible:
+    element:
+      id: 'diagnostics-fake-push-pack'
+- tapOn:
+    id: 'diagnostics-fake-push-pack'
+- swipe:
+    start: '50%, 1%'
+    end: '50%, 75%'
+- tapOn: 'Updates for .*'
+- extendedWaitUntil:
+    visible: 'Offline downloads|In this download'
+    timeout: 15000
