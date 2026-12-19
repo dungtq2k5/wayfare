@@ -4,6 +4,7 @@
 // a small fixed stand-in uploaded here (an empty style per scheme), not `pnpm tiles:build`:
 // that downloads the pinned Protomaps build, which Protomaps removes after a while.
 import { createHash } from 'node:crypto';
+import { mapPackBuildId, mapPackPrefix, mapPackSha256 } from '@wayfare/contracts';
 import type { Actor } from '../support/stack';
 import { SCREENS_STACK } from '../support/stack';
 
@@ -50,19 +51,28 @@ export async function registerMapPack(
   publish: boolean,
 ): Promise<void> {
   const archive = Buffer.from(`screens stand-in for ${area.code}'s map pack, ${edition}`);
-  const prefix = `maps/${area.code}/${sha256(archive).slice(0, 16)}/`;
+  const files = {
+    pmtiles: { name: 'map.pmtiles', bytes: archive, type: 'application/octet-stream' },
+    style: { name: 'style.json', bytes: style('light'), type: 'application/json' },
+    styleDark: { name: 'style-dark.json', bytes: style('dark'), type: 'application/json' },
+  };
+  // The pack's hash names its build, as the tiles build names it (the styles hold no prefix, so
+  // their token form is their text).
+  const packSha256 = mapPackSha256(
+    '',
+    Object.values(files).map((file) => ({ path: file.name, sha256: sha256(file.bytes) })),
+    (text) => sha256(Buffer.from(text)),
+  );
+  const prefix = mapPackPrefix(area.code, mapPackBuildId(packSha256));
+  const at = (file: (typeof files)[keyof typeof files]) => ({
+    path: `${prefix}${file.name}`,
+    bytes: file.bytes,
+    type: file.type,
+  });
   const objects = {
-    pmtiles: { path: `${prefix}map.pmtiles`, bytes: archive, type: 'application/octet-stream' },
-    style: {
-      path: `${prefix}style.json`,
-      bytes: style('light'),
-      type: 'application/json',
-    },
-    styleDark: {
-      path: `${prefix}style-dark.json`,
-      bytes: style('dark'),
-      type: 'application/json',
-    },
+    pmtiles: at(files.pmtiles),
+    style: at(files.style),
+    styleDark: at(files.styleDark),
   };
   for (const object of Object.values(objects)) await put(object.path, object.bytes, object.type);
   const described = (object: { path: string; bytes: Buffer }) => ({

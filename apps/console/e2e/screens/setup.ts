@@ -45,10 +45,13 @@ export const PEOPLE = {
   duy: 'duy.tran@example.com',
 } as const;
 
-/** Hà Thu's role (round 35's §0): the admin's permissions, less two, plus three of a super admin's. */
+/**
+ * Hà Thu's role (round 35's §0): the admin's permissions, less three, plus three of a super admin's.
+ * Without `job.manage` she reads the scheduled jobs only (round 41's J6).
+ */
 const HA_ROLE = {
   name: 'Content lead',
-  less: ['audit.read', 'narration.job.manage'],
+  less: ['audit.read', 'narration.job.manage', 'job.manage'],
   more: ['user.role.assign', 'role.create', 'role.update'],
 };
 

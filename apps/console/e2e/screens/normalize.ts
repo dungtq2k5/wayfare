@@ -87,6 +87,8 @@ export function keepNormalized(rules: readonly Rule[]): void {
   const normalize = () => {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      // A spec that fixes its own clock and data marks what it already draws the same every run.
+      if (node.parentElement?.closest('[data-fixed-text]')) continue;
       const text = node.nodeValue ?? '';
       const next = apply(text);
       if (next !== text) node.nodeValue = next;

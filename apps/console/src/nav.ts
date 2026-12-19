@@ -21,7 +21,8 @@ export type NavIcon =
   | 'bell'
   | 'package'
   | 'webhook'
-  | 'chart-column';
+  | 'chart-column'
+  | 'timer';
 
 /** One navigation item: its route, its label, and the read permission that shows it (K5). */
 export interface NavItem {
@@ -170,6 +171,11 @@ const STAFF: readonly NavGroup[] = [
         anyOf: ['billing.event.read'],
       },
     ],
+  },
+  // The platform's own, last: the daily queues come first (round 41).
+  {
+    label: 'nav.group.system',
+    items: [{ href: '/jobs', label: 'nav.scheduledJobs', icon: 'timer', anyOf: ['job.read'] }],
   },
 ];
 
