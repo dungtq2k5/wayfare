@@ -6,6 +6,7 @@ import { RpcException } from '@nestjs/microservices';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   fillPools,
+  inGrpcCall,
   SLOW_CALL_MS,
   SlowCallInterceptor,
   StallSampler,
@@ -136,10 +137,13 @@ describe('TimedPool', () => {
     let unblock: () => void = () => undefined;
     const client = {
       release,
-      query: () =>
-        new Promise((resolve) => {
-          unblock = () => resolve({ rows: [] });
-        }),
+      // The session's lock bound, set at checkout, answers at once.
+      query: (text: unknown) =>
+        typeof text === 'string' && /^(SET|RESET) lock_timeout/.test(text)
+          ? Promise.resolve({})
+          : new Promise((resolve) => {
+              unblock = () => resolve({ rows: [] });
+            }),
     } as unknown as pg.PoolClient;
     const query = (...args: unknown[]): unknown => {
       if (typeof args.at(-1) === 'function') return undefined;
@@ -321,11 +325,51 @@ describe('the request lock bound', () => {
         }),
     };
     await firstValueFrom(new SlowCallInterceptor().intercept(rpc(), streamed));
-    expect(sent).toEqual(['BEGIN', "SET LOCAL lock_timeout = '1500ms'"]);
+    expect(sent).toEqual([
+      "SET lock_timeout = '1500ms'",
+      'BEGIN',
+      "SET LOCAL lock_timeout = '1500ms'",
+    ]);
 
     sent.length = 0;
     const outside = await pool.connect();
     await outside.query({ text: 'BEGIN' } as pg.QueryConfig);
-    expect(sent).toEqual(['BEGIN']); // no call, no bound: a job's transaction waits
+    // No call, no bound: the session's bound comes off before a job's transaction waits.
+    expect(sent).toEqual(['RESET lock_timeout', 'BEGIN']);
+    sent.length = 0;
+    await pool.connect();
+    expect(sent).toEqual([]); // already off: no round trip
+  });
+
+  it('bounds the session of a connection a call takes, once, and lets one it failed on go', async () => {
+    const sent: string[] = [];
+    let fail = false;
+    const release = vi.fn();
+    const client = {
+      release,
+      query: (query: string) => {
+        sent.push(query);
+        return fail ? Promise.reject(new Error('connection lost')) : Promise.resolve({});
+      },
+    } as unknown as pg.PoolClient;
+    vi.spyOn(pg.Pool.prototype, 'connect').mockImplementation(((
+      callback: (error: undefined, client: pg.PoolClient, done: () => void) => void,
+    ) => callback(undefined, client, () => undefined)) as never);
+    const pool = new TimedPool({ max: 1 });
+    const take = () =>
+      new Promise<unknown>((resolve) => {
+        pool.connect((error, taken) => resolve(error ?? taken));
+      });
+
+    await inGrpcCall(async () => {
+      expect(await take()).toBe(client);
+      expect(await take()).toBe(client);
+    });
+    expect(sent).toEqual(["SET lock_timeout = '1500ms'"]);
+
+    fail = true;
+    const error = await take();
+    expect(error).toEqual(new Error('connection lost'));
+    expect(release).toHaveBeenCalledWith(error);
   });
 });
