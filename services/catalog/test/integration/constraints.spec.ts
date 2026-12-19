@@ -102,10 +102,10 @@ describe('catalog schema objects', () => {
   /** A map pack row of the fixture area. */
   const pack = (version: number, status: string, minZoom = 10, maxZoom = 15) =>
     `INSERT INTO map_packs (id, area_id, version, status, pmtiles_object_path, pmtiles_sha256,
-       pmtiles_bytes, style_object_path, assets, source, source_date, min_zoom, max_zoom,
+       pack_sha256, pmtiles_bytes, style_object_path, assets, source, source_date, min_zoom, max_zoom,
        build_tool, created_by_id)
      SELECT '${newId()}', area_id, ${version}, '${status}', 'maps/a/b/map.pmtiles', '${'a'.repeat(64)}',
-       1, 'maps/a/b/style.json', '{}', 'test', '2026-09-15', ${minZoom}, ${maxZoom}, 'test', '${newId()}'
+       '${'c'.repeat(64)}', 1, 'maps/a/b/style.json', '{}', 'test', '2026-09-15', ${minZoom}, ${maxZoom}, 'test', '${newId()}'
      FROM places WHERE id = '${placeId}'`;
 
   it('map_packs_one_published refuses a second published pack in an area', async () => {

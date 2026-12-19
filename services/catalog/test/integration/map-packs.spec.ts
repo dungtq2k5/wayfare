@@ -5,7 +5,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   AUDIT_RECORD,
   AuditAction,
+  MAP_PACK_PREFIX_TOKEN,
   MAX_MAP_PACK_BYTES,
+  mapPackSha256,
   MapPackStatus,
   newId,
 } from '@wayfare/contracts';
@@ -29,42 +31,63 @@ beforeEach(async () => {
 });
 afterAll(() => prisma.$disconnect());
 
-const sha = (data: Buffer) => createHash('sha256').update(data).digest('hex');
+const sha = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
 
-/** A build uploaded under its prefix: an archive, a style and two glyph files. */
-async function uploadBuild(areaCode = tax.area.code) {
-  const archive = randomBytes(40_000);
-  const buildId = sha(archive).slice(0, 16);
-  const prefix = `maps/${areaCode}/${buildId}/`;
-  const files: [string, Buffer][] = [
-    [`${prefix}map.pmtiles`, archive],
-    [`${prefix}style.json`, Buffer.from('{"version":8}')],
-    [`${prefix}fonts/Noto_Sans_Regular/0-255.pbf`, randomBytes(3_000)],
-    [`${prefix}fonts/Noto_Sans_Regular/7680-7935.pbf`, randomBytes(2_000)],
+/** A style naming its own glyphs, as the tiles build writes them: 13 bytes plus its prefix. */
+const STYLE = `{"glyphs":"${MAP_PACK_PREFIX_TOKEN}"}`;
+
+/**
+ * A build uploaded under its prefix, the id taken from its pack hash as the tiles build does: an
+ * archive, a style (and a dark one), and two glyph files.
+ */
+async function uploadBuild(
+  options: { dark?: boolean; archive?: Buffer; glyph?: Buffer } = {},
+  areaCode = tax.area.code,
+) {
+  const archive = options.archive ?? randomBytes(40_000);
+  const relative: [string, Buffer | string][] = [
+    ['map.pmtiles', archive],
+    ['style.json', STYLE],
+    ['fonts/Noto_Sans_Regular/0-255.pbf', options.glyph ?? randomBytes(3_000)],
+    ['fonts/Noto_Sans_Regular/7680-7935.pbf', randomBytes(2_000)],
+    ...(options.dark === true ? [['style-dark.json', '{"name":"dark"}'] as [string, string]] : []),
   ];
+  // A style's line hashes its token form; the token is replaced once the prefix is known.
+  const packSha = mapPackSha256(
+    '',
+    relative.map(([path, data]) => ({ path, sha256: sha(data) })),
+    sha,
+  );
+  const prefix = `maps/${areaCode}/${packSha.slice(0, 16)}/`;
+  const files = relative.map(([path, data]): [string, Buffer] => [
+    `${prefix}${path}`,
+    Buffer.from(typeof data === 'string' ? data.replaceAll(MAP_PACK_PREFIX_TOKEN, prefix) : data),
+  ]);
   for (const [path, data] of files) {
     await services.storage.upload(path, data, {
       contentType: 'application/octet-stream',
       cacheControl: 'public, max-age=31536000, immutable',
     });
   }
-  const [pmtiles, style, ...assets] = files.map(([path, data]) => ({
+  const [pmtiles, style, ...rest] = files.map(([path, data]) => ({
     path,
     sha256: sha(data),
     bytes: String(data.length),
   }));
+  const styleDark = rest.find((object) => object.path.endsWith('style-dark.json'));
   const request: catalogGrpc.RegisterMapPackRequest = {
     areaId: tax.area.id,
     pmtiles,
     style,
-    assets,
+    ...(styleDark === undefined ? {} : { styleDark }),
+    assets: rest.filter((object) => object !== styleDark),
     source: 'protomaps-20260915',
     sourceDate: '2026-09-15',
     minZoom: 10,
     maxZoom: 15,
     buildTool: 'pmtiles 1.28.0',
   };
-  return { request, prefix, archive };
+  return { request, prefix, archive, styleBytes: 13 + prefix.length };
 }
 
 const register = (request: catalogGrpc.RegisterMapPackRequest) =>
@@ -73,7 +96,7 @@ const publish = (mapPackId: string) => services.mapPacks.publishMapPack({ mapPac
 
 describe('registering a map pack', () => {
   it('re-hashes every object, assigns the next version and audits it', async () => {
-    const { request } = await uploadBuild();
+    const { request, styleBytes } = await uploadBuild();
     const { mapPack } = await register(request);
     expect(mapPack).toMatchObject({
       areaId: tax.area.id,
@@ -84,7 +107,9 @@ describe('registering a map pack', () => {
       minZoom: 10,
       maxZoom: 15,
     });
-    expect(Number(mapPack!.totalBytes)).toBe(40_000 + 13 + 3_000 + 2_000);
+    expect(Number(mapPack!.totalBytes)).toBe(40_000 + styleBytes + 3_000 + 2_000);
+    const row = await prisma.mapPack.findUniqueOrThrow({ where: { id: mapPack!.id } });
+    expect(row.packSha256.slice(0, 16)).toBe(request.pmtiles!.path.split('/')[2]);
     const again = await register((await uploadBuild()).request);
     expect(again.mapPack!.version).toBe(2);
     const audits = (await outboxPayloads(prisma, AUDIT_RECORD.subject)).filter(
@@ -100,19 +125,13 @@ describe('registering a map pack', () => {
     const light = await uploadBuild();
     expect((await register(light.request)).mapPack!.styleDark).toBeUndefined();
 
-    const build = await uploadBuild();
-    const dark = Buffer.from('{"version":8,"name":"dark"}');
-    const path = `${build.prefix}style-dark.json`;
-    await services.storage.upload(path, dark, {
-      contentType: 'application/json',
-      cacheControl: 'public, max-age=31536000, immutable',
-    });
-    const styleDark = { path, sha256: sha(dark), bytes: String(dark.length) };
-    const { mapPack } = await register({ ...build.request, styleDark });
+    const build = await uploadBuild({ dark: true });
+    const styleDark = build.request.styleDark!;
+    const { mapPack } = await register(build.request);
     expect(mapPack!.styleDark).toEqual(styleDark);
-    expect(Number(mapPack!.totalBytes)).toBe(40_000 + 13 + dark.length + 3_000 + 2_000);
+    expect(Number(mapPack!.totalBytes)).toBe(40_000 + build.styleBytes + 15 + 3_000 + 2_000);
     const row = await prisma.mapPack.findUniqueOrThrow({ where: { id: mapPack!.id } });
-    expect(row.darkStyleObjectPath).toBe(path);
+    expect(row.darkStyleObjectPath).toBe(styleDark.path);
 
     const elsewhere = { ...styleDark, path: styleDark.path.replace(build.prefix, 'maps/x/y/') };
     expect(await errorOf(register({ ...build.request, styleDark: elsewhere }))).toEqual({
@@ -121,7 +140,7 @@ describe('registering a map pack', () => {
     });
   });
 
-  it('registers an archive once per area until it is retired, whoever sends it again', async () => {
+  it('registers a pack once per area until it is retired, whoever sends it again', async () => {
     const { request } = await uploadBuild();
     const { mapPack: first } = await register(request);
     expect(await errorOf(register(request))).toEqual({
@@ -131,10 +150,37 @@ describe('registering a map pack', () => {
     await publish(first!.id);
     expect((await errorOf(register(request)))?.code).toBe('MAP_PACK_ALREADY_REGISTERED');
 
-    // Retired by a newer pack, the same archive may come back as a new version.
+    // Retired by a newer pack, the same pack may come back as a new version.
     const { mapPack: newer } = await register((await uploadBuild()).request);
     await publish(newer!.id);
     expect((await register(request)).mapPack!.version).toBe(3);
+  });
+
+  it('registers a glyph-only change as a new pack, under its own build id', async () => {
+    const archive = randomBytes(40_000);
+    const first = await uploadBuild({ archive });
+    const { mapPack } = await register(first.request);
+    const second = await uploadBuild({ archive });
+    expect(second.prefix).not.toBe(first.prefix);
+    expect((await register(second.request)).mapPack!.version).toBe(mapPack!.version + 1);
+  });
+
+  it('refuses a build id that is not its pack’s hash, after checking every object', async () => {
+    const { request } = await uploadBuild();
+    // A glyph swapped under the same prefix: every object is as listed, but the id is stale.
+    const glyph = randomBytes(3_000);
+    const asset = request.assets[0]!;
+    await services.storage.upload(asset.path, glyph, {
+      contentType: 'application/octet-stream',
+      cacheControl: 'no-store',
+    });
+    const swapped = { ...asset, sha256: sha(glyph) };
+    expect(
+      await errorOf(register({ ...request, assets: [swapped, ...request.assets.slice(1)] })),
+    ).toEqual({
+      code: 'VALIDATION_FAILED',
+      details: { issues: [{ path: '/pmtiles/path', code: 'build_id_not_the_pack_hash' }] },
+    });
   });
 
   it('refuses a changed or missing object, a path outside the build, and an oversize pack', async () => {
@@ -172,7 +218,10 @@ describe('registering a map pack', () => {
     const heavy = { ...fresh.pmtiles!, bytes: String(MAX_MAP_PACK_BYTES) };
     expect(await errorOf(register({ ...fresh, pmtiles: heavy }))).toEqual({
       code: 'MAP_PACK_TOO_LARGE',
-      details: { bytes: MAX_MAP_PACK_BYTES + 13 + 3_000 + 2_000, maxBytes: MAX_MAP_PACK_BYTES },
+      details: {
+        bytes: MAX_MAP_PACK_BYTES + build.styleBytes + 3_000 + 2_000,
+        maxBytes: MAX_MAP_PACK_BYTES,
+      },
     });
     expect((await errorOf(register({ ...fresh, maxZoom: 9 }))).code).toBe('VALIDATION_FAILED');
     expect(await prisma.mapPack.count()).toBe(0);

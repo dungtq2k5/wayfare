@@ -8,6 +8,8 @@ import {
   dateOf,
   mapPackBuildId,
   mapPackPrefix,
+  mapPackSha256,
+  MAP_PACK_PREFIX_TOKEN,
   MapPackStatus,
   MAX_MAP_PACK_BYTES,
   newId,
@@ -38,6 +40,11 @@ const packIdField = z.object({ mapPackId: zUuidV7 });
 
 /** How many objects are re-hashed at once. */
 const REHASH_CONCURRENCY = 4;
+
+/** A build id as a pack's paths carry it: `maps/<areaCode>/<buildId>/`. */
+const BUILD_ID_IN_PATH = /^maps\/[^/]+\/([0-9a-f]{16})\//;
+
+const sha256Hex = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
 
 /** An object's SHA-256 and length, read as a stream. */
 async function hashOf(storage: StorageProvider, path: string): Promise<MapPackObject> {
@@ -102,7 +109,9 @@ export class MapPacksService {
     });
     if (area === null) throw rpcError('RESOURCE_NOT_FOUND', { resource: AuditResourceType.AREA });
 
-    const prefix = mapPackPrefix(area.code, mapPackBuildId(input.pmtiles.sha256));
+    // The build id the paths claim; the pack's own hash must name the same one (below).
+    const buildId = BUILD_ID_IN_PATH.exec(input.pmtiles.path)?.[1] ?? '';
+    const prefix = mapPackPrefix(area.code, buildId);
     const claimed: [string, MapPackObject][] = [
       ['/pmtiles/path', input.pmtiles],
       ['/style/path', input.style],
@@ -124,20 +133,38 @@ export class MapPacksService {
     if (claimedBytes > MAX_MAP_PACK_BYTES) {
       throw rpcError('MAP_PACK_TOO_LARGE', { bytes: claimedBytes, maxBytes: MAX_MAP_PACK_BYTES });
     }
-    // A rebuild is byte for byte the same: refused before every object is read again.
-    await this.refuseRegistered(this.prisma, input.areaId, input.pmtiles.sha256);
-    await this.rehash(claimed.map(([, item]) => item));
+    // The styles first, two small reads: their token forms go into the pack's hash, which names
+    // the build and finds a duplicate before every other object is read again.
+    const styles = input.styleDark === undefined ? [input.style] : [input.style, input.styleDark];
+    const tokenSha = new Map<string, string>();
+    for (const style of styles) tokenSha.set(style.path, await this.styleTokenSha(style, prefix));
+    const packSha256 = mapPackSha256(
+      prefix,
+      claimed.map(([, item]) => ({
+        path: item.path,
+        sha256: tokenSha.get(item.path) ?? item.sha256,
+      })),
+      sha256Hex,
+    );
+    const sameBuild = mapPackBuildId(packSha256) === buildId;
+    if (sameBuild) await this.refuseRegistered(this.prisma, input.areaId, packSha256);
+    await this.rehash(claimed.map(([, item]) => item).filter((item) => !tokenSha.has(item.path)));
+    if (!sameBuild) {
+      throw rpcError('VALIDATION_FAILED', {
+        issues: [{ path: '/pmtiles/path', code: 'build_id_not_the_pack_hash' }],
+      });
+    }
 
     const row = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`catalog:map-packs:${input.areaId}`}))`;
-      await this.refuseRegistered(tx, input.areaId, input.pmtiles.sha256);
+      await this.refuseRegistered(tx, input.areaId, packSha256);
       const latest = await tx.mapPack.aggregate({
         where: { areaId: input.areaId },
         _max: { version: true },
       });
       const version = (latest._max.version ?? 0) + 1;
       const created = await tx.mapPack.create({
-        data: this.columns(input, version, actor.userId),
+        data: { ...this.columns(input, version, actor.userId), packSha256 },
       });
       await this.audit(tx, actor, AuditAction.MAP_PACK_REGISTERED, created.id, {
         after: {
@@ -193,6 +220,23 @@ export class MapPacksService {
       return published;
     });
     return { mapPack: toMapPack(row) };
+  }
+
+  /**
+   * A style checked like any object, then hashed as `pack_sha256` takes it: its text with the
+   * build's prefix written as the token (rdm-spec C-14). A style is small JSON, read whole.
+   */
+  private async styleTokenSha(style: MapPackObject, prefix: string): Promise<string> {
+    if ((await this.storage.stat(style.path)) === null) {
+      throw rpcError('MAP_PACK_OBJECT_MISSING', { path: style.path });
+    }
+    const chunks: Buffer[] = [];
+    for await (const chunk of this.storage.read(style.path)) chunks.push(chunk as Buffer);
+    const data = Buffer.concat(chunks);
+    if (sha256Hex(data) !== style.sha256 || data.length !== style.bytes) {
+      throw rpcError('MAP_PACK_HASH_MISMATCH', { path: style.path });
+    }
+    return sha256Hex(data.toString('utf8').replaceAll(prefix, MAP_PACK_PREFIX_TOKEN));
   }
 
   /** Re-hashes every object from the bucket; the first missing or different one is refused. */
@@ -261,16 +305,17 @@ export class MapPacksService {
   }
 
   /**
-   * One pack per archive in an area, whatever registers it — the build, the console or a hand-made
-   * call: the same archive already registered and not retired is `MAP_PACK_ALREADY_REGISTERED`.
+   * One pack per content in an area, whatever registers it — the build, the console or a hand-made
+   * call: the same `pack_sha256` already registered and not retired is
+   * `MAP_PACK_ALREADY_REGISTERED`. A glyph-, sprite- or style-only change is a new pack.
    */
   private async refuseRegistered(
     db: Pick<CatalogTx, 'mapPack'>,
     areaId: string,
-    pmtilesSha256: string,
+    packSha256: string,
   ): Promise<void> {
     const existing = await db.mapPack.findFirst({
-      where: { areaId, pmtilesSha256, status: { not: MapPackStatus.RETIRED } },
+      where: { areaId, packSha256, status: { not: MapPackStatus.RETIRED } },
       select: { id: true },
     });
     if (existing !== null) {

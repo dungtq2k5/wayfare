@@ -274,6 +274,7 @@ erDiagram
     String pmtiles_object_path
     String pmtiles_sha256
     BigInt pmtiles_bytes
+    String pack_sha256
     String style_object_path
     String dark_style_object_path "❓"
     Json assets

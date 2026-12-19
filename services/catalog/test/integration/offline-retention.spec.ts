@@ -49,6 +49,7 @@ async function pack(version: number, status: string, retiredAt: Date | null, sha
       pmtilesObjectPath: pmtiles,
       pmtilesSha256: 'a'.repeat(64),
       pmtilesBytes: 64n,
+      packSha256: 'c'.repeat(64),
       styleObjectPath: `${prefix}style.json`,
       assets: { style: object('style.json'), files: [object('fonts/a/0-255.pbf')] },
       source: 'test',

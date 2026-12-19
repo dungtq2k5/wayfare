@@ -104,6 +104,7 @@ async function publishedPack(
       pmtilesObjectPath: pmtiles.path,
       pmtilesSha256: pmtiles.sha256,
       pmtilesBytes: BigInt(pmtiles.bytes),
+      packSha256: 'c'.repeat(64),
       styleObjectPath: object('style.json', 0).path,
       darkStyleObjectPath: withDark ? object('style-dark.json', 0).path : null,
       assets: {
