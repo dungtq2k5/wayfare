@@ -2,9 +2,11 @@
 // `CONSUMERS` dependency-injection graph, which is a runtime factory over instances, not a list a
 // test can import (conventions §17.4). Also holds every `AuditAction`, `NotificationType` and
 // `EmailTemplate` to being produced under `services/*/src` or listed in `PHASE_3_OWED` below.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { AUDIT_ACTIONS, EMAIL_TEMPLATES, NOTIFICATION_TYPES } from '@wayfare/contracts';
 import { describe, expect, it } from 'vitest';
-import { listFiles, readRepoFile, section, tableRows } from './support/repo';
+import { listFiles, readRepoFile, REPO_ROOT, section, tableRows } from './support/repo';
 
 const SERVICES = ['identity', 'catalog', 'narration', 'billing', 'ai'] as const;
 type Service = (typeof SERVICES)[number];
@@ -199,6 +201,11 @@ function readAll(paths: readonly string[]): { path: string; text: string }[] {
 function serviceSources(): SourceText {
   const sources = {} as Record<Service, string>;
   for (const service of SERVICES) {
+    // A Phase 3 service (`ai`) has no directory yet; git warns on a pathspec under a missing one.
+    if (!existsSync(join(REPO_ROOT, 'services', service))) {
+      sources[service] = '';
+      continue;
+    }
     sources[service] = readAll(listFiles(`services/${service}/src/**/*.ts`))
       .filter(({ path }) => !path.endsWith('.spec.ts'))
       .map(({ text }) => text)
