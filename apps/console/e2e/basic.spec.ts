@@ -42,6 +42,7 @@ test('C1 → C6: the admin signs in to every staff section, in order', async ({ 
     'Audit log',
     'Billing accounts',
     'Stripe events',
+    'Scheduled jobs',
   ]);
   await expect(navLinks(page).first()).toHaveAttribute('aria-current', 'page');
   await expectAccessible(page);
