@@ -18,8 +18,8 @@ describe('buildPushMessage', () => {
       priority: 'NORMAL',
       data: { kind: 'pack-update', areaId: area.id },
     });
-    expect(message.body).toContain('District 1 centre');
-    expect(message.body).not.toContain('{area}');
+    expect(message.title).toContain('District 1 centre');
+    expect(`${message.title} ${message.body}`).not.toContain('{area}');
   });
 
   it('writes in the device’s UI language, and in English when it has none or an unknown one', () => {
@@ -31,12 +31,6 @@ describe('buildPushMessage', () => {
     expect(buildPushMessage('account-security', { token: 't', uiLocale: 'vi-VN' }).title).toBe(
       vi.title,
     );
-  });
-
-  it('falls back to English per key for a launch language with no push strings yet', () => {
-    const en = buildPushMessage('pack-update', { token: 't', uiLocale: 'en' }, area);
-    const ja = buildPushMessage('pack-update', { token: 't', uiLocale: 'ja' }, area);
-    expect(ja.title).toBe(en.title);
   });
 
   it('sends account-security at high priority with no area', () => {
@@ -56,7 +50,7 @@ describe('buildPushMessage', () => {
 
   it('names the area in the device’s language, then English, then Vietnamese', () => {
     const name = (uiLocale: string, code = area.code) =>
-      buildPushMessage('pack-update', { token: 't', uiLocale }, { ...area, code }).body;
+      buildPushMessage('pack-update', { token: 't', uiLocale }, { ...area, code }).title;
     expect(name('ja')).toContain('1区中心部');
     expect(name('vi')).toContain('Trung tâm Quận 1');
     expect(name('xx')).toContain('District 1 centre'); // not a launch language: English

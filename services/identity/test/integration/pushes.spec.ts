@@ -118,7 +118,7 @@ describe('pack-updates-push', () => {
       tag: `pack-update:${AREA}`,
       data: { kind: 'pack-update', areaId: AREA },
     });
-    expect(sender.sent[0]!.body).toContain('Trung tâm Quận 1'); // vi's area.hcmc-d1-core
+    expect(sender.sent[0]!.title).toContain('Trung tâm Quận 1'); // vi's area.hcmc-d1-core
 
     sender.reset();
     await job.run(); // nothing moved since
