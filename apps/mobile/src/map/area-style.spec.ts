@@ -59,7 +59,7 @@ describe('an area’s map style on the Map tab', () => {
       style: { local: true },
     });
     state.local = null;
-    usePackIndex.setState({ areas: new Map([['a1', { installedAt: null } as never]]) });
+    act(() => usePackIndex.setState({ areas: new Map([['a1', { installedAt: null } as never]]) }));
     expect((await renderHook(() => useAreaMapStyle('a1'))).current().downloadedAt).toBeNull();
   });
 

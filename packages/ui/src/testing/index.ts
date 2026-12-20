@@ -4,8 +4,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { afterEach } from 'vitest';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/** The hooks still mounted; each test unmounts its own, so a later test's store or cache change re-renders none. */
+const mounted = new Set<Root>();
+afterEach(() => {
+  for (const root of mounted) act(() => root.unmount());
+  mounted.clear();
+});
 
 export interface Rendered<T> {
   /** The hook's latest answer. */
@@ -23,6 +32,7 @@ export async function renderHook<T>(hook: () => T): Promise<Rendered<T>> {
     return null;
   }
   const root = createRoot(document.createElement('div'));
+  mounted.add(root);
   await act(async () => {
     root.render(createElement(QueryClientProvider, { client: queries }, createElement(Probe)));
     await Promise.resolve();
@@ -30,7 +40,10 @@ export async function renderHook<T>(hook: () => T): Promise<Rendered<T>> {
   return {
     current: () => latest,
     queries,
-    unmount: () => act(() => root.unmount()),
+    unmount: () => {
+      mounted.delete(root);
+      act(() => root.unmount());
+    },
   };
 }
 

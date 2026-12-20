@@ -175,15 +175,27 @@ describe('the language switch’s wiring (the root layout)', () => {
 
   it('waits for the install to be registered before the switch goes on', async () => {
     const deps = await mounted();
-    useAppStore.setState({ onboarded: true });
+    await act(async () => {
+      useAppStore.setState({ onboarded: true });
+      await Promise.resolve();
+    });
     await deps.registered();
-    useAppStore.setState({ onboarded: false });
+    await act(async () => {
+      useAppStore.setState({ onboarded: false });
+      await Promise.resolve();
+    });
     let done = false;
     const waiting = deps.registered().then(() => (done = true));
-    useAppStore.setState({ language: 'vi' });
+    await act(async () => {
+      useAppStore.setState({ language: 'vi' });
+      await Promise.resolve();
+    });
     await settle();
     expect(done).toBe(false);
-    useAppStore.setState({ onboarded: true });
+    await act(async () => {
+      useAppStore.setState({ onboarded: true });
+      await Promise.resolve();
+    });
     await waiting;
     expect(done).toBe(true);
   });

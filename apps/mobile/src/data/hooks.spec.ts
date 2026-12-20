@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, settle } from '@wayfare/ui/testing';
 
@@ -35,7 +36,10 @@ describe('the local reads, from disk (ADR 0029)', () => {
     expect((await answer(() => useLocalAreas())).current().data).toEqual([
       { id: 'a1', lang: 'en' },
     ]);
-    useAppStore.setState({ language: 'vi' });
+    await act(async () => {
+      useAppStore.setState({ language: 'vi' });
+      await Promise.resolve();
+    });
     expect((await answer(() => useLocalAreas())).current().data).toEqual([
       { id: 'a1', lang: 'vi' },
     ]);

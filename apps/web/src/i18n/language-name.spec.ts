@@ -10,7 +10,7 @@ describe('a language’s name in the page’s language', () => {
   });
 
   it('falls back to the English name, or the tag, when the engine can’t name it', () => {
-    vi.spyOn(Intl, 'DisplayNames').mockImplementation(() => {
+    vi.spyOn(Intl, 'DisplayNames').mockImplementation(function () {
       throw new RangeError('no locale data');
     });
     expect(languageName('ja', 'xx')).toBe('Japanese');

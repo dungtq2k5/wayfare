@@ -17,7 +17,7 @@ describe('a language’s names', () => {
 
   it('answers the code when the runtime can’t name it', () => {
     expect(languageName('not a tag', 'en')).toBe('not a tag');
-    vi.spyOn(Intl, 'DisplayNames').mockImplementation(() => {
+    vi.spyOn(Intl, 'DisplayNames').mockImplementation(function () {
       throw new RangeError('no locale data');
     });
     expect(languageName('th', 'xx')).toBe('th');
