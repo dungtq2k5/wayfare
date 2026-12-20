@@ -17,6 +17,13 @@ export class AuditGrpcController implements identityGrpc.AuditServiceController 
     return this.audit.listAuditLogs(request, unpackCallerContext(metadata));
   }
 
+  recordJobRunRequested(
+    request: identityGrpc.RecordJobRunRequestedRequest,
+    metadata?: Metadata,
+  ): Promise<identityGrpc.RecordJobRunRequestedResponse> {
+    return this.audit.recordJobRunRequested(request, unpackCallerContext(metadata));
+  }
+
   listAuditActions(
     _request: identityGrpc.ListAuditActionsRequest,
     metadata?: Metadata,

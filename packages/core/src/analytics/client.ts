@@ -363,6 +363,7 @@ export class AnalyticsClient {
   }
 
   private async drain(): Promise<void> {
+    // Stryker disable next-line EqualityOperator,UpdateOperator: a safety bound only; 40 batches an hour end a drain long before 100 rounds
     for (let rounds = 0; rounds < 100; rounds++) {
       const sent = await this.sendOnce(false);
       if (!sent) return;
@@ -386,6 +387,7 @@ export class AnalyticsClient {
         withdrawalsPending: next.withdrawalsPending.filter((id) => id !== withdrawal),
       }));
     }
+    // Stryker disable next-line ConditionalExpression,LogicalOperator,BooleanLiteral: a grant always holds an id and a version, and without one nothing is queued or pending, so going on sends nothing either
     if (state.choice !== 'GRANTED' || state.current === null || state.policyVersion === null)
       return false;
     if (state.grantPending) {
@@ -400,11 +402,13 @@ export class AnalyticsClient {
       );
     }
     const recent = state.sentAt.filter((at) => now - at < HOUR_MS);
+    // Stryker disable next-line BooleanLiteral: `true` only spins the bounded drain; the same check stops each round
     if (recent.length >= BATCHES_PER_HOUR) return false;
     const rows = await this.deps.queue.oldest(
       keepalive ? PAGEHIDE_MAX_EVENTS : ANALYTICS_BATCH_MAX * 3,
     );
     const first = rows[0];
+    // Stryker disable next-line BooleanLiteral: `true` only spins the bounded drain over an empty queue
     if (first === undefined) return false;
     const limit = keepalive ? PAGEHIDE_MAX_EVENTS : ANALYTICS_BATCH_MAX;
     const batch = rows

@@ -80,6 +80,7 @@ const DEVICE_ROUTES = new Set([
   'POST /api/v1/telemetry/activity',
   'PATCH /api/v1/devices/me',
   'DELETE /api/v1/devices/me',
+  'PUT /api/v1/devices/me/packs',
   'POST /api/v1/devices/me/legal-acceptances',
   'GET /api/v1/sync/places',
   'GET /api/v1/sync/tours',
@@ -110,10 +111,13 @@ const PUBLIC_READS = new Set([
 
 /**
  * A `202` carries no body, except where the endpoint plan says what it accepted: a prefetch
- * answers which ids it queued and which it passed over (api-endpoints-plan §4.1).
+ * answers which ids it queued and which it passed over (api-endpoints-plan §4.1), and a job's run
+ * says it was queued (§13).
  */
 const ACCEPTED_WITH_DATA = new Set([
   'POST /api/v1/narration/prefetch',
+  // Run now: `{ accepted: true }` (api-endpoints-plan §13).
+  'POST /api/v1/admin/jobs/{service}/{name}/run',
   'POST /api/v1/analytics/events',
 ]);
 
@@ -137,8 +141,9 @@ describe('OpenAPI contract', () => {
     // and the stream it opens, round 38's owner boosts (read and set), round 39's tours — ten for
     // staff, three for tourists, their sync — and the code resolver, and round 40's analytics:
     // the tourist's consent, events and runtime lane, the owner's three stats routes and the
-    // admin's four; the dev routes stay out of the document.
-    expect(names).toHaveLength(195);
+    // admin's four, and §13's scheduled jobs (their list and a run now); the dev routes stay
+    // out of the document.
+    expect(names).toHaveLength(198);
     expect(names.some((name) => name.includes('/dev/'))).toBe(false);
     // Provider webhooks and the QR redirect are not client routes; they stay out of the document.
     expect(names.some((name) => name.includes('/webhooks/'))).toBe(false);

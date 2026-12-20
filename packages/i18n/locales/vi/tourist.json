@@ -785,5 +785,13 @@
   "settings.diagnostics.analyticsDue": "Cho câu hỏi đến lượt",
   "settings.diagnostics.analyticsPolicy": "Giả vờ chính sách đã đổi",
   "story.notice.voice": "Được đọc bằng giọng máy.",
-  "story.notice.translated": "Được đọc bằng giọng máy từ bản dịch tự động."
+  "story.notice.translated": "Được đọc bằng giọng máy từ bản dịch tự động.",
+  "push.ask.pack.title": "Nhận tin khi {area} thay đổi?",
+  "push.ask.pack.body": "Wayfare báo khi các địa điểm trong bản tải của bạn thay đổi, để câu chuyện bạn mang theo luôn mới. Không gì khác.",
+  "push.ask.account.title": "Biết khi tài khoản được dùng ở nơi mới?",
+  "push.ask.account.body": "Wayfare báo khi có người đăng nhập vào tài khoản của bạn hoặc mật khẩu bị đổi. Không gì khác.",
+  "push.ask.allow": "Cho phép thông báo",
+  "push.ask.notNow": "Để sau",
+  "settings.diagnostics.fakePushSecurity": "Gửi thông báo bảo mật giả",
+  "settings.diagnostics.fakePushPack": "Gửi thông báo cập nhật bản tải giả"
 }

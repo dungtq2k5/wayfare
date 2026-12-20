@@ -1,5 +1,6 @@
 import {
   LegalDocument,
+  MAX_DEVICE_PACKS,
   MAX_LANGUAGE_CODE_LENGTH,
   MAX_POLICY_VERSION_LENGTH,
   MAX_PUSH_TOKEN_LENGTH,
@@ -41,12 +42,28 @@ export const updateDeviceBodySchema = z
     appVersion: zVersion.optional(),
     osVersion: zVersion.optional(),
     contentLocale: zLocale.optional(),
-    pushToken: z.string().trim().min(1).max(MAX_PUSH_TOKEN_LENGTH).optional(),
+    // The app's UI language, its pushes' language (ADR 0068).
+    uiLocale: zLocale.optional(),
+    // The FCM registration token; `null` clears it.
+    pushToken: z.string().trim().min(1).max(MAX_PUSH_TOKEN_LENGTH).nullable().optional(),
   })
   .strict();
 
 /** Validated `PATCH /devices/me` body. */
 export class UpdateDeviceDto extends createZodDto(updateDeviceBodySchema) {}
+
+/** `PUT /devices/me/packs` body: the areas whose offline packs this install holds (rdm-spec I-16). */
+export const setDevicePacksBodySchema = z
+  .object({
+    areaIds: z
+      .array(zUuidV7)
+      .max(MAX_DEVICE_PACKS)
+      .refine((ids) => new Set(ids).size === ids.length, { message: 'Area ids must be unique' }),
+  })
+  .strict();
+
+/** Validated `PUT /devices/me/packs` body. */
+export class SetDevicePacksDto extends createZodDto(setDevicePacksBodySchema) {}
 
 /** `POST /devices/me/legal-acceptances` and `/users/me/legal-acceptances` body. */
 export const recordLegalAcceptanceBodySchema = z

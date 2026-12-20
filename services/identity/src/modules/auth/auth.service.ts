@@ -45,6 +45,7 @@ import { EmailChangeService } from '../email-change/email-change.service';
 import { EmailDispatcher } from '../email/email.module';
 import { LegalService } from '../legal/legal.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { SESSION_ACCOUNT_SELECT, SessionsService } from '../sessions/sessions.service';
 import type { OpenedSession, SessionAccount } from '../sessions/sessions.service';
 import { isPasswordTheEmail, zNewPassword } from '../tokens/domain/password';
@@ -114,6 +115,7 @@ export class AuthService {
     private readonly links: AccountLinksService,
     private readonly emailChange: EmailChangeService,
     private readonly dispatcher: EmailDispatcher,
+    private readonly push: PushService,
   ) {}
 
   /**
@@ -185,6 +187,7 @@ export class AuthService {
         };
       });
       this.dispatcher.run([verification]);
+      this.push.securityNotice(session.user.id, deviceIdOf(context));
       return { session: toSession(session) };
     } catch (error) {
       if (isUniqueConstraintViolation(error)) throw rpcError('EMAIL_TAKEN');
@@ -269,6 +272,7 @@ export class AuthService {
       );
       return opened.session;
     });
+    this.push.securityNotice(user.id, deviceIdOf(context));
     return { session: toSession(session) };
   }
 

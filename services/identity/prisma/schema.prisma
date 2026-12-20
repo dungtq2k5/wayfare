@@ -69,7 +69,9 @@ model Device {
   appVersion    String    @map("app_version") @db.VarChar(32)
   osVersion     String?   @map("os_version") @db.VarChar(32)
   contentLocale String    @map("content_locale") @db.VarChar(16)
-  /// Expo push token; moves to the newest row that registers it.
+  /// The app's UI language, which the app sets: its pushes' language (ADR 0068).
+  uiLocale      String?   @map("ui_locale") @db.VarChar(16)
+  /// The FCM registration token (ADR 0068); moves to the newest row that registers it.
   pushToken     String?   @unique @map("push_token") @db.VarChar(255)
   lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
   revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
@@ -79,9 +81,34 @@ model Device {
   user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   sessions         Session[]
   legalAcceptances LegalAcceptance[]
+  packs            DevicePack[]
 
   @@index([userId])
   @@map("devices")
+}
+
+/// The areas whose offline packs an install holds, as it last reported them — rdm-spec I-16.
+model DevicePack {
+  deviceId  String   @map("device_id") @db.Uuid
+  /// Catalog's area; no cross-service FK.
+  areaId    String   @map("area_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, areaId])
+  @@index([areaId])
+  @@map("device_packs")
+}
+
+/// Where each area stood at its last `pack-update` push — rdm-spec I-17.
+model AreaPackPush {
+  areaId         String   @id @map("area_id") @db.Uuid
+  mapPackVersion Int?     @map("map_pack_version")
+  contentVersion BigInt   @map("content_version")
+  pushedAt       DateTime @default(now()) @map("pushed_at") @db.Timestamptz(3)
+
+  @@map("area_pack_pushes")
 }
 
 /// A refresh-token lineage — rdm-spec I-3. Spent rows are kept: that is the replay defence.

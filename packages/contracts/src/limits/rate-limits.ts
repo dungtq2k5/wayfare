@@ -77,6 +77,9 @@ export const RATE_LIMITS = {
     ],
   },
   NARRATION_ON_DEMAND: one('deviceId', 30, 10 * MINUTE_MS),
+  // A stream ticket's redemption, before the ticket is read: the outer cap against guessing. Its
+  // stream is charged to the ticket's device under NARRATION_ON_DEMAND once the ticket is resolved.
+  STREAM_TICKET: one('ip', 600, MINUTE_MS),
   ANALYTICS_INGEST: one('analyticsDeviceId', 60, HOUR_MS),
   // A withdrawal deletes rows: a few decisions an hour per analytics id.
   ANALYTICS_CONSENT: one('analyticsDeviceId', 10, HOUR_MS),

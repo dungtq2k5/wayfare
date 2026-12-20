@@ -15,6 +15,7 @@ import {
 import { actionTokenPurposeProto } from '@wayfare/contracts/grpc';
 import type { identityGrpc } from '@wayfare/contracts/grpc';
 import {
+  deviceIdOf,
   OutboxService,
   parseRpcRequest,
   requireAccountContext,
@@ -28,6 +29,7 @@ import { EmailDispatcher } from '../email/email.module';
 import { EmailService, linkAppOf } from '../email/email.service';
 import { linkAnswer } from '../email-change/email-change.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { SessionsService } from '../sessions/sessions.service';
 import { isPasswordTheEmail, zNewPassword } from '../tokens/domain/password';
 import { TokensService } from '../tokens/tokens.service';
@@ -65,6 +67,7 @@ export class PasswordService {
     private readonly links: AccountLinksService,
     private readonly email: EmailService,
     private readonly dispatcher: EmailDispatcher,
+    private readonly push: PushService,
   ) {}
 
   /**
@@ -153,7 +156,7 @@ export class PasswordService {
     // Hashed outside the transaction: argon2 is deliberately slow.
     const passwordHash = await this.tokens.hashPassword(fields.newPassword);
     const now = new Date();
-    await this.prisma.$transaction(async (tx) => {
+    const changed = await this.prisma.$transaction(async (tx) => {
       const link = await this.links.consume(tx, fields.token, RESET_PURPOSES);
       const user = await tx.user.findUniqueOrThrow({
         where: { id: link.userId },
@@ -194,7 +197,10 @@ export class PasswordService {
           now,
         }),
       );
+      // A new account's first password changes nothing anyone else holds.
+      return firstSetup ? null : link.userId;
     });
+    if (changed !== null) this.push.securityNotice(changed, deviceIdOf(context));
     return {};
   }
 
@@ -251,6 +257,7 @@ export class PasswordService {
         }),
       );
     });
+    this.push.securityNotice(account.userId, deviceIdOf(context));
     return {};
   }
 }

@@ -61,7 +61,7 @@ test('basic 1: three stops, ordered and one removed, activation requested → Ac
   await page.getByLabel('Description, in Vietnamese').fill('Ba điểm dừng ngắn trong Quận 1.');
   await page.getByRole('combobox', { name: 'Area' }).selectOption(ids.area);
   await page.getByLabel('Estimated time, in minutes').fill('45');
-  const search = page.getByRole('searchbox', { name: /^Add a Place of / });
+  const search = page.getByRole('searchbox', { name: 'Add a Place — search by name' });
   for (const key of ['a', 'b', 'c'] as const) {
     await search.fill(stops[key].name);
     await page
@@ -142,7 +142,7 @@ test('edge 1: no title, 5 minutes and one stop → the three messages; nothing c
   await page.getByLabel('Description, in Vietnamese').fill('Một tour chưa xong.');
   await page.getByRole('combobox', { name: 'Area' }).selectOption(ids.area);
   await page.getByLabel('Estimated time, in minutes').fill('5');
-  const search = page.getByRole('searchbox', { name: /^Add a Place of / });
+  const search = page.getByRole('searchbox', { name: 'Add a Place — search by name' });
   await search.fill(stops.a.name);
   await page
     .getByRole('listitem')

@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import {
   AUDIT_ACTIONS,
   AUDIT_QUERY_MAX_DAYS,
+  AUDIT_RECORD,
+  AuditAction,
+  AuditActorType,
   AuditResourceType,
   compareStrings,
   DAY_MS,
@@ -15,6 +18,7 @@ import {
   decodeCursor,
   encodeCursor,
   isUniqueConstraintViolation,
+  OutboxService,
   parseRpcRequest,
   requireAccountContext,
   rpcError,
@@ -25,6 +29,16 @@ import { z } from 'zod';
 import type { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AUDIT_LOG_VIEW_SELECT, AUDIT_PERSON_SELECT, toAuditLogEntry } from './audit-log.mapper';
+import { auditRecord } from './domain/audit-record';
+
+/** A job another service runs (api-endpoints-plan §13): the five services' names, a job's id. */
+const jobRunFields = z.object({
+  service: z.enum(['identity', 'catalog', 'narration', 'billing', 'analytics']),
+  name: z
+    .string()
+    .max(64)
+    .regex(/^[a-z][a-z0-9-]*$/),
+});
 
 const listFields = z
   .object({
@@ -58,7 +72,41 @@ const SORTED_ACTIONS = [...AUDIT_ACTIONS].toSorted(compareStrings);
 /** Writes `audit.record` events into `audit_logs` and reads them for the console (rdm-spec I-11). */
 @Injectable()
 export class AuditService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly outbox: OutboxService,
+  ) {}
+
+  /**
+   * Records an operator's run of a scheduled job, once its service accepted it (api-endpoints-plan
+   * §13): identity writes every `JOB_RUN_REQUESTED`, whichever service owns the job, since not
+   * every service has an outbox. `job.manage` is checked again here.
+   */
+  async recordJobRunRequested(
+    request: identityGrpc.RecordJobRunRequestedRequest,
+    context: RequestContext,
+  ): Promise<identityGrpc.RecordJobRunRequestedResponse> {
+    const actor = requireAccountContext(context);
+    if (!actor.permissions.includes('job.manage')) {
+      throw rpcError('PERMISSION_DENIED', { required: ['job.manage'] });
+    }
+    const { service, name } = parseRpcRequest(jobRunFields, request);
+    await this.prisma.$transaction(async (tx) => {
+      await this.outbox.add(
+        tx,
+        AUDIT_RECORD,
+        auditRecord({
+          actor: { type: AuditActorType.USER, userId: actor.userId },
+          action: AuditAction.JOB_RUN_REQUESTED,
+          resource: { type: AuditResourceType.JOB },
+          metadata: { after: { service, name } },
+          origin: actor.origin,
+          now: new Date(),
+        }),
+      );
+    });
+    return {};
+  }
 
   /**
    * Inserts one audit row keyed on the producer's `eventId`. A redelivery hits the unique index

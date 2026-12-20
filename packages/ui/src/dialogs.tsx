@@ -36,8 +36,9 @@ export function ConfirmDialog({
   labels,
   alert,
   tone = 'primary',
+  confirmIcon,
   onConfirm,
-}: BaseProps & { onConfirm: () => void }) {
+}: BaseProps & { onConfirm: () => void; confirmIcon?: ReactNode }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent closeLabel={labels.close}>
@@ -52,6 +53,7 @@ export function ConfirmDialog({
             busy={busy}
             onClick={onConfirm}
           >
+            {confirmIcon}
             {confirm}
           </Button>
         </DialogFooter>

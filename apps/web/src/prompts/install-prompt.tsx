@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { readKv, writeKv } from '../client/db';
 import { PLAY_STORE_URL } from '../env';
 import { useWeb } from '../i18n/provider';
-import { isAndroid, isIosSafari } from '../places/intent';
+import { belowAndroidFloor, isAndroid, isIosSafari } from '../places/intent';
 import { usePlayer } from '../player/use-player';
 import { Sheet } from '../ui/sheet';
 import { ANDROID_REST_MS, offerAndroidApp, offerHomeScreen } from './rules';
@@ -73,7 +73,8 @@ export function InstallPrompt() {
     void (async () => {
       if (
         offerAndroidApp({
-          android: isAndroid(ua),
+          // A phone older than the app installs on is never offered it: the bar says why.
+          android: isAndroid(ua) && !belowAndroidFloor(ua),
           pageViews: views,
           onPlacePage: onPlace,
           storyPlayed: played.current.has(code),

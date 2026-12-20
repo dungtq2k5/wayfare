@@ -17,7 +17,8 @@ export function EmptyState({
 }: {
   icon: ReactNode;
   title: string;
-  body: string;
+  /** A second line, when the title alone doesn't say what to do. */
+  body?: string;
   action?: ReactNode;
   /** 1 when the state is the whole page (C14, C15). */
   headingLevel?: 1 | 2;
@@ -38,7 +39,7 @@ export function EmptyState({
         {icon}
       </span>
       <Heading className="text-lg font-semibold text-foreground">{title}</Heading>
-      <p className="text-sm text-muted-foreground">{body}</p>
+      {body === undefined ? null : <p className="text-sm text-muted-foreground">{body}</p>}
       {action === undefined ? null : <div className="mt-4">{action}</div>}
     </div>
   );

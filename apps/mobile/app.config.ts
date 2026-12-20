@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs';
 import { colors } from '@wayfare/design-tokens/tokens';
+import { MIN_ANDROID } from '@wayfare/contracts';
 import type { ExpoConfig } from 'expo/config';
 import pkg from './package.json';
 
@@ -6,6 +8,16 @@ import pkg from './package.json';
  * Android only (ADR 0059). The native folders are generated from this file (Continuous Native
  * Generation) and gitignored, so a native setting lives here or in a plugin, never in `android/`.
  */
+/**
+ * Firebase's Android file, for pushes (ADR 0068): `GOOGLE_SERVICES_JSON` names it, else the
+ * git-ignored `./google-services.json` when it is there. Without one the build still works: it
+ * registers no push token, and nothing else changes.
+ */
+const googleServicesFile =
+  // eslint-disable-next-line no-restricted-syntax -- app.config runs in Node at build time, outside the app's bundle that src/env.ts serves
+  process.env.GOOGLE_SERVICES_JSON ||
+  (existsSync('./google-services.json') ? './google-services.json' : undefined);
+
 const config: ExpoConfig = {
   name: 'Wayfare',
   slug: 'wayfare',
@@ -19,6 +31,7 @@ const config: ExpoConfig = {
   android: {
     // Permanent once the app is on Google Play: the reverse of wayfare.app.
     package: 'app.wayfare',
+    googleServicesFile,
     // The walk's notification (Android 13+): asked for in the walk's own flow, never at launch.
     permissions: ['android.permission.POST_NOTIFICATIONS'],
     // A Place's link and the printed sticker's URL open the app directly, verified once the hosts
@@ -112,7 +125,10 @@ const config: ExpoConfig = {
       },
     ],
     // The gateway is plain http behind `adb reverse` until staging exists; release builds block that.
-    ['expo-build-properties', { android: { usesCleartextTraffic: true } }],
+    [
+      'expo-build-properties',
+      { android: { usesCleartextTraffic: true, minSdkVersion: MIN_ANDROID.apiLevel } },
+    ],
   ],
 };
 

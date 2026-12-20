@@ -192,6 +192,7 @@ erDiagram
     Int max_bytes
     DateTime expires_at
     DateTime confirmed_at "❓"
+    DateTime confirm_claimed_at "❓"
     String sniffed_content_type "❓"
     Int bytes "❓"
     String sha256 "❓"
@@ -274,6 +275,7 @@ erDiagram
     String pmtiles_object_path
     String pmtiles_sha256
     BigInt pmtiles_bytes
+    String pack_sha256
     String style_object_path
     String dark_style_object_path "❓"
     Json assets

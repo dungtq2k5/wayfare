@@ -18,6 +18,7 @@ import type { GatewayConfig } from '../../src/config/env.schema';
 import { configureApp } from '../../src/configure-app';
 import { CatalogServiceGrpcClient } from '../../src/modules/catalog/catalog-service-grpc.client';
 import { IdentityServiceGrpcClient } from '../../src/modules/identity/identity-service-grpc.client';
+import { JobsServiceGrpcClient } from '../../src/modules/admin-jobs/jobs-service-grpc.client';
 import { AnalyticsServiceGrpcClient } from '../../src/modules/analytics-client/analytics-service-grpc.client';
 import { BillingServiceGrpcClient } from '../../src/modules/billing/billing-service-grpc.client';
 import { NarrationServiceGrpcClient } from '../../src/modules/narration-client/narration-service-grpc.client';
@@ -228,6 +229,26 @@ export class AnalyticsStub {
   }
 }
 
+/** Every service's `wayfare.jobs`, stubbed: one caller per service. */
+export class JobsStub {
+  readonly of = {
+    identity: new StubCaller(),
+    catalog: new StubCaller(),
+    narration: new StubCaller(),
+    billing: new StubCaller(),
+    analytics: new StubCaller(),
+  };
+
+  onModuleInit(): void {}
+
+  reset(): void {
+    for (const caller of Object.values(this.of)) {
+      caller.calls.length = 0;
+      caller.handlers = {};
+    }
+  }
+}
+
 /** The fake Redis, with the readiness surface the ops module uses and the runtime lane's sets. */
 export class E2eRedis extends FakeRedis {
   healthy = true;
@@ -274,6 +295,7 @@ export interface E2eApp {
   readonly narration: NarrationStub;
   readonly billing: BillingStub;
   readonly analytics: AnalyticsStub;
+  readonly jobs: JobsStub;
   readonly redis: E2eRedis;
   readonly config: GatewayConfig;
 }
@@ -291,6 +313,7 @@ export async function bootGateway(
   const narration = new NarrationStub();
   const billing = new BillingStub();
   const analytics = new AnalyticsStub();
+  const jobs = new JobsStub();
   const redis = new E2eRedis();
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule.forRoot({ env: e2eEnv(overrides) })],
@@ -305,6 +328,8 @@ export async function bootGateway(
     .useValue(billing)
     .overrideProvider(AnalyticsServiceGrpcClient)
     .useValue(analytics)
+    .overrideProvider(JobsServiceGrpcClient)
+    .useValue(jobs)
     .overrideProvider(REDIS)
     .useValue(redis)
     .overrideProvider(SOCKET_REVALIDATE_INTERVAL)
@@ -324,7 +349,7 @@ export async function bootGateway(
     await app.listen(0, '127.0.0.1');
   }
   restoreEnv();
-  return { app, identity, catalog, narration, billing, analytics, redis, config };
+  return { app, identity, catalog, narration, billing, analytics, jobs, redis, config };
 }
 
 const now = () => new Date();

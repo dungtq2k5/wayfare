@@ -37,7 +37,12 @@ vi.mock('./place-view', () => ({
 const { usePlaceView } = await import('./use-place-view');
 const { useNetworkStore } = await import('../network/network-store');
 
-const view = async () => (await renderHook(() => usePlaceView('p1'))).current();
+const view = async () => {
+  const rendered = await renderHook(() => usePlaceView('p1'));
+  const shown = rendered.current();
+  rendered.unmount();
+  return shown;
+};
 
 describe('a Place’s detail', () => {
   beforeEach(() => {

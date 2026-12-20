@@ -53,7 +53,15 @@ export interface UpdateDeviceRequest {
   appVersion?: string | undefined;
   osVersion?: string | undefined;
   contentLocale?: string | undefined;
-  pushToken?: string | undefined;
+  pushToken?:
+    | string
+    | undefined;
+  /** The app's UI language: its pushes' language (ADR 0068). */
+  uiLocale?:
+    | string
+    | undefined;
+  /** Clears the push token (`pushToken: null`); never sent with `push_token`. */
+  clearPushToken?: boolean | undefined;
 }
 
 export interface UpdateDeviceResponse {
@@ -71,6 +79,14 @@ export interface ForgetDeviceRequest {
 }
 
 export interface ForgetDeviceResponse {
+}
+
+export interface SetDevicePacksRequest {
+  /** At most MAX_DEVICE_PACKS, unique; unknown areas are kept, not checked. */
+  areaIds: string[];
+}
+
+export interface SetDevicePacksResponse {
 }
 
 export const WAYFARE_IDENTITY_PACKAGE_NAME = "wayfare.identity";
@@ -96,6 +112,10 @@ export interface DeviceServiceClient {
   /** Forgets the calling device and revokes its sessions. */
 
   forgetDevice(request: ForgetDeviceRequest, metadata?: Metadata): Observable<ForgetDeviceResponse>;
+
+  /** Replaces the areas whose offline packs the calling device holds (rdm-spec I-16). */
+
+  setDevicePacks(request: SetDevicePacksRequest, metadata?: Metadata): Observable<SetDevicePacksResponse>;
 }
 
 /** Registers and manages anonymous installs (ADR 0003). The caller travels as metadata. */
@@ -128,11 +148,24 @@ export interface DeviceServiceController {
     request: ForgetDeviceRequest,
     metadata?: Metadata,
   ): Promise<ForgetDeviceResponse> | Observable<ForgetDeviceResponse> | ForgetDeviceResponse;
+
+  /** Replaces the areas whose offline packs the calling device holds (rdm-spec I-16). */
+
+  setDevicePacks(
+    request: SetDevicePacksRequest,
+    metadata?: Metadata,
+  ): Promise<SetDevicePacksResponse> | Observable<SetDevicePacksResponse> | SetDevicePacksResponse;
 }
 
 export function DeviceServiceControllerMethods() {
   return function (constructor: Function) {
-    const grpcMethods: string[] = ["registerDevice", "exchangeDeviceToken", "updateDevice", "forgetDevice"];
+    const grpcMethods: string[] = [
+      "registerDevice",
+      "exchangeDeviceToken",
+      "updateDevice",
+      "forgetDevice",
+      "setDevicePacks",
+    ];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
       GrpcMethod("DeviceService", method)(constructor.prototype[method], method, descriptor);

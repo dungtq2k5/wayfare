@@ -71,6 +71,31 @@ function put(
  * signed, `PUT` straight to storage with exactly the headers it asks for, then confirmed — before
  * the form's save, which then names it by `uploadId`.
  */
+/**
+ * Waits before asking again when the confirm answers 409 UPLOAD_IN_PROGRESS: another confirm of the
+ * same upload is making its variants. 1 + 2 + 4 s covers one still inside the gateway's 20 s deadline.
+ */
+export const CONFIRM_RETRY_MS: readonly number[] = [1_000, 2_000, 4_000];
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** The confirm, asked again while another one holds the upload; anything else is thrown as it came. */
+export async function confirmUpload(
+  uploadId: string,
+  sleep: (ms: number) => Promise<void> = pause,
+) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return (await uploadsConfirm(uploadId)).data;
+    } catch (error) {
+      const wait = CONFIRM_RETRY_MS[attempt];
+      if (!(error instanceof ApiError && error.code === 'UPLOAD_IN_PROGRESS') || wait === undefined)
+        throw error;
+      await sleep(wait);
+    }
+  }
+}
+
 export async function uploadPhoto(
   file: File,
   onProgress: (percent: number) => void = () => undefined,
@@ -87,7 +112,7 @@ export async function uploadPhoto(
     throw new UploadRefused('UPLOAD_NOT_READY');
   }
   try {
-    const { data } = await uploadsConfirm(signed.uploadId);
+    const data = await confirmUpload(signed.uploadId);
     return {
       key: signed.uploadId,
       uploadId: signed.uploadId,

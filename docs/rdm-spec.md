@@ -383,7 +383,8 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | **app_version** | VARCHAR(32) | NOT NULL | Semver of the client build. Lets the gateway refuse a build known to be broken with a clear `426` instead of a crash. |
 | **os_version** | VARCHAR(32) | Nullable | — |
 | **content_locale** | VARCHAR(16) | NOT NULL | The narration language the device last selected. Used to prioritise hotset warmup, never for UI. |
-| **push_token** | VARCHAR(255) | Nullable, **UNIQUE** | Expo push token. Unique because the same token re-registered by a reinstall must move to the new device row, not be pushed twice. |
+| **ui_locale** | VARCHAR(16) | Nullable | The app's UI language, which the app sets. The language of the pushes this device receives ([ADR 0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)); English when NULL or not a launch language. |
+| **push_token** | VARCHAR(255) | Nullable, **UNIQUE** | The install's **FCM registration token** ([ADR 0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)), sent once notifications are allowed. Unique because the same token re-registered by a reinstall must move to the new device row, not be pushed twice. Cleared when FCM answers that it is no longer registered. |
 | **last_seen_at** | TIMESTAMPTZ(3) | NOT NULL, now() | Bumped **at most once per hour** per device — an unthrottled write on every request would make the device table the hottest write path in the system. |
 | **revoked_at** | TIMESTAMPTZ(3) | Nullable | A revoked device's secret no longer exchanges for a token. |
 | **created_at** | TIMESTAMPTZ(3) | NOT NULL, now() | — |
@@ -558,7 +559,7 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | **actor_user_id** | UUID | Nullable, FK ➔ users.id, SET NULL, Indexed | — |
 | **actor_device_id** | UUID | Nullable | Not a foreign key: devices are pruned, audit rows are not. |
 | **action** | VARCHAR(64) | NOT NULL, Indexed | `SCREAMING_SNAKE` past tense, from `AUDIT_ACTIONS`. |
-| **resource_type** | VARCHAR(32) | NOT NULL | `USER \| DEVICE \| ROLE \| OWNER_REGISTRATION \| PLACE \| SUBMISSION \| TOUR \| CATEGORY \| AREA \| PRONUNCIATION \| SYNTHESIS_JOB \| PLAN \| BILLING_ACCOUNT \| BILLING_EVENT \| VOUCHER_OFFER \| ORDER \| VOUCHER \| MAP_PACK \| LOCALIZATION \| STAFF_MEMBERSHIP \| ACCOUNT_RECOVERY`. Each action has exactly one resource type, fixed in code (`AUDIT_ACTION_RESOURCE`). |
+| **resource_type** | VARCHAR(32) | NOT NULL | `USER \| DEVICE \| ROLE \| OWNER_REGISTRATION \| PLACE \| SUBMISSION \| TOUR \| CATEGORY \| AREA \| PRONUNCIATION \| SYNTHESIS_JOB \| PLAN \| BILLING_ACCOUNT \| BILLING_EVENT \| VOUCHER_OFFER \| ORDER \| VOUCHER \| MAP_PACK \| LOCALIZATION \| STAFF_MEMBERSHIP \| ACCOUNT_RECOVERY \| JOB`. Each action has exactly one resource type, fixed in code (`AUDIT_ACTION_RESOURCE`). |
 | **resource_id** | UUID | Nullable | — |
 | **metadata** | JSONB | NOT NULL, `'{}'` | `{ before?, after?, reason? }`, built from a **per-action allowlist** of fields. Never a whole row: an allowlist cannot accidentally copy `password_hash` or a ciphertext into a table every admin can read. **No allowlist ever includes an email address, name or phone number**, which is why erasure needs no audit rewrite. |
 | **ip** | VARCHAR(45) | Nullable | — |
@@ -658,6 +659,32 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 - **Never for staff** ([ADR 0063](./decisions/0063-google-sign-in-reaches-the-web-and-owners-never-staff.md)): an account holding any role but `USER` and `VENUE_OWNER` cannot sign in with Google or gain a link; a link it already has stays, unused, until the role is gone.
 - **Linking and unlinking stamp `users.credentials_changed_at`** (the owner payout cooldown, ADR 0052). Unlinking needs a password on the account, and revokes every other session.
 - Deleted with the account (CASCADE) and by erasure.
+
+#### Table I-16: device_packs
+
+*Which areas' offline packs an install holds, as the install last reported them. Only for the `pack-update` push ([ADR 0068](./decisions/0068-identity-sends-two-pushes-through-fcm-http-v1.md)).*
+
+| Field | Type | Constraints / Default | Description & business logic |
+| :---- | :---- | :---- | :---- |
+| **device_id** | UUID | PK (with area_id), FK ➔ devices.id, CASCADE | — |
+| **area_id** | UUID | PK (with device_id) | Catalog's area (C-3; no cross-service FK). |
+| **created_at** | TIMESTAMPTZ(3) | NOT NULL, now() | — |
+
+- **Replaced as a whole** by `PUT /devices/me/packs`: the rows not in the new set are deleted, the new ones inserted, in one transaction. At most `MAX_DEVICE_PACKS` (50) areas.
+- Deleted with the device (CASCADE: `devices-prune`, and *Forget this install*'s revocation also deletes them).
+
+#### Table I-17: area_pack_pushes
+
+*Where each area stood when its last `pack-update` push was sent, so the daily job pushes only what changed.*
+
+| Field | Type | Constraints / Default | Description & business logic |
+| :---- | :---- | :---- | :---- |
+| **area_id** | UUID | PK | Catalog's area (C-3). |
+| **map_pack_version** | INT | Nullable | The published map pack's version (C-14 `version`) at the last push; NULL when the area had none. |
+| **content_version** | BIGINT | NOT NULL | The area's content version at the last push: the greatest version, over every language, of the area's Places and the content rows their content chain reads (§1.7), from catalog's internal `AreaVersions` RPC. Not `GET /areas`' `datasetVersion`, which is one sync cap every area shares. A change in one language pushes every holder of the area, a known over-notice at pilot scale. |
+| **pushed_at** | TIMESTAMPTZ(3) | NOT NULL, now() | When the job last recorded or pushed this area. |
+
+- **The first sight of an area records it and sends nothing**, so deploying the job doesn't push every pack at once.
 
 ### 3.2 `catalog` — places, content, tours, sync (PostGIS)
 
@@ -922,6 +949,7 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | **max_bytes** | INT | NOT NULL | `MAX_UPLOAD_BYTES` (5 MB), baked into the signed URL's conditions. |
 | **expires_at** | TIMESTAMPTZ(3) | NOT NULL | Signed URL lifetime, 15 min. |
 | **confirmed_at** | TIMESTAMPTZ(3) | Nullable | Set when the confirm route has verified the object exists, **sniffed its magic bytes**, refused an image over `MAX_UPLOAD_PIXELS`, generated the WebP variants, and **deleted the original** — which still carries the phone's EXIF, GPS included. Only the variants (`photos/…`) are ever public; `uploads/…` is never served. |
+| **confirm_claimed_at** | TIMESTAMPTZ(3) | Nullable | Set by the confirm that is making the variants, in one conditional `UPDATE` (`confirmed_at` NULL and no claim younger than `UPLOAD_CONFIRM_CLAIM_MS`, 2 min), so a second confirm answers `409 UPLOAD_IN_PROGRESS` instead of doing the work twice. A claim older than 2 min is stale and may be taken again; a confirm that fails clears its own. |
 | **sniffed_content_type** | VARCHAR(64) | Nullable | What the bytes actually are. A mismatch with the declared type rejects the upload. |
 | **bytes** | INT | Nullable | — |
 | **sha256** | CHAR(64) | Nullable | — |
@@ -958,6 +986,7 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | **pmtiles_object_path** | VARCHAR(512) | NOT NULL | Served with range-request support. |
 | **pmtiles_sha256** | CHAR(64) | NOT NULL | — |
 | **pmtiles_bytes** | BIGINT | NOT NULL | — |
+| **pack_sha256** | CHAR(64) | NOT NULL | **The whole pack's hash:** SHA-256 over one line per object, `<path under the build's prefix> <sha256>\n`, sorted by path, covering the archive, the styles and every asset. **A style's line hashes its text with the build's own prefix written as the token `{prefix}`**: the styles hold absolute URLs under `maps/<areaCode>/<buildId>/`, so hashing their final bytes would make the id depend on itself. The build hashes the token form, then writes the real prefix in; catalog's re-hash does the same. A glyph, sprite or style change changes it as surely as a new archive does. Backfilled for existing rows from their stored hashes. |
 | **style_object_path** | VARCHAR(512) | NOT NULL | Style JSON referencing only self-hosted glyphs and sprites — the Protomaps `light` flavour. |
 | **dark_style_object_path** | VARCHAR(512) | Nullable | The `dark` flavour's style, sharing the archive and glyphs; its sprite set is among `assets`. NULL for a pack built light-only, which clients draw with the light style in dark mode. |
 | **assets** | JSONB | NOT NULL | `MapPackAssets`, `{ style, files }`: the style JSON and every glyph range and sprite file, each with `{ path, sha256, bytes }`. The client verifies each before activation; there are hundreds of glyph files, which is why this is one JSONB list rather than hundreds of rows nobody queries individually. |
@@ -974,7 +1003,7 @@ A job is `stale` when `now() - last_succeeded_at` exceeds twice its cadence, and
 | **updated_at** | TIMESTAMPTZ(3) | NOT NULL | — |
 
 - **Partial unique:** `map_packs_one_published` — `(area_id) WHERE status = 'PUBLISHED'`. Publishing a new version retires the previous one in the same transaction.
-- **Objects live in the media bucket** under `maps/<areaCode>/<buildId>/`, `buildId` being the first 16 hex characters of the archive's SHA-256, so every path is immutable.
+- **Objects live in the media bucket** under `maps/<areaCode>/<buildId>/`, `buildId` being the first 16 hex characters of `pack_sha256`, so a pack that differs in any object lands in a new folder, and every path is immutable. An existing pack keeps the `buildId` its paths were registered under.
 - **Pruning never deletes an object another kept pack still uses.**
 - Retired packs' objects are kept for `MAP_PACK_RETENTION_DAYS` (30), so a client mid-download of the previous version can finish and then update, instead of failing half-way.
 - **There is no offline *content* pack table.** The places / photos / audio half of an offline pack is a manifest computed from C-1, C-4 and C-5 at request time (every asset already carries its `sha256`), versioned by delta sync's cap, and cached — the places part (the area's live Places up to the cap) as an immutable gzipped NDJSON object at `offline/<areaCode>/<lang>/<areaVersion>-<liveCount>.ndjson.gz`, named by the area's own last change and its live count so a change elsewhere reuses it and a Place moving out does not, generated on first request and deleted by a retention job once it is older than the window and no longer current. Storing it in a table would be a second copy of the corpus that could disagree with the first.

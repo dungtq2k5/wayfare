@@ -63,10 +63,43 @@ const isBegin = (args: unknown[]): boolean => {
  * pool, interactive and batch alike); the lock-bound integration spec, which asks the transaction
  * for its `lock_timeout` through a real Prisma client, fails if that changes.
  *
- * Not covered: a statement outside a transaction — a single autocommit write, or a `$transaction`
- * batch of one operation, which Prisma runs as a plain statement with no `BEGIN`.
+ * A statement outside a transaction — a single autocommit write, or a `$transaction` batch of one
+ * operation, which Prisma runs as a plain statement with no `BEGIN` — is bound by the session
+ * (`bindSession`).
  */
 const LOCK_BOUND = `SET LOCAL lock_timeout = '${REQUEST_LOCK_TIMEOUT_MS}ms'`;
+
+/** Connections whose session carries the request lock bound. */
+const sessionBound = new WeakSet<pg.PoolClient>();
+
+/**
+ * Gives a connection's session the request lock bound while a gRPC call holds it, and takes it
+ * off before anything else does: a lone statement in a call then gives up on a lock after
+ * `REQUEST_LOCK_TIMEOUT_MS` like a transaction's, while a job, a consumer or boot code still waits
+ * as long as it must. The mark sticks to the connection, so a round trip is paid only when a
+ * connection passes between a call and the rest. Runs at checkout, outside any transaction.
+ */
+async function bindSession(client: pg.PoolClient, inCall: boolean): Promise<void> {
+  if (inCall === sessionBound.has(client)) return;
+  if (inCall) {
+    await client.query(`SET lock_timeout = '${REQUEST_LOCK_TIMEOUT_MS}ms'`);
+    sessionBound.add(client);
+  } else {
+    await client.query('RESET lock_timeout');
+    sessionBound.delete(client);
+  }
+}
+
+/** `bindSession`, releasing a connection it failed on: a session in an unknown state goes. */
+async function checkedOut(client: pg.PoolClient, inCall: boolean): Promise<pg.PoolClient> {
+  try {
+    await bindSession(client, inCall);
+    return client;
+  } catch (error) {
+    client.release(error as Error);
+    throw error;
+  }
+}
 
 function timeStatements(client: pg.PoolClient, times: CallTimes): pg.PoolClient {
   const query = client.query.bind(client) as (...args: unknown[]) => unknown;
@@ -154,13 +187,18 @@ export class TimedPool extends pg.Pool {
       times.waiting.delete(started);
       times.waitMs += performance.now() - started;
     };
+    const inCall = times !== undefined;
     if (callback !== undefined) {
       super.connect((error, client, done) => {
         charge();
-        callback(
-          error,
-          client === undefined || times === undefined ? client : timeStatements(client, times),
-          done,
+        if (error !== undefined || client === undefined) {
+          callback(error, client, done);
+          return;
+        }
+        checkedOut(client, inCall).then(
+          (ready) =>
+            callback(undefined, times === undefined ? ready : timeStatements(ready, times), done),
+          (failed: unknown) => callback(failed as Error, undefined, done),
         );
       });
       return;
@@ -168,6 +206,7 @@ export class TimedPool extends pg.Pool {
     return super
       .connect()
       .finally(charge)
+      .then((client) => checkedOut(client, inCall))
       .then((client) => (times === undefined ? client : timeStatements(client, times)));
   }
 
@@ -186,7 +225,8 @@ export class TimedPool extends pg.Pool {
 
 /**
  * Runs `fn` as if serving a gRPC call: its transactions get the request lock bound and its time is
- * counted, as under `SlowCallInterceptor`. For specs that call a service directly.
+ * counted, as under `SlowCallInterceptor`. For specs that call a service directly. A Prisma query
+ * runs only once awaited: await it inside `fn`, as a handler does, or it runs outside the call.
  */
 export function inGrpcCall<T>(fn: () => T): T {
   return calls.run(newTimes(), fn);
@@ -288,6 +328,17 @@ function startSampling(): Sampling {
   }, 1_000).unref();
   sampler = { stalls, currentLoopMs };
   return sampler;
+}
+
+/** Starts the process's stall sampler, if it isn't yet: a caller's line then reads `loopMaxSince`. */
+export function sampleStalls(): void {
+  startSampling();
+}
+
+/** The event loop's worst delay from `from` (`performance.now()`) until now, from the one sampler. */
+export function loopMaxSince(from: number): number {
+  const sampling = startSampling();
+  return sampling.stalls.over(from, performance.now(), sampling.currentLoopMs()).loopMaxMs ?? 0;
 }
 
 type Outcome = 'answered' | 'failed' | 'cancelled';

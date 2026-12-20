@@ -3,9 +3,13 @@ import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { keepNormalized, RULES, stopNormalizing } from './normalize';
 
-/** The frames' widths: the desktop frame, 200 % zoom (720 CSS px) and the phone. */
+/**
+ * The frames' widths: the desktop frame, 200 % zoom (720 CSS px) and the phone; and a laptop's
+ * 1024, only for a state drawn there (a table whose columns tighten), in light and dark.
+ */
 const WIDTHS = {
   '1440': { width: 1440, height: 900 },
+  '1024': { width: 1024, height: 900 },
   '720': { width: 720, height: 900 },
   '360': { width: 360, height: 800 },
 } as const;
@@ -54,8 +58,8 @@ export async function look(
   page: Page,
   name: string,
   options: {
-    /** The narrow widths this state has a frame at (the ★ frames). */
-    extra?: ('720' | '360')[];
+    /** The narrow widths this state has a frame at (the ★ frames); 1024 in both schemes. */
+    extra?: ('1024' | '720' | '360')[];
     /** A state that exists at these widths only, such as the phone's drawer. */
     only?: Width[];
     mask?: Locator[];
@@ -89,10 +93,12 @@ export async function look(
   const toast = page.locator('[data-sonner-toast]').first();
   if (!held && (await toast.isVisible())) await toast.hover();
   const initial = page.viewportSize();
-  const widths = (Object.keys(WIDTHS) as Width[]).filter(
-    (width) => options.only === undefined || options.only.includes(width),
-  );
   const narrow: Width[] = [...(options.extra ?? []), ...(options.only ?? [])];
+  const widths = (Object.keys(WIDTHS) as Width[]).filter(
+    (width) =>
+      (options.only === undefined || options.only.includes(width)) &&
+      (width !== '1024' || narrow.includes(width)),
+  );
   const variants = SCHEMES.flatMap((scheme) => widths.map((width) => ({ scheme, width })));
 
   // The baselines first, with time stopped (the screens fixture's clock): no timer fires between
@@ -100,7 +106,8 @@ export async function look(
   // A second ahead: the clock can't pause in its past, and it moves while this call travels.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
   for (const { scheme, width } of variants) {
-    if (width !== '1440' && !(scheme === 'light' && narrow.includes(width))) continue;
+    const both = width === '1440' || (width === '1024' && narrow.includes(width));
+    if (!both && !(scheme === 'light' && narrow.includes(width))) continue;
     await settle(page, name, scheme, width, true);
     // A request that failed on the way (a loaded machine) raises the API-down banner until the next
     // read succeeds; a baseline drawn with it would be a different state.

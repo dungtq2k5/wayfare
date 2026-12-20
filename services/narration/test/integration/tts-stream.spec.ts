@@ -1,7 +1,9 @@
 // Audio tier 2 (api-endpoints-plan §4.1): the clip a tourist taps for before a job has made it,
 // stored on its way out so the next tourist is served tier 1 — and bought once, however many tap.
 import {
+  AUDIO_ASSET_RETENTION_DAYS,
   AudioStatus,
+  DAY_MS,
   NARRATION_LOCALIZATION_READY,
   NarrationLanguageScope,
   newId,
@@ -9,6 +11,7 @@ import {
   TranslationSource,
 } from '@wayfare/contracts';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioAssetsGcJob } from '../../src/modules/scheduled/audio-assets-gc.job';
 import { WINNER_BUDGET_MS } from '../../src/modules/tts-stream/tts-stream.service';
 import { FakeSpeechProvider } from '../../src/providers/speech/fake.speech-provider';
 import { outboxPayloads, testPrisma, truncateAll } from '../setup/database';
@@ -92,6 +95,39 @@ describe('the live stream', () => {
     expect((await errorOf(stream(venue.id, 'ja'))).code).toBe('LANGUAGE_NOT_ENTITLED');
     services.billing.scopes.set(ownerUserId, NarrationLanguageScope.LAUNCH);
     expect((await stream(venue.id, 'ja')).audio.length).toBeGreaterThan(0);
+  });
+});
+
+describe('audio served only by the stream', () => {
+  const aged = (id: string, daysAgo: number) =>
+    prisma.audioAsset.update({
+      where: { id },
+      data: { lastReferencedAt: new Date(Date.now() - daysAgo * DAY_MS) },
+    });
+
+  it('is kept by audio-assets-gc while it is streamed, and collected once it is not', async () => {
+    const heard = place();
+    await stream(heard.id);
+    const unheard = place({ name: 'Nhà thờ Đức Bà' });
+    await stream(unheard.id);
+    const [a, b] = await prisma.audioAsset.findMany({ orderBy: { createdAt: 'asc' } });
+    await aged(a!.id, AUDIO_ASSET_RETENTION_DAYS + 1);
+    await aged(b!.id, AUDIO_ASSET_RETENTION_DAYS + 1);
+
+    // A cache hit counts as a use, as a synthesis does (rdm-spec N-3).
+    await stream(heard.id);
+    await new AudioAssetsGcJob(prisma, services.storage).run();
+    expect((await prisma.audioAsset.findMany()).map((row) => row.id)).toEqual([a!.id]);
+  });
+
+  it('moves last_referenced_at at most once a day', async () => {
+    const target = place();
+    await stream(target.id);
+    const asset = await prisma.audioAsset.findFirstOrThrow();
+    const recent = await aged(asset.id, 0.5);
+    await stream(target.id);
+    const after = await prisma.audioAsset.findUniqueOrThrow({ where: { id: asset.id } });
+    expect(after.lastReferencedAt).toEqual(recent.lastReferencedAt);
   });
 });
 

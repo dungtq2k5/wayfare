@@ -14,7 +14,7 @@ import { AppBanner } from '../../../../places/app-banner';
 import { categoryIcon } from '@wayfare/ui/category-icon';
 import { printedCode } from '../../../../places/format';
 import { PhotoGallery } from '../../../../places/gallery';
-import { isAndroid } from '../../../../places/intent';
+import { belowAndroidFloor, isAndroid } from '../../../../places/intent';
 import { loadPlace } from '../../../../places/load';
 import { isTourCode } from '../../../../tours/load';
 import { MenuSection } from '../../../../places/menu-section';
@@ -195,7 +195,12 @@ export default async function PlacePage({ params, searchParams }: PageProps) {
         }}
       />
       {isAndroid(incoming.get('user-agent')) ? (
-        <AppBanner code={place.publicCode} host={host} t={t} />
+        <AppBanner
+          code={place.publicCode}
+          host={host}
+          t={t}
+          tooOld={belowAndroidFloor(incoming.get('user-agent'))}
+        />
       ) : null}
       {/*
         One column on a phone — the story, hours, menu, then where it is — and from 1200 px the

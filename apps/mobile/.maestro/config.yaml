@@ -18,6 +18,7 @@ flows:
   - offline/sabotage.yaml
   - account/account.yaml
   - account/sabotage.yaml
+  - push/push.yaml
   - account/google.yaml
   - tours/tours.yaml
   - tours/links.yaml

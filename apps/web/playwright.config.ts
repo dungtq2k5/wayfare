@@ -14,6 +14,11 @@ import { GATEWAY, SCREENS_STACK, WEB } from './e2e/support/stack';
  */
 const port = new URL(WEB).port;
 
+// A production build's own output is printed only if it fails: Next writes a type error to stdout,
+// which the webServer's default `stdout: 'ignore'` would drop, leaving "Failed to type check." alone.
+const quietBuild = (build: string): string =>
+  `log=$(mktemp) && (${build} > "$log" 2>&1 || { cat "$log" >&2; rm -f "$log"; exit 1; }) && rm -f "$log"`;
+
 export default defineConfig({
   testDir: 'e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -28,6 +33,8 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/screens/__screenshots__/{arg}{ext}',
   // On CI a JSON report too: a test that passed only on its retry is read from it (e2e.yml), so a
   // flaky run keeps its evidence instead of passing in silence.
+  // A passing run prints only the reporter's lines: no advice about slow files.
+  reportSlowTests: null,
   reporter:
     process.env.CI === undefined
       ? 'list'
@@ -77,7 +84,7 @@ export default defineConfig({
     // memory, gigabytes over a run, and a machine that swaps misses the gateway's deadlines.
     command:
       process.env.E2E_PRODUCTION === '1' || SCREENS_STACK
-        ? `pnpm build && pnpm exec next start --port ${port}`
+        ? `${quietBuild('pnpm build')} && pnpm exec next start --port ${port}`
         : `pnpm exec next dev --port ${port}`,
     url: `${WEB}/settings`,
     reuseExistingServer: true,

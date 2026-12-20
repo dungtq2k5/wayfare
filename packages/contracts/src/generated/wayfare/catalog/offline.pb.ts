@@ -33,12 +33,40 @@ export interface GetManifestDiffResponse {
   diffJson: string;
 }
 
+export interface AreaVersionsRequest {
+}
+
+export interface AreaVersionsResponse {
+  areas: AreaVersion[];
+}
+
+/** An active area's published map pack and content, as a holder of its pack would see them change. */
+export interface AreaVersion {
+  areaId: string;
+  nameVi: string;
+  /** Absent without a published pack. */
+  mapPackVersion?:
+    | number
+    | undefined;
+  /**
+   * The greatest sync version over the area's Places, removed and inactive ones included, and
+   * their localizations in every language (rdm-spec §1.7); 0 for an area with none.
+   */
+  contentVersion: string;
+  /** What the apps' strings name it by (`area.<code>`). */
+  code: string;
+}
+
 export const WAYFARE_CATALOG_PACKAGE_NAME = "wayfare.catalog";
 
 export interface OfflineServiceClient {
   getManifest(request: GetManifestRequest, metadata?: Metadata): Observable<GetManifestResponse>;
 
   getManifestDiff(request: GetManifestDiffRequest, metadata?: Metadata): Observable<GetManifestDiffResponse>;
+
+  /** Internal, for identity's `pack-updates-push` (ADR 0068): where each active area's pack stands. */
+
+  areaVersions(request: AreaVersionsRequest, metadata?: Metadata): Observable<AreaVersionsResponse>;
 }
 
 export interface OfflineServiceController {
@@ -51,11 +79,18 @@ export interface OfflineServiceController {
     request: GetManifestDiffRequest,
     metadata?: Metadata,
   ): Promise<GetManifestDiffResponse> | Observable<GetManifestDiffResponse> | GetManifestDiffResponse;
+
+  /** Internal, for identity's `pack-updates-push` (ADR 0068): where each active area's pack stands. */
+
+  areaVersions(
+    request: AreaVersionsRequest,
+    metadata?: Metadata,
+  ): Promise<AreaVersionsResponse> | Observable<AreaVersionsResponse> | AreaVersionsResponse;
 }
 
 export function OfflineServiceControllerMethods() {
   return function (constructor: Function) {
-    const grpcMethods: string[] = ["getManifest", "getManifestDiff"];
+    const grpcMethods: string[] = ["getManifest", "getManifestDiff", "areaVersions"];
     for (const method of grpcMethods) {
       const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
       GrpcMethod("OfflineService", method)(constructor.prototype[method], method, descriptor);

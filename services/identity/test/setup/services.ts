@@ -28,6 +28,8 @@ import { TokensService } from '../../src/modules/tokens/tokens.service';
 import { UsersService } from '../../src/modules/users/users.service';
 import { testConfig } from './database';
 import { RecordingEmailProvider } from './email';
+import { FakePushSender } from '../../src/providers/push/fake.push-sender';
+import { PushService } from '../../src/modules/push/push.service';
 
 /**
  * Every identity use case over one Prisma client. `outboxOverride` replaces outbox methods to
@@ -56,6 +58,8 @@ export function identityServices(
   const mailbox = options.mailbox ?? new RecordingEmailProvider();
   const email = new EmailService(prisma, mailbox, config);
   const dispatcher = new EmailDispatcher(email);
+  const sender = new FakePushSender();
+  const push = new PushService(sender, prisma);
   const links = new AccountLinksService();
   const emailChange = new EmailChangeService(
     prisma,
@@ -66,7 +70,16 @@ export function identityServices(
     email,
     dispatcher,
   );
-  const passwords = new PasswordService(prisma, outbox, tokens, sessions, links, email, dispatcher);
+  const passwords = new PasswordService(
+    prisma,
+    outbox,
+    tokens,
+    sessions,
+    links,
+    email,
+    dispatcher,
+    push,
+  );
   const auth = new AuthService(
     prisma,
     outbox,
@@ -78,6 +91,7 @@ export function identityServices(
     links,
     emailChange,
     dispatcher,
+    push,
   );
   const registrations = new OwnerRegistrationsService(prisma, outbox, legal, config);
   // billing, unreachable unless a spec says otherwise: every call fails closed, as the port does.
@@ -136,6 +150,7 @@ export function identityServices(
     notifications,
     email,
     dispatcher,
+    push,
   );
   const recoveriesAdvance = new AccountRecoveriesAdvanceJob(
     prisma,
@@ -173,6 +188,8 @@ export function identityServices(
     mailbox,
     email,
     dispatcher,
+    sender,
+    push,
     links,
     emailChange,
     passwords,

@@ -43,6 +43,8 @@ const PROCESS_ENV_ALLOWED = [
   '**/instrumentation.ts',
   '**/prisma.config.ts',
   '**/vitest.config.mts',
+  // Stryker's config: MUTATION_PACKAGE names the package a `mutation:<package>` script measures.
+  'stryker.config.mjs',
   '**/test/setup/**',
   // Reads OPENAPI_WRITE: the switch between comparing the spec and writing it (pnpm api:generate).
   'services/gateway/test/e2e/openapi-emit.e2e.spec.ts',

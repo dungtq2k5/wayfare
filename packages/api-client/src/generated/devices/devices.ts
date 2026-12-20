@@ -22,6 +22,7 @@ import type {
   ExchangeDeviceTokenDto,
   RecordLegalAcceptanceDto,
   RegisterDeviceDto,
+  SetDevicePacksDto,
   UpdateDeviceDto
 } from '../model';
 
@@ -369,6 +370,93 @@ export const useDevicesForget = <TError = unknown,
         TContext
       > => {
       return useMutation(getDevicesForgetMutationOptions(options), queryClient);
+    }
+    export const getDevicesSetPacksUrl = () => {
+
+
+
+
+  return `/devices/me/packs`
+}
+
+/**
+ * @summary Replace the areas whose offline packs this install holds, for pack-update pushes.
+ */
+export const devicesSetPacks = async (setDevicePacksDto: SetDevicePacksDto, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getDevicesSetPacksUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setDevicePacksDto)
+  }
+);}
+
+
+
+
+
+export const getDevicesSetPacksMutationKey = () => ['devicesSetPacks'] as const;
+
+export const getDevicesSetPacksMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof devicesSetPacks>>, TError,DevicesSetPacksMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof devicesSetPacks>>, TError,DevicesSetPacksMutationVariables, TContext> => {
+
+const mutationKey = getDevicesSetPacksMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof devicesSetPacks>>, DevicesSetPacksMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  devicesSetPacks(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DevicesSetPacksMutationResult = NonNullable<Awaited<ReturnType<typeof devicesSetPacks>>>
+    export type DevicesSetPacksMutationBody = SetDevicePacksDto
+    export type DevicesSetPacksMutationError = unknown
+    export type DevicesSetPacksMutationVariables = {data: SetDevicePacksDto}
+
+    /**
+ * @summary Replace the areas whose offline packs this install holds, for pack-update pushes.
+ */
+export const useDevicesSetPacks = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof devicesSetPacks>>, TError,DevicesSetPacksMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof devicesSetPacks>>,
+        TError,
+        DevicesSetPacksMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDevicesSetPacksMutationOptions(options), queryClient);
     }
     export const getDevicesAcceptPolicyUrl = () => {
 

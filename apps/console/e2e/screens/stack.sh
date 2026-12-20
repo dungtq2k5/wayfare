@@ -15,7 +15,7 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../../../.." && pwd)
 cd "$repo"
-compose=(docker compose -p wayfare-screens -f compose.yaml -f infra/docker/compose.screens.yaml)
+compose=(docker compose --progress quiet -p wayfare-screens -f compose.yaml -f infra/docker/compose.screens.yaml)
 # CI's end-to-end jobs lay the image build cache over it (infra/docker/compose.ci.yaml).
 [[ -n "${STACK_COMPOSE_FILE:-}" ]] && compose+=(-f "$STACK_COMPOSE_FILE")
 infra=(identity-db catalog-db narration-db billing-db analytics-db redis nats mailpit fake-gcs)
@@ -26,6 +26,18 @@ case "${STACK_SUITE:-screens}" in
   flows) seed_day=() ;;
   *) echo "STACK_SUITE: screens or flows" >&2; exit 2 ;;
 esac
+
+# A host step's own output (turbo, Prisma, the seeds) is kept and printed only if the step fails,
+# so a passing reset says one line. Compose is quiet by its own flag; a failed step's containers
+# are printed by on_exit below.
+quietly() {
+  local log status=0
+  log=$(mktemp)
+  "$@" > "$log" 2>&1 || status=$?
+  if [[ "$status" -ne 0 ]]; then cat "$log" >&2; fi
+  rm -f "$log"
+  return "$status"
+}
 
 # A host-side step's addresses for this stack: its database, and the shared Redis, NATS, mail and
 # bucket (a seed that boots its service's app connects to them all).
@@ -41,11 +53,11 @@ on() {
 
 up() {
   "${compose[@]}" up -d --wait "${infra[@]}"
-  pnpm --silent turbo run build --filter='./services/*' --output-logs=errors-only
+  quietly pnpm --silent turbo run build --filter='./services/*' --output-logs=errors-only
   for s in "${apps[@]:0:5}"; do
-    on "$s" pnpm --silent --filter "@wayfare/$s" db:deploy
+    quietly on "$s" pnpm --silent --filter "@wayfare/$s" db:deploy
   done
-  on catalog pnpm --silent --filter @wayfare/catalog storage:setup -- \
+  quietly on catalog pnpm --silent --filter @wayfare/catalog storage:setup -- \
     --cors-origin http://localhost:5183 --cors-origin http://localhost:5184
   "${compose[@]}" --profile apps up -d --build --wait "${apps[@]}"
   # turbo.json's order for `pnpm seed:dev`: identity's owners open their billing accounts (by event),
@@ -56,12 +68,12 @@ up() {
   # and catalog's Venues went live against it, so *My stats* and the dashboards draw the same dates
   # every run; for the flows both seeds count to yesterday.
   for s in identity billing narration catalog analytics; do
-    on "$s" env "${seed_day[@]}" STRIPE_SECRET_KEY= STRIPE_PRICE_GROWTH_MONTHLY= STRIPE_PRICE_GROWTH_ANNUAL= \
+    quietly on "$s" env "${seed_day[@]}" STRIPE_SECRET_KEY= STRIPE_PRICE_GROWTH_MONTHLY= STRIPE_PRICE_GROWTH_ANNUAL= \
       STRIPE_PRICE_PRO_MONTHLY= STRIPE_PRICE_PRO_ANNUAL= \
       pnpm --silent --filter "@wayfare/$s" seed:dev
   done
   # The suite's super admin (e2e/support/people.ts), unless the environment names another.
-  on identity env \
+  quietly on identity env \
     "BOOTSTRAP_SUPER_ADMIN_EMAIL=${BOOTSTRAP_SUPER_ADMIN_EMAIL:-superadmin@wayfare.local}" \
     "BOOTSTRAP_SUPER_ADMIN_PASSWORD=${BOOTSTRAP_SUPER_ADMIN_PASSWORD:-super admin pass 1}" \
     pnpm --silent --filter @wayfare/identity bootstrap:super-admin

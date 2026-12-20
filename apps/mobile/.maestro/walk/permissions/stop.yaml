@@ -1,0 +1,9 @@
+# Stops the walk: Stop stays on the card's bottom row whatever note comes in, so one tap.
+appId: app.wayfare
+---
+- tapOn:
+    text: 'Stop the walk'
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'Start walk'
+    timeout: 40000

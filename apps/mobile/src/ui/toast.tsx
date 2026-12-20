@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { Icon } from '../theme/icon';
 import { useDuration } from '../theme/use-duration';
@@ -60,6 +61,8 @@ export function ToastHost() {
       useNativeDriver: true,
     }).start();
   }, [toast, duration, opacity]);
+  // Above the tab bar, which takes the system navigation bar's height too.
+  const bottomInset = useSafeAreaInsets().bottom;
   if (toast === null) return null;
   return (
     <Animated.View
@@ -71,7 +74,7 @@ export function ToastHost() {
         right: space[4],
         ...(toast.placement === 'top'
           ? { top: MAP_TOP_TOAST }
-          : { bottom: TAB_BAR_CLEARANCE + (toast.lift ?? 0) }),
+          : { bottom: TAB_BAR_CLEARANCE + bottomInset + (toast.lift ?? 0) }),
       }}
       className="flex-row items-center gap-3 rounded-lg bg-foreground px-4 py-3 elevation-2"
     >

@@ -19,11 +19,12 @@ describe('the navigation (K5)', () => {
       ['nav.group.insights', ['nav.analytics']],
       ['nav.group.people', ['nav.users', 'nav.recoveries', 'nav.audit']],
       ['nav.group.billing', ['nav.billingAccounts', 'nav.stripeEvents']],
+      ['nav.group.system', ['nav.scheduledJobs']],
     ]);
   });
 
-  it('gives a super admin *Plans* too, last group (K11)', () => {
-    expect(labels(SYSTEM_ROLE_GRANTS[SystemRole.SUPER_ADMIN]).at(-1)).toEqual([
+  it('gives a super admin *Plans* too, in Billing (K11)', () => {
+    expect(labels(SYSTEM_ROLE_GRANTS[SystemRole.SUPER_ADMIN]).at(-2)).toEqual([
       'nav.group.billing',
       ['nav.plans', 'nav.billingAccounts', 'nav.stripeEvents'],
     ]);
@@ -51,6 +52,15 @@ describe('the navigation (K5)', () => {
         ([group]) => group,
       ),
     ).toEqual(['nav.group.business', 'nav.group.review']);
+  });
+
+  it('shows System, last, to whoever reads the scheduled jobs (round 41)', () => {
+    expect(labels(['job.read', 'audit.read']).at(-1)).toEqual([
+      'nav.group.system',
+      ['nav.scheduledJobs'],
+    ]);
+    expect(navItemFor('/jobs')?.anyOf).toEqual(['job.read']);
+    expect(labels(['audit.read']).map(([group]) => group)).not.toContain('nav.group.system');
   });
 
   it('leaves out what a narrow role lacks, and the groups it empties (C8b)', () => {

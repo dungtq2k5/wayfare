@@ -185,7 +185,7 @@ export default function ExploreScreen() {
 
   if (view === 'tours') {
     return (
-      <SafeAreaView className="flex-1 bg-background">
+      <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
         <ExploreTours
           header={
             <View className="gap-3">
@@ -201,7 +201,7 @@ export default function ExploreScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       <FlatList
         data={failed || localFailed || loading ? [] : items}
         keyExtractor={(item) => (item.kind === 'header' ? item.id : item.row.id)}

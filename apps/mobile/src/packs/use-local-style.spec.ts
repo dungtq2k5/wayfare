@@ -20,7 +20,9 @@ const withMap = (styleDark: string | null) =>
 const read = async (areaId: string | undefined, dark: boolean) => {
   const rendered = await renderHook(() => useLocalStyle(areaId, dark));
   await settle();
-  return rendered.current() as { name: string; sources: { map: { url: string } } } | null;
+  const style = rendered.current() as { name: string; sources: { map: { url: string } } } | null;
+  rendered.unmount();
+  return style;
 };
 
 disk.files.set('file:///doc/packs/a1/map/2/style.json', new TextEncoder().encode(style('light')));

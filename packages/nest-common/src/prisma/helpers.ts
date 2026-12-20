@@ -66,7 +66,8 @@ export const PG_POOL_OPTIONS = { idleTimeoutMillis: 0, keepAlive: true } as cons
  * How long a statement in a request's transaction may wait on another transaction's lock: under
  * the gateway's 2 s deadline (`DEFAULT_GRPC_DEADLINE_MS`), so a call blocked by a lock fails and
  * rolls back while its caller still waits, instead of committing after the caller gave up. Set on
- * every transaction a gRPC call opens (`TimedPool`).
+ * every transaction a gRPC call opens and on the session of every connection it takes, so a lone
+ * statement is bound too (`TimedPool`).
  */
 export const REQUEST_LOCK_TIMEOUT_MS = 1_500;
 

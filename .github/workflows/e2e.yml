@@ -120,7 +120,7 @@ jobs:
       - name: ${{ matrix.name }}
         id: suite
         run: >-
-          pnpm --filter @wayfare/${{ matrix.app }} ${{ matrix.run }}
+          pnpm --silent --filter @wayfare/${{ matrix.app }} ${{ matrix.run }}
           ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }}
 
       # A test that failed and then passed on its retry passes the job: it is named in a warning,

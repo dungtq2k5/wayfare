@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { renderHook, settle } from '@wayfare/ui/testing';
+import { act } from 'react';
+import { renderHook } from '@wayfare/ui/testing';
 import { DESK, TABLET, useMediaQuery } from './use-media-query';
 
 /** A media query list the test flips. */
@@ -33,8 +34,10 @@ describe('useMediaQuery (the handoff’s widths)', () => {
     const media = fakeMatchMedia(false);
     const rendered = await renderHook(() => useMediaQuery(TABLET));
     expect(rendered.current()).toBe(false);
-    media.flip(true);
-    await settle();
+    await act(async () => {
+      media.flip(true);
+      await Promise.resolve();
+    });
     expect(rendered.current()).toBe(true);
     rendered.unmount();
     expect(media.listeners.size).toBe(0);

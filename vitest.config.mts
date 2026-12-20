@@ -175,6 +175,16 @@ export const coverageExclude = [
  */
 const coverageBar = { lines: 90, branches: 90 };
 
+/**
+ * Under Stryker (`pnpm mutation:<package>`), only that package's unit project: its Vitest runner has
+ * no project option, and every other project would run for each mutant. Unset, every project.
+ */
+const mutationProject = process.env.MUTATION_PACKAGE;
+const onlyForMutation = <T extends { test?: { name?: string } }>(projects: T[]): T[] =>
+  mutationProject === undefined
+    ? projects
+    : projects.filter((project) => project.test?.name === `unit:${mutationProject}`);
+
 export default defineConfig({
   test: {
     // Both tiers write a blob report (`test:coverage`, `test:integration:coverage`); the merge
@@ -186,7 +196,7 @@ export default defineConfig({
       thresholds: process.argv.includes('--merge-reports') ? coverageBar : {},
       reporter: ['text-summary', 'json-summary', 'html', 'lcov'],
     },
-    projects: [
+    projects: onlyForMutation([
       unit('contracts', './packages/contracts', ['src/**/*.spec.ts']),
       unit('core', './packages/core', ['src/**/*.spec.ts']),
       unit('nest-common', './packages/nest-common', ['src/**/*.spec.ts']),
@@ -202,7 +212,15 @@ export default defineConfig({
       unit('narration', './services/narration', ['src/**/*.spec.ts']),
       unit('billing', './services/billing', ['src/**/*.spec.ts']),
       unit('analytics', './services/analytics', ['src/**/*.spec.ts']),
-      unit('gateway', './services/gateway', ['src/**/*.spec.ts', 'test/e2e/**/*.spec.ts']),
+      // Its e2e specs boot the whole app, so under Stryker each mutant would rerun them all: mutation
+      // measures the unit tier, as for every service, and the e2e proves the rest.
+      unit(
+        'gateway',
+        './services/gateway',
+        mutationProject === 'gateway'
+          ? ['src/**/*.spec.ts']
+          : ['src/**/*.spec.ts', 'test/e2e/**/*.spec.ts'],
+      ),
       unit('config', './packages/config', ['markdownlint/**/*.spec.ts']),
       // Repo-wide rules as tests (conventions §17.4); also a named step in pr.yml.
       unit('guards', './packages/config', ['guards/**/*.spec.ts']),
@@ -224,6 +242,6 @@ export default defineConfig({
       integration('narration', ['test/integration/**/*.spec.ts']),
       integration('billing', ['test/integration/**/*.spec.ts']),
       integration('analytics', ['test/integration/**/*.spec.ts']),
-    ],
+    ]),
   },
 });

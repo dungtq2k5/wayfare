@@ -14,10 +14,10 @@ appId: app.wayfare
     element: 'Offline · from your District 1 centre download.'
     timeout: 60000
 - scrollUntilVisible:
-    element: '.*Bưu điện.*'
+    element: '.*(Bưu điện|Post Office).*'
     direction: UP
     timeout: 60000
-- tapOn: '.*Bưu điện.*'
+- tapOn: '.*(Bưu điện|Post Office).*'
 - takeScreenshot: offline-in-use-detail
 - tapOn: 'Play narration.*'
 - extendedWaitUntil:

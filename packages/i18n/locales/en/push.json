@@ -1,0 +1,8 @@
+{
+  "pack-update.title": "Updates for {area}",
+  "pack-update.body": "Places in your offline download changed. Tap to update it.",
+  "account-security.title": "Check your Wayfare account",
+  "account-security.body": "Someone signed in or the password changed. If this wasn't you, open Wayfare to secure your account.",
+  "channel.pack-updates": "Offline download updates",
+  "channel.account-security": "Account security"
+}

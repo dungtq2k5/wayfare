@@ -12,6 +12,7 @@ import type { ConnectionOptions } from 'bullmq';
 import type { ReadinessCheck } from '../health/readiness';
 import type { RawSqlTx } from '../prisma/helpers';
 import { JobRunRecorder } from './job-run.recorder';
+import { JobsGrpcController } from './jobs-grpc.controller';
 
 /**
  * One scheduled job (conventions §7.3): a `<subject>-<verb>.job.ts` class whose `run(now)` is what
@@ -48,6 +49,32 @@ export interface JobsOptions {
 }
 
 const JOBS_OPTIONS = Symbol('JOBS_OPTIONS');
+
+/** A job's `job_runs` row (rdm-spec §2.12), as read for `ListJobs`. */
+export interface JobRunRow {
+  readonly lastStartedAt: Date | null;
+  readonly lastSucceededAt: Date | null;
+  readonly lastFailedAt: Date | null;
+  readonly consecutiveFailures: number;
+  readonly lastDurationMs: number | null;
+  readonly lastError: string | null;
+}
+
+/** One expected job, its last runs, and whether a run of it is active or queued now. */
+export interface ExpectedJob {
+  readonly name: string;
+  readonly everyMs: number;
+  readonly cron?: string;
+  /** Null while the job has never started. */
+  readonly run: JobRunRow | null;
+  readonly running: boolean;
+}
+
+/** What asking for a run came to. */
+export type RunNowOutcome = 'accepted' | 'unknown' | 'running' | 'disabled';
+
+/** The BullMQ states a run is in while it is active or queued; `delayed` is the next scheduled run. */
+const BUSY_STATES = ['active', 'waiting', 'prioritized', 'waiting-children'] as const;
 
 /**
  * Throws unless the jobs handed to `JobsModule` are, by name, exactly the service's
@@ -144,6 +171,51 @@ export class JobScheduler implements OnApplicationBootstrap, OnApplicationShutdo
     this.worker.on('error', (error) => this.logger.error({ err: error.message }, 'worker error'));
   }
 
+  /** Every expected job, by name, with its `job_runs` row and whether it is running. */
+  async list(): Promise<ExpectedJob[]> {
+    const rows = await this.options.db.$queryRaw<
+      (JobRunRow & { jobName: string })[]
+    >`SELECT job_name AS "jobName", last_started_at AS "lastStartedAt",
+             last_succeeded_at AS "lastSucceededAt", last_failed_at AS "lastFailedAt",
+             consecutive_failures AS "consecutiveFailures", last_duration_ms AS "lastDurationMs",
+             last_error AS "lastError"
+      FROM job_runs`;
+    const byName = new Map(rows.map(({ jobName, ...run }) => [jobName, run]));
+    const busy = await this.busyNames();
+    return this.options.jobs
+      .map((job) => ({
+        name: job.name,
+        everyMs: job.everyMs,
+        ...(job.cron === undefined ? {} : { cron: job.cron }),
+        run: byName.get(job.name) ?? null,
+        running: busy.has(job.name),
+      }))
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  }
+
+  /**
+   * Enqueues one run of a job on this service's queue (api-endpoints-plan §13): the one worker runs
+   * it in turn with the scheduled runs and records it in `job_runs`. A run already active or queued
+   * refuses it; the fixed job id keeps two requests at once from queueing two runs.
+   */
+  async runNow(name: string): Promise<RunNowOutcome> {
+    if (!this.options.jobs.some((job) => job.name === name)) return 'unknown';
+    if (this.queue === null) return 'disabled';
+    if ((await this.busyNames()).has(name)) return 'running';
+    await this.queue.add(
+      name,
+      {},
+      { jobId: `run-now-${name}`, removeOnComplete: true, removeOnFail: true },
+    );
+    return 'accepted';
+  }
+
+  private async busyNames(): Promise<Set<string>> {
+    if (this.queue === null) return new Set();
+    const jobs = await this.queue.getJobs([...BUSY_STATES]);
+    return new Set(jobs.filter((job) => job !== undefined).map((job) => job.name));
+  }
+
   /** Readiness: the queue's Redis answers. Always ready when jobs are disabled. */
   readinessCheck(): ReadinessCheck {
     return {
@@ -182,6 +254,7 @@ export class JobsModule {
         },
         JobScheduler,
       ],
+      controllers: [JobsGrpcController],
       exports: [JobScheduler],
     };
   }

@@ -25,6 +25,7 @@ vi.mock('../walk/controller', () => ({ resetWalk: step('walk', Promise.resolve()
 vi.mock('../walk/geofence-places', () => ({ dropWalkPlaces: step('walk places') }));
 vi.mock('../session', () => ({ accountSession: { end: step('session', Promise.resolve()) } }));
 vi.mock('../session/account-store', () => ({ resetAccountState: step('account') }));
+vi.mock('../push/push-store', () => ({ resetPushState: step('push') }));
 const stores = vi.hoisted(() => ({
   app: { setState: vi.fn() },
   network: { setState: vi.fn() },
@@ -50,7 +51,15 @@ describe('Forget this install', () => {
     expect(order[0]).toBe('player');
     expect(order.slice(1, 3)).toEqual(['session', 'account']);
     expect(order).toEqual(
-      expect.arrayContaining(['walk', 'heard', 'audio', 'packs', 'places', 'persisted queries']),
+      expect.arrayContaining([
+        'push',
+        'walk',
+        'heard',
+        'audio',
+        'packs',
+        'places',
+        'persisted queries',
+      ]),
     );
     expect(stores.queries.clear).toHaveBeenCalled();
     expect(stores.app.setState).toHaveBeenCalledWith({ currentAreaId: null });

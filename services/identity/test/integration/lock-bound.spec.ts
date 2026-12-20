@@ -1,6 +1,6 @@
-// The request lock bound (nest-common `TimedPool`): every transaction opened while serving a gRPC
-// call waits at most REQUEST_LOCK_TIMEOUT_MS on a lock; outside a call — a job, a consumer, boot —
-// it waits as long as it must. Asked through a real Prisma client, so a Prisma upgrade that changes
+// The request lock bound (nest-common `TimedPool`): every statement run while serving a gRPC call,
+// in a transaction or alone, waits at most REQUEST_LOCK_TIMEOUT_MS on a lock; outside a call — a
+// job, a consumer, boot — it waits as long as it must. Asked through a real Prisma client, so a Prisma upgrade that changes
 // how a transaction opens fails here.
 import { inGrpcCall, isLockTimeout, REQUEST_LOCK_TIMEOUT_MS } from '@wayfare/nest-common';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -89,6 +89,41 @@ describe('the request lock bound', () => {
     });
     expect(after.updatedAt).toEqual(before.updatedAt);
     await expect(inGrpcCall(() => touch(id))).resolves.toBe(1);
+  });
+
+  it('gives up on a held row with a lone write inside a call, writing nothing', async () => {
+    const { id, release } = await holdUser();
+    const before = await prisma.user.findUniqueOrThrow({
+      where: { id },
+      select: { updatedAt: true },
+    });
+    const started = performance.now();
+    // Awaited inside the call, as a handler does: a Prisma query only runs once awaited.
+    const error: unknown = await inGrpcCall(
+      async () =>
+        await prisma.$executeRaw`UPDATE users SET updated_at = now() WHERE id = ${id}::uuid`,
+    ).catch((caught: unknown) => caught);
+    expect(isLockTimeout(error)).toBe(true);
+    expect(performance.now() - started).toBeGreaterThan(REQUEST_LOCK_TIMEOUT_MS - 100);
+    expect(performance.now() - started).toBeLessThan(REQUEST_LOCK_TIMEOUT_MS + 1_000);
+    await release();
+    const after = await prisma.user.findUniqueOrThrow({
+      where: { id },
+      select: { updatedAt: true },
+    });
+    expect(after.updatedAt).toEqual(before.updatedAt);
+  });
+
+  it('takes the bound off a connection a call used before a job’s statement runs on it', async () => {
+    type Session = { pid: number; lock_timeout: string }[];
+    const session = () =>
+      prisma.$queryRaw<Session>`SELECT pg_backend_pid() AS pid, current_setting('lock_timeout') AS lock_timeout`;
+    const [inCall] = await inGrpcCall(async () => await session());
+    expect(inCall!.lock_timeout).toBe(BOUND);
+    // The pool hands back the connection released last, so the job's statement meets the same one.
+    const [job] = await session();
+    expect(job!.pid).toBe(inCall!.pid);
+    expect(job!.lock_timeout).toBe('0');
   });
 
   it('lets a transaction outside any call — a job’s — wait until the row is free', async () => {

@@ -12,6 +12,7 @@ import { askWalkPrompt } from './prompt';
 import { useWalkStore } from './store';
 import { walkCardLift } from './toast-lift';
 import { refreshPermission } from '../location/location-store';
+import { markNotificationsAsked } from '../push/push-store';
 
 /** The platform behind the start flow: Android's permissions and the tourist's answers. */
 export const platformDeps: PermissionDeps = {
@@ -35,6 +36,7 @@ export const platformDeps: PermissionDeps = {
     Number(Platform.Version) >= 33 &&
     !(await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)),
   requestNotifications: async () => {
+    markNotificationsAsked();
     await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
   },
   openAppSettings: () => void Linking.openSettings(),

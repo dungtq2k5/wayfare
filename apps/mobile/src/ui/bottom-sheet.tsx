@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { space } from '@wayfare/design-tokens/tokens';
 import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 
 /**
@@ -21,6 +23,8 @@ export function BottomSheet({
   children: ReactNode;
 }) {
   const keyboard = useAnimatedKeyboard();
+  // Its foot clears the system's navigation bar, which draws over the app edge to edge.
+  const bottomInset = useSafeAreaInsets().bottom;
   const lifted = useAnimatedStyle(() => ({
     flex: 1,
     justifyContent: 'flex-end',
@@ -35,7 +39,10 @@ export function BottomSheet({
           onPress={onClose}
           className="absolute inset-0 bg-overlay/50"
         />
-        <View className="max-h-full gap-3 rounded-t-2xl bg-card p-4 elevation-3">
+        <View
+          style={{ paddingBottom: space[4] + bottomInset }}
+          className="max-h-full gap-3 rounded-t-2xl bg-card p-4 elevation-3"
+        >
           <View className="h-1 w-10 self-center rounded-full bg-muted" />
           {children}
         </View>

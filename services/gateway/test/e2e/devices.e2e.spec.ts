@@ -227,6 +227,41 @@ describe('the other device routes', () => {
     expect(anonymous.body.error.code).toBe('UNAUTHENTICATED');
   });
 
+  it('passes the UI language and a token, and pushToken: null as a clear', async () => {
+    gateway.identity.devices.handlers.updateDevice = () =>
+      Promise.resolve({ device: { deviceId, appVersion: '1.1.0', contentLocale: 'ja' } });
+    const patch = (body: object) =>
+      request(server())
+        .patch('/api/v1/devices/me')
+        .set('X-Wayfare-Client', 'mobile')
+        .set('Authorization', `Bearer ${deviceToken(deviceId)}`)
+        .send(body);
+    expect((await patch({ uiLocale: 'vi', pushToken: 'fcm-token' })).status).toBe(200);
+    expect(gateway.identity.devices.calls.at(-1)?.request).toEqual({
+      uiLocale: 'vi',
+      pushToken: 'fcm-token',
+    });
+    expect((await patch({ pushToken: null })).status).toBe(200);
+    expect(gateway.identity.devices.calls.at(-1)?.request).toEqual({ clearPushToken: true });
+  });
+
+  it('replaces the packs the install holds: 204, at most 50 unique area ids', async () => {
+    gateway.identity.devices.handlers.setDevicePacks = () => Promise.resolve({});
+    const put = (areaIds: unknown) =>
+      request(server())
+        .put('/api/v1/devices/me/packs')
+        .set('X-Wayfare-Client', 'mobile')
+        .set('Authorization', `Bearer ${deviceToken(deviceId)}`)
+        .send({ areaIds });
+    const area = newId();
+    const res = await put([area]);
+    expect(res.status).toBe(204);
+    expect(gateway.identity.devices.calls.at(-1)?.request).toEqual({ areaIds: [area] });
+    expect((await put(Array.from({ length: 51 }, () => newId()))).status).toBe(400);
+    expect((await put([area, area])).status).toBe(400);
+    expect((await put(['not-a-uuid'])).status).toBe(400);
+  });
+
   it('forgets the device: 204 with no body', async () => {
     gateway.identity.devices.handlers.forgetDevice = () => Promise.resolve({});
     const res = await request(server())

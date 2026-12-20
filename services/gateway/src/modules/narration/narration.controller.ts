@@ -127,7 +127,8 @@ export class NarrationController {
 
   @Post('tts/stream-ticket')
   @Auth('DEVICE')
-  @RateLimit('NARRATION_ON_DEMAND')
+  // A ticket buys nothing by itself: its stream is charged to the device when it is redeemed.
+  @RateLimit('DEVICE_WRITE')
   @NoStore()
   @ApiOperation({
     summary:
@@ -144,7 +145,8 @@ export class NarrationController {
 
   @Get('tts/stream/:ticket')
   @Auth('PUBLIC')
-  @RateLimit('PUBLIC_READ')
+  // The network's outer cap; the ticket's device is charged NARRATION_ON_DEMAND once it is read.
+  @RateLimit('STREAM_TICKET')
   // An `<audio src>` sends no client header; the ticket stands in for it and for the device.
   @SkipClientHeader()
   @NoStore()

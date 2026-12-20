@@ -1,12 +1,16 @@
 import { AuditAction, AuditActorType, AuditResourceType, newId } from '@wayfare/contracts';
 import type { AuditRecordPayload } from '@wayfare/contracts';
+import { OutboxService } from '@wayfare/nest-common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { describe, expect, it, vi } from 'vitest';
 import { AuditService } from './audit.service';
 
 function service(create: (args: unknown) => Promise<unknown>) {
   const prisma = { auditLog: { create: vi.fn(create) } };
-  return { audit: new AuditService(prisma as unknown as PrismaService), prisma };
+  return {
+    audit: new AuditService(prisma as unknown as PrismaService, new OutboxService()),
+    prisma,
+  };
 }
 
 const system: AuditRecordPayload = {

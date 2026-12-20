@@ -7,7 +7,7 @@
 
 export interface SetRolePermissionsDto {
   /**
-     * @maxItems 40
+     * @maxItems 42
      * @items.pattern ^[a-z_]+(\.[a-z_]+)+$
      */
   permissionCodes: string[];

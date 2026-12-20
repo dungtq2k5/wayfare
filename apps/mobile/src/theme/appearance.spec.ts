@@ -57,7 +57,9 @@ describe('the app’s appearance', () => {
   it('reads the stored choice', async () => {
     const rendered = await renderHook(() => useAppearance());
     expect(rendered.current()).toBe('system');
-    act(() => useAppStore.getState().setAppearance('dark'));
+    act(() => {
+      useAppStore.getState().setAppearance('dark');
+    });
     await settle();
     expect(rendered.current()).toBe('dark');
   });

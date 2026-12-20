@@ -27,6 +27,7 @@ import { DevicesModule } from './modules/devices/devices.module';
 import { EmailChangeModule } from './modules/email-change/email-change.module';
 import { EmailWebhooksModule } from './modules/email-webhooks/email-webhooks.module';
 import { EmailModule } from './modules/email/email.module';
+import { PushModule } from './modules/push/push.module';
 import { EntitlementsChangedConsumer } from './modules/entitlements-changed/entitlements-changed.consumer';
 import { EntitlementsChangedModule } from './modules/entitlements-changed/entitlements-changed.module';
 import { SubmissionReviewedConsumer } from './modules/submission-reviewed/submission-reviewed.consumer';
@@ -43,6 +44,7 @@ import { ActionTokensPruneJob } from './modules/scheduled/action-tokens-prune.jo
 import { AuditPruneJob } from './modules/scheduled/audit-prune.job';
 import { DevicesPruneJob } from './modules/scheduled/devices-prune.job';
 import { EmailDeliveriesPruneJob } from './modules/scheduled/email-deliveries-prune.job';
+import { PackUpdatesPushJob } from './modules/scheduled/pack-updates-push.job';
 import { NotificationsPruneJob } from './modules/scheduled/notifications-prune.job';
 import { OwnerPiiRedactJob } from './modules/scheduled/owner-pii-redact.job';
 import { SessionsPruneJob } from './modules/scheduled/sessions-prune.job';
@@ -93,6 +95,7 @@ export class AppModule {
         OutboxModule,
         AuditModule,
         EmailModule,
+        PushModule,
         AccountLinksModule,
         EmailChangeModule,
         PasswordModule,
@@ -133,6 +136,7 @@ export class AppModule {
             ActionTokensPruneJob,
             AuditPruneJob,
             EmailDeliveriesPruneJob,
+            PackUpdatesPushJob,
           ],
           useFactory: (
             config: IdentityConfig,
@@ -145,6 +149,7 @@ export class AppModule {
             tokens: ActionTokensPruneJob,
             audit: AuditPruneJob,
             deliveries: EmailDeliveriesPruneJob,
+            packUpdates: PackUpdatesPushJob,
           ) => ({
             service: 'identity',
             redisUrl: config.get('REDIS_URL', { infer: true }),
@@ -158,6 +163,7 @@ export class AppModule {
               tokens,
               audit,
               deliveries,
+              packUpdates,
               outboxPruneJob(prisma),
             ],
             expected: SCHEDULED_JOBS,

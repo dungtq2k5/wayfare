@@ -1,0 +1,34 @@
+# W5 and W5b: location refused, *Try again*, refused again, so Android won't ask again; *Not now*
+# leaves the Map with no walk. Ends with the permission refused for good: permissions.sh clears it.
+#   maestro test apps/mobile/.maestro/walk/permissions/refuse.yaml
+appId: app.wayfare
+---
+- runFlow: fresh.yaml
+- tapOn:
+    id: 'com.android.permissioncontroller:id/permission_deny_button'
+- extendedWaitUntil:
+    visible: 'A walk needs your location'
+    timeout: 10000
+- assertVisible: 'Wayfare uses it to know when you reach a place.*'
+- tapOn: 'Try again'
+# Asked a second time, Android's refusal is "Don't allow" for good.
+- tapOn:
+    id: 'com.android.permissioncontroller:id/permission_deny_and_dont_ask_again_button'
+- extendedWaitUntil:
+    visible: 'Android won.t ask again.*'
+    timeout: 10000
+- assertVisible: 'Open settings'
+- tapOn: 'Not now'
+- assertVisible: 'Start walk'
+- assertNotVisible: 'Walking · 0 min'
+# Once refused for good, Start walk goes straight to W5b: Android is not asked.
+- tapOn:
+    text: 'Start walk'
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'Android won.t ask again.*'
+    timeout: 10000
+- assertNotVisible:
+    id: 'com.android.permissioncontroller:id/grant_dialog'
+- tapOn: 'Not now'
+- assertVisible: 'Start walk'

@@ -21,6 +21,8 @@ service DeviceService {
   rpc UpdateDevice(UpdateDeviceRequest) returns (UpdateDeviceResponse);
   // Forgets the calling device and revokes its sessions.
   rpc ForgetDevice(ForgetDeviceRequest) returns (ForgetDeviceResponse);
+  // Replaces the areas whose offline packs the calling device holds (rdm-spec I-16).
+  rpc SetDevicePacks(SetDevicePacksRequest) returns (SetDevicePacksResponse);
 }
 
 message RegisterDeviceRequest {
@@ -57,6 +59,10 @@ message UpdateDeviceRequest {
   optional string os_version = 2;
   optional string content_locale = 3;
   optional string push_token = 4;
+  // The app's UI language: its pushes' language (ADR 0068).
+  optional string ui_locale = 5;
+  // Clears the push token (`pushToken: null`); never sent with `push_token`.
+  optional bool clear_push_token = 6;
 }
 
 message UpdateDeviceResponse {
@@ -73,3 +79,10 @@ message DeviceView {
 message ForgetDeviceRequest {}
 
 message ForgetDeviceResponse {}
+
+message SetDevicePacksRequest {
+  // At most MAX_DEVICE_PACKS, unique; unknown areas are kept, not checked.
+  repeated string area_ids = 1;
+}
+
+message SetDevicePacksResponse {}

@@ -11,23 +11,52 @@ import { zInstant } from '../common/time';
 export const MAX_MAP_PACK_BYTES = 60_000_000;
 
 /**
- * The glyph files a map pack carries per font stack (architecture §6): Latin, Latin Extended A
- * and B, Latin Extended Additional — without U+1E00–1EFF Vietnamese names lose letters — and
- * general punctuation. Each file holds 256 code points.
+ * The glyph files a map pack carries with real glyphs, per font stack (architecture §6): the
+ * scripts a name in Vietnam plausibly carries. Latin, Latin Extended A and B, Greek and Coptic,
+ * Cyrillic and its supplement, Latin Extended Additional (without U+1E00–1EFF Vietnamese names lose
+ * letters), Greek Extended and general punctuation. Each file holds 256 code points. Another
+ * script's range is left out: the map logs a missing file for it, harmless, and the pack stays
+ * small (every range would be 768 files a pack, most of them empty).
  */
 export const MAP_PACK_GLYPH_RANGES = [
   '0-255',
   '256-511',
   '512-767',
+  '768-1023',
+  '1024-1279',
+  '1280-1535',
   '7680-7935',
+  '7936-8191',
   '8192-8447',
+  '8448-8703',
 ] as const;
 
 /** Where a pack's objects live in the media bucket (rdm-spec C-14): `maps/<areaCode>/<buildId>/`. */
 export const mapPackPrefix = (areaCode: string, buildId: string) => `maps/${areaCode}/${buildId}/`;
 
-/** A build's id: the first 16 hex characters of its archive's SHA-256 (rdm-spec C-14). */
-export const mapPackBuildId = (pmtilesSha256: string) => pmtilesSha256.slice(0, 16);
+/** A build's id: the first 16 hex characters of its `pack_sha256` (rdm-spec C-14). */
+export const mapPackBuildId = (packSha256: string) => packSha256.slice(0, 16);
+
+/** What a style's `pack_sha256` line hashes in place of its build's own prefix (rdm-spec C-14). */
+export const MAP_PACK_PREFIX_TOKEN = '{prefix}';
+
+/**
+ * A pack's `pack_sha256` (rdm-spec C-14): `sha256` over one line per object, `<path under the
+ * prefix> <sha256>\n`, sorted by path (code units), the archive, the styles and every asset. A
+ * style's sha256 is its text's with the prefix written as `MAP_PACK_PREFIX_TOKEN`; the caller
+ * passes that one. The hash function is the caller's, so contracts imports no crypto.
+ */
+export function mapPackSha256(
+  prefix: string,
+  objects: readonly { path: string; sha256: string }[],
+  sha256: (text: string) => string,
+): string {
+  const lines = objects.map((object) => {
+    if (!object.path.startsWith(prefix)) throw new Error(`${object.path} is outside ${prefix}`);
+    return `${object.path.slice(prefix.length)} ${object.sha256}\n`;
+  });
+  return sha256(lines.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(''));
+}
 
 /**
  * An object path in the media bucket: relative, with no empty, `.` or `..` segment. A space and

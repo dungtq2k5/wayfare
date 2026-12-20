@@ -62,6 +62,8 @@ export const envSchema = z
     JWT_KEY_ID: zKeyId,
     // billing's gRPC address: live obligations before an owner is deactivated (api-endpoints-plan §12.2).
     BILLING_GRPC_URL: z.string().min(1),
+    // catalog's gRPC address: where each area's pack stands, for the pack-update push (ADR 0068).
+    CATALOG_GRPC_URL: z.string().min(1),
     // Transactional email (conventions §11.4).
     EMAIL_PROVIDER: z.enum(['resend', 'smtp']),
     EMAIL_FROM: z.string().regex(/^[^<>]+ <[^<>\s@]+@[^<>\s]+>$/, 'Expected `Name <address>`'),
@@ -88,6 +90,10 @@ export const envSchema = z
     GOOGLE_ISSUER: z.enum(['google', 'fake']),
     GOOGLE_SERVER_CLIENT_ID: zOptionalEnv(z.string().min(1)),
     GOOGLE_FAKE_SIGNING_KEY: zOptionalEnv(zRsaPrivateKey),
+    // Pushes through FCM's HTTP v1 API (ADR 0068): both or neither; neither is the fake sender,
+    // which records instead of sending. The service account file is a secret, read by path.
+    FCM_PROJECT_ID: zOptionalEnv(z.string().min(1)),
+    FCM_SERVICE_ACCOUNT_JSON: zOptionalEnv(z.string().min(1)),
   })
   .superRefine((env, ctx) => {
     const require = (key: keyof typeof env, when: string) => {
@@ -112,6 +118,17 @@ export const envSchema = z
         path: ['GOOGLE_ISSUER'],
         message: 'GOOGLE_ISSUER=fake is refused in production',
       });
+    }
+    if ((env.FCM_PROJECT_ID === undefined) !== (env.FCM_SERVICE_ACCOUNT_JSON === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['FCM_PROJECT_ID'],
+        message: 'FCM_PROJECT_ID and FCM_SERVICE_ACCOUNT_JSON are set together',
+      });
+    }
+    if (env.NODE_ENV === 'production') {
+      require('FCM_PROJECT_ID', 'NODE_ENV=production');
+      require('FCM_SERVICE_ACCOUNT_JSON', 'NODE_ENV=production');
     }
     if (env.NODE_ENV === 'production' && env.EMAIL_PROVIDER === 'smtp') {
       ctx.addIssue({

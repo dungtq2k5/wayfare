@@ -17,6 +17,7 @@ const valid = {
   JWT_KEY_ID: keys.keyId,
   GRPC_URL: '0.0.0.0:20051',
   BILLING_GRPC_URL: 'localhost:20054',
+  CATALOG_GRPC_URL: 'localhost:20052',
   OPS_PORT: '3101',
   METRICS_PORT: '9101',
   EMAIL_PROVIDER: 'smtp',

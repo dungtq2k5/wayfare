@@ -428,14 +428,10 @@ export function TourForm({ tour }: { tour: TourDetail | null }) {
             <SearchField
               className="md:w-full"
               aria-label={
-                areaId === ''
-                  ? t('tourForm.chooseAreaFirst')
-                  : t('tourForm.addPlaceholder', { area: areaName })
+                areaId === '' ? t('tourForm.chooseAreaFirst') : t('tourForm.addPlaceholder')
               }
               placeholder={
-                areaId === ''
-                  ? t('tourForm.chooseAreaFirst')
-                  : t('tourForm.addPlaceholder', { area: areaName })
+                areaId === '' ? t('tourForm.chooseAreaFirst') : t('tourForm.addPlaceholder')
               }
               disabled={areaId === ''}
               value={query}

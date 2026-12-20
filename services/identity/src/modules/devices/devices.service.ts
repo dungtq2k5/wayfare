@@ -9,6 +9,7 @@ import {
   IDENTITY_DEVICE_FORGOTTEN,
   LegalDocument,
   LegalParty,
+  MAX_DEVICE_PACKS,
   MAX_LANGUAGE_CODE_LENGTH,
   MAX_POLICY_VERSION_LENGTH,
   MAX_PUSH_TOKEN_LENGTH,
@@ -51,11 +52,25 @@ const exchangeFields = z.object({
   deviceSecret: z.string().min(1).max(256),
 });
 
-const updateFields = z.object({
-  appVersion: z.string().min(1).max(MAX_VERSION_LENGTH).optional(),
-  osVersion: z.string().min(1).max(MAX_VERSION_LENGTH).optional(),
-  contentLocale: z.string().min(2).max(MAX_LANGUAGE_CODE_LENGTH).optional(),
-  pushToken: z.string().min(1).max(MAX_PUSH_TOKEN_LENGTH).optional(),
+const updateFields = z
+  .object({
+    appVersion: z.string().min(1).max(MAX_VERSION_LENGTH).optional(),
+    osVersion: z.string().min(1).max(MAX_VERSION_LENGTH).optional(),
+    contentLocale: z.string().min(2).max(MAX_LANGUAGE_CODE_LENGTH).optional(),
+    uiLocale: z.string().min(2).max(MAX_LANGUAGE_CODE_LENGTH).optional(),
+    pushToken: z.string().min(1).max(MAX_PUSH_TOKEN_LENGTH).optional(),
+    clearPushToken: z.boolean().default(false),
+  })
+  .refine((fields) => !(fields.clearPushToken && fields.pushToken !== undefined), {
+    path: ['clearPushToken'],
+    message: 'A token is set or cleared, not both',
+  });
+
+const packsFields = z.object({
+  areaIds: z
+    .array(zUuidV7)
+    .max(MAX_DEVICE_PACKS)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'Area ids must be unique' }),
 });
 
 const DEVICE_VIEW_SELECT = {
@@ -209,7 +224,9 @@ export class DevicesService {
               ...(fields.contentLocale === undefined
                 ? {}
                 : { contentLocale: fields.contentLocale }),
+              ...(fields.uiLocale === undefined ? {} : { uiLocale: fields.uiLocale }),
               ...(fields.pushToken === undefined ? {} : { pushToken: fields.pushToken }),
+              ...(fields.clearPushToken ? { pushToken: null } : {}),
             },
             select: DEVICE_VIEW_SELECT,
           });
@@ -235,10 +252,33 @@ export class DevicesService {
         data: { revokedAt: now },
       });
       if (forgotten.count === 0) return; // unknown or already forgotten
+      await tx.devicePack.deleteMany({ where: { deviceId } });
       await this.sessions.revokeDeviceSessions(tx, deviceId, SessionRevokedReason.LOGOUT, now);
       await this.outbox.add(tx, IDENTITY_DEVICE_FORGOTTEN, {
         occurredAt: now.toISOString(),
         deviceId,
+      });
+    });
+    return {};
+  }
+
+  /**
+   * Replaces the areas whose packs the calling install holds (rdm-spec I-16): the rows not in the
+   * new set go, the new ones come, in one transaction. Areas aren't checked; catalog owns them, and
+   * an unknown one is never pushed.
+   */
+  async setDevicePacks(
+    request: identityGrpc.SetDevicePacksRequest,
+    context: RequestContext,
+  ): Promise<identityGrpc.SetDevicePacksResponse> {
+    const { areaIds } = parseRpcRequest(packsFields, request);
+    const deviceId = this.callerDevice(context);
+    await this.prisma.$transaction(async (tx) => {
+      await this.requireLiveDevice(tx, deviceId);
+      await tx.devicePack.deleteMany({ where: { deviceId, areaId: { notIn: areaIds } } });
+      await tx.devicePack.createMany({
+        data: areaIds.map((areaId) => ({ deviceId, areaId })),
+        skipDuplicates: true,
       });
     });
     return {};

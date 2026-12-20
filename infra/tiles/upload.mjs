@@ -2,8 +2,8 @@
 //
 // The second half of `pnpm tiles:build` (architecture §6): writes the style with absolute URLs
 // under GCS_PUBLIC_BASE_URL, hashes every object, refuses a pack over MAX_MAP_PACK_BYTES, uploads
-// everything under `maps/<areaCode>/<buildId>/` (buildId: the archive's SHA-256, first 16 hex
-// characters) and prints the `POST /admin/map-packs` body. Storage settings are catalog's, read
+// everything under `maps/<areaCode>/<buildId>/` (buildId: the pack's `pack_sha256`, first 16 hex
+// characters, rdm-spec C-14) and prints the `POST /admin/map-packs` body. Storage settings are catalog's, read
 // from services/catalog/.env.
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ const catalogDir = join(root, 'services/catalog');
 const requireFromCatalog = createRequire(join(catalogDir, 'package.json'));
 const { Storage } = requireFromCatalog('@google-cloud/storage');
 const { parse } = requireFromCatalog('dotenv');
-const { MAX_MAP_PACK_BYTES, mapPackBuildId, mapPackPrefix } =
+const { MAP_PACK_PREFIX_TOKEN, MAX_MAP_PACK_BYTES, mapPackBuildId, mapPackPrefix, mapPackSha256 } =
   requireFromCatalog('@wayfare/contracts');
 
 const args = Object.fromEntries(
@@ -36,8 +36,6 @@ while (baseEnd > 0 && env.GCS_PUBLIC_BASE_URL[baseEnd - 1] === '/') baseEnd--;
 const base = env.GCS_PUBLIC_BASE_URL.slice(0, baseEnd);
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
-const archive = readFileSync(join(args.out, 'map.pmtiles'));
-const prefix = mapPackPrefix(args.area, mapPackBuildId(sha256(archive)));
 
 // The styles: the pinned flavours' layers over the archive, every URL absolute (architecture §6).
 // The web client registers the `pmtiles://` protocol; the mobile client swaps `base` for the
@@ -45,16 +43,20 @@ const prefix = mapPackPrefix(args.area, mapPackBuildId(sha256(archive)));
 const basemaps = createRequire(join(args.basemaps, 'package.json'))(
   join(args.basemaps, 'dist/cjs/index.cjs'),
 );
-/** One flavour's style over the shared archive and glyphs; its sprites are its own. */
+/**
+ * One flavour's style over the shared archive and glyphs; its sprites are its own. Written with
+ * the prefix as MAP_PACK_PREFIX_TOKEN: the pack's hash takes that form, and names the prefix.
+ */
+const token = MAP_PACK_PREFIX_TOKEN;
 const styleOf = (flavor) => ({
   version: 8,
   name: `${args.area} ${flavor} (Protomaps ${versions.PROTOMAPS_BUILD_DATE})`,
-  glyphs: `${base}/${prefix}fonts/{fontstack}/{range}.pbf`,
-  sprite: `${base}/${prefix}sprites/v4/${flavor}`,
+  glyphs: `${base}/${token}fonts/{fontstack}/{range}.pbf`,
+  sprite: `${base}/${token}sprites/v4/${flavor}`,
   sources: {
     protomaps: {
       type: 'vector',
-      url: `pmtiles://${base}/${prefix}map.pmtiles`,
+      url: `pmtiles://${base}/${token}map.pmtiles`,
       attribution:
         '<a href="https://protomaps.com">Protomaps</a> © <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     },
@@ -63,25 +65,39 @@ const styleOf = (flavor) => ({
     lang: versions.BASEMAPS_LANG,
   }),
 });
-writeFileSync(join(args.out, 'style.json'), JSON.stringify(styleOf(versions.BASEMAPS_FLAVOR)));
-writeFileSync(
-  join(args.out, 'style-dark.json'),
-  JSON.stringify(styleOf(versions.BASEMAPS_DARK_FLAVOR)),
-);
+const styles = {
+  'style.json': JSON.stringify(styleOf(versions.BASEMAPS_FLAVOR)),
+  'style-dark.json': JSON.stringify(styleOf(versions.BASEMAPS_DARK_FLAVOR)),
+};
 
-/** Every file below a directory, as paths relative to it. */
+/** Every file below a directory, as paths relative to it; a style from an earlier run is not one. */
 function files(dir) {
   return readdirSync(dir, { recursive: true })
+    .filter((name) => !(name in styles) && name !== 'register.json')
     .map((name) => join(dir, name))
-    .filter((path) => statSync(path).isFile() && !path.endsWith('register.json'));
+    .filter((path) => statSync(path).isFile());
 }
 
-const objects = files(args.out)
+// The pack's hash over every file and each style's token form names the build; then the styles
+// are written with the real prefix in.
+const lines = [
+  ...files(args.out).map((path) => ({
+    path: relative(args.out, path),
+    sha256: sha256(readFileSync(path)),
+  })),
+  ...Object.entries(styles).map(([path, text]) => ({ path, sha256: sha256(text) })),
+];
+const buildPrefix = mapPackPrefix(args.area, mapPackBuildId(mapPackSha256('', lines, sha256)));
+for (const [name, text] of Object.entries(styles)) {
+  writeFileSync(join(args.out, name), text.replaceAll(MAP_PACK_PREFIX_TOKEN, buildPrefix));
+}
+
+const objects = [...files(args.out), ...Object.keys(styles).map((name) => join(args.out, name))]
   .map((path) => {
     const data = readFileSync(path);
     return {
       file: path,
-      path: `${prefix}${relative(args.out, path)}`,
+      path: `${buildPrefix}${relative(args.out, path)}`,
       sha256: sha256(data),
       bytes: data.length,
     };
@@ -119,16 +135,16 @@ for (const object of objects) {
   });
 }
 console.error(
-  `✓ uploaded ${objects.length} objects, ${total} bytes, to ${env.GCS_BUCKET_MEDIA}/${prefix}`,
+  `✓ uploaded ${objects.length} objects, ${total} bytes, to ${env.GCS_BUCKET_MEDIA}/${buildPrefix}`,
 );
 
 const pick = ({ path, sha256: hash, bytes }) => ({ path, sha256: hash, bytes });
 const date = versions.PROTOMAPS_BUILD_DATE;
 const body = {
   areaId: args['area-id'],
-  pmtiles: pick(objects.find((object) => object.path === `${prefix}map.pmtiles`)),
-  style: pick(objects.find((object) => object.path === `${prefix}style.json`)),
-  styleDark: pick(objects.find((object) => object.path === `${prefix}style-dark.json`)),
+  pmtiles: pick(objects.find((object) => object.path === `${buildPrefix}map.pmtiles`)),
+  style: pick(objects.find((object) => object.path === `${buildPrefix}style.json`)),
+  styleDark: pick(objects.find((object) => object.path === `${buildPrefix}style-dark.json`)),
   assets: objects
     .filter(
       (object) =>

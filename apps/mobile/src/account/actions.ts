@@ -29,6 +29,7 @@ import { refreshFavourites } from '../state/query-client';
 import { API_DELETE_WORD, outdatedDocuments, phoneMoved } from './rules';
 import { forgetGoogleChoice } from '../../modules/google-sign-in/src';
 import { GOOGLE_SERVER_CLIENT_ID } from '../env';
+import { usePushStore } from '../push/push-store';
 
 /** The documents an account must hold current (K16): the terms, and the device's privacy policy. */
 const ACCOUNT_DOCUMENTS: readonly LegalDocument[] = [
@@ -85,6 +86,8 @@ export async function signedIn(session: SessionResponseDto, favourites: number):
     // Signing in retires the Favourites offer for good on this phone (K19).
     offerDismissed: true,
   });
+  // Settings asks once whether to hear when the account is used somewhere new (S4).
+  usePushStore.setState({ accountAskPending: true });
   await refreshFavourites();
   // How the account signs in, for the account screen (frames A1g, A1g2).
   await refreshMe().catch(() => undefined);
