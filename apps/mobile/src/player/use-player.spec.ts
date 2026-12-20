@@ -51,7 +51,10 @@ async function note(
   notice: Partial<ReturnType<typeof usePlayerStore.getState>> = {},
 ) {
   usePlayerStore.setState({ current, notice: null, ...notice });
-  return (await renderHook(() => useNote())).current();
+  const rendered = await renderHook(() => useNote());
+  const shown = rendered.current();
+  rendered.unmount();
+  return shown;
 }
 
 describe('the player’s quiet line', () => {
