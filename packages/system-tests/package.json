@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@wayfare/contracts": "workspace:*",
-    "socket.io-client": "4.8.3"
+    "socket.io-client": "4.8.4"
   },
   "devDependencies": {
     "@types/node": "^24.13.5",
